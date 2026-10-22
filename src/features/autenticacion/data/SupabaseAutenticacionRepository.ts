@@ -1,0 +1,80 @@
+import type { SupabaseClient, User } from '@supabase/supabase-js';
+
+import type { AutenticacionRepository } from '../domain/AutenticacionRepository';
+import type { Usuario } from '../domain/Usuario';
+
+/** Implementa la autenticación de Innova Fitness mediante Supabase Auth. */
+export class SupabaseAutenticacionRepository implements AutenticacionRepository {
+  private readonly cliente: SupabaseClient;
+
+  constructor(cliente: SupabaseClient) {
+    this.cliente = cliente;
+  }
+
+  async iniciarSesionConCorreo(correo: string, contrasena: string): Promise<Usuario> {
+    const { data, error } = await this.cliente.auth.signInWithPassword({
+      email: correo.trim(),
+      password: contrasena,
+    });
+
+    if (error) throw error;
+
+    return mapearUsuario(data.user);
+  }
+
+  async iniciarSesionConGoogle(): Promise<Usuario | null> {
+    const Linking = await import('expo-linking');
+    const WebBrowser = await import('expo-web-browser');
+    const urlRedireccion = Linking.createURL('auth/callback');
+    const { data, error } = await this.cliente.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: urlRedireccion, skipBrowserRedirect: true },
+    });
+
+    if (error) throw error;
+    if (!data.url) throw new Error('Supabase no devolvió la URL de autenticación.');
+
+    const resultadoNavegador = await WebBrowser.openAuthSessionAsync(data.url, urlRedireccion);
+    if (resultadoNavegador.type !== 'success') return null;
+
+    const codigo = Linking.parse(resultadoNavegador.url).queryParams?.code;
+    if (typeof codigo !== 'string') {
+      throw new Error('No se recibió el código de autorización de Google.');
+    }
+
+    const { data: sesion, error: errorIntercambio } =
+      await this.cliente.auth.exchangeCodeForSession(codigo);
+
+    if (errorIntercambio) throw errorIntercambio;
+    if (!sesion.user) throw new Error('Supabase no devolvió el usuario autenticado.');
+
+    return mapearUsuario(sesion.user);
+  }
+
+  async obtenerUsuarioActual(): Promise<Usuario | null> {
+    const { data, error } = await this.cliente.auth.getSession();
+
+    if (error) throw error;
+
+    return data.session ? mapearUsuario(data.session.user) : null;
+  }
+
+  async cerrarSesion(): Promise<void> {
+    const { error } = await this.cliente.auth.signOut();
+
+    if (error) throw error;
+  }
+}
+
+function mapearUsuario(usuario: User): Usuario {
+  const metadatos = usuario.user_metadata;
+  const nombre = [metadatos['full_name'], metadatos['name']].find(
+    (valor): valor is string => typeof valor === 'string',
+  );
+
+  return {
+    identificador: usuario.id,
+    correoElectronico: usuario.email ?? null,
+    nombreVisible: nombre ?? null,
+  };
+}

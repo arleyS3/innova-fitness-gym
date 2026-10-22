@@ -1,5 +1,9 @@
 export type { AutenticacionRepository } from './domain/AutenticacionRepository';
+export { esquemaCredencialesInicioSesion } from './domain/credencialesInicioSesion';
+export type { CredencialesInicioSesion } from './domain/credencialesInicioSesion';
 export type { Usuario } from './domain/Usuario';
+export { useIniciarSesion } from './hooks/useIniciarSesion';
+export { useUsuarioActual } from './hooks/useUsuarioActual';
 export { PantallaInicioSesion } from './screens/PantallaInicioSesion';
 export { PantallaRegistro } from './screens/PantallaRegistro';
 export { PantallaRecuperarContrasena } from './screens/PantallaRecuperarContrasena';
