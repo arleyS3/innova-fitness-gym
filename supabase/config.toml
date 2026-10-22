@@ -1,0 +1,7 @@
+project_id = "innova-fitness-gym"
+
+[db.migrations]
+schema_paths = []
+
+[db.seed]
+enabled = false
