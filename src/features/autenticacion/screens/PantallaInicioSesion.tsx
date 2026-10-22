@@ -38,7 +38,7 @@ const estilos = StyleSheet.create({
     width: 58,
   },
   iniciales: {
-    color: colors.primaryDark,
+    color: colors.onPrimary,
     fontFamily: fontFamily.outfit.bold,
     fontSize: 20,
   },
