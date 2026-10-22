@@ -1,61 +1,72 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, fontFamily, spacing, typography } from '@/theme';
+import { colors } from '@/theme';
 
 import { FormularioInicioSesion } from '../components/FormularioInicioSesion';
 
-/** Muestra la pantalla de acceso de Innova Fitness Gym. */
+/** Muestra el acceso de Innova Fitness con la composición definida en Figma. */
 export function PantallaInicioSesion() {
   return (
     <SafeAreaView style={estilos.areaSegura}>
-      <View style={estilos.contenido}>
-        <View style={estilos.marca}>
-          <Text style={estilos.iniciales}>IF</Text>
-        </View>
-        <Text style={estilos.sobreTitulo}>INNOVA FITNESS</Text>
-        <Text style={estilos.titulo}>Entrená para tu próxima versión.</Text>
-        <Text style={estilos.descripcion}>
-          Iniciá sesión para acceder a tu espacio de entrenamiento.
-        </Text>
-        <FormularioInicioSesion />
-      </View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={estilos.contenedor}
+      >
+        <Image
+          accessible={false}
+          source={require('../../../../assets/images/login-orb.png')}
+          style={estilos.orbe}
+        />
+        <ScrollView contentContainerStyle={estilos.contenido} keyboardShouldPersistTaps="handled">
+          <View style={estilos.marca}>
+            <Image
+              accessible={false}
+              source={require('../../../../assets/images/login-logo-glow.png')}
+              style={estilos.resplandorMarca}
+            />
+            <Image
+              accessibilityLabel="Innova Fitness Gym"
+              source={require('../../../../assets/images/innova-logo-56586a.png')}
+              style={estilos.logo}
+            />
+          </View>
+          <FormularioInicioSesion />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const estilos = StyleSheet.create({
   areaSegura: { backgroundColor: colors.background, flex: 1 },
-  contenido: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.lg },
+  contenedor: { flex: 1, position: 'relative' },
+  contenido: {
+    flexGrow: 1,
+    paddingBottom: 16,
+    paddingHorizontal: 24,
+    paddingTop: 32,
+  },
+  logo: { height: 96, width: 256 },
   marca: {
     alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: colors.primary,
-    borderRadius: 18,
-    height: 58,
+    alignSelf: 'center',
+    height: 144,
     justifyContent: 'center',
-    marginBottom: spacing.lg,
-    width: 58,
+    marginBottom: 0,
+    position: 'relative',
+    width: '100%',
   },
-  iniciales: {
-    color: colors.onPrimary,
-    fontFamily: fontFamily.outfit.bold,
-    fontSize: 20,
+  orbe: {
+    alignSelf: 'center',
+    height: 256,
+    position: 'absolute',
+    top: 16,
+    width: 256,
   },
-  sobreTitulo: {
-    ...typography.label,
-    color: colors.primary,
-    letterSpacing: 2,
-  },
-  titulo: {
-    ...typography.title,
-    color: colors.text,
-    marginTop: spacing.sm,
-  },
-  descripcion: {
-    ...typography.body,
-    color: colors.textMuted,
-    marginBottom: spacing.lg,
-    marginTop: spacing.md,
+  resplandorMarca: {
+    height: 159,
+    position: 'absolute',
+    width: 324,
   },
 });

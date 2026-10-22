@@ -23,6 +23,7 @@ export const colors = {
   supportBlue: '#BCC2FF',
   supportViolet: '#E0B6FF',
   border: '#1C1E2F',
+  divider: '#323445',
   // Keep the existing error color until Figma defines an error token.
   danger: '#B42318',
 } as const;
