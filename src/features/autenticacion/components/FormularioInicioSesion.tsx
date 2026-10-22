@@ -18,9 +18,8 @@ export function FormularioInicioSesion() {
 const estilos = StyleSheet.create({
   contenedor: { width: '100%' },
   nota: {
+    ...typography.label,
     color: colors.textMuted,
-    fontSize: typography.caption,
-    lineHeight: 20,
     marginTop: spacing.md,
     textAlign: 'center',
   },

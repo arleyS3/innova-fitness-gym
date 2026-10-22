@@ -35,5 +35,5 @@ const estilos = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   botonDeshabilitado: { opacity: 0.65 },
-  texto: { color: colors.text, fontSize: typography.body, fontWeight: '700' },
+  texto: { ...typography.button, color: colors.text },
 });

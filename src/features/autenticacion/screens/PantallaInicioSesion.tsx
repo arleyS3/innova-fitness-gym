@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, spacing, typography } from '@/theme';
+import { colors, fontFamily, spacing, typography } from '@/theme';
 
 import { FormularioInicioSesion } from '../components/FormularioInicioSesion';
 
@@ -37,24 +37,24 @@ const estilos = StyleSheet.create({
     marginBottom: spacing.lg,
     width: 58,
   },
-  iniciales: { color: colors.primaryDark, fontSize: 20, fontWeight: '900' },
+  iniciales: {
+    color: colors.primaryDark,
+    fontFamily: fontFamily.outfit.bold,
+    fontSize: 20,
+  },
   sobreTitulo: {
+    ...typography.label,
     color: colors.primary,
-    fontSize: typography.caption,
-    fontWeight: '800',
     letterSpacing: 2,
   },
   titulo: {
+    ...typography.title,
     color: colors.text,
-    fontSize: 34,
-    fontWeight: '800',
-    lineHeight: 41,
     marginTop: spacing.sm,
   },
   descripcion: {
+    ...typography.body,
     color: colors.textMuted,
-    fontSize: typography.body,
-    lineHeight: 24,
     marginBottom: spacing.lg,
     marginTop: spacing.md,
   },

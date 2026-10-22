@@ -24,7 +24,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     padding: spacing.md,
   },
-  titulo: { color: colors.text, fontSize: typography.heading, fontWeight: '700' },
+  titulo: { ...typography.title, color: colors.text },
   enlace: { marginTop: spacing.md, paddingVertical: spacing.md },
-  textoEnlace: { color: colors.primary, fontSize: typography.body },
+  textoEnlace: { ...typography.body, color: colors.primary },
 });
