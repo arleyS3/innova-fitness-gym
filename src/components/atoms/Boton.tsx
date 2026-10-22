@@ -8,6 +8,7 @@ type BotonProps = {
   deshabilitado?: boolean;
 };
 
+/** Renderiza un botón reutilizable con estado habilitado o deshabilitado. */
 export function Boton({ titulo, alPresionar, deshabilitado = false }: BotonProps) {
   return (
     <Pressable

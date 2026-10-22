@@ -6,6 +6,10 @@ import { almacenamientoSesionSupabase } from '@/storage/sesionSupabaseStorage';
 
 let cliente: SupabaseClient | undefined;
 
+/** Crea y reutiliza el cliente de Supabase configurado para la aplicación.
+ *
+ * @throws {Error} Si falta la URL o la clave pública del proyecto.
+ */
 export function obtenerClienteSupabase(): SupabaseClient {
   if (cliente) return cliente;
 

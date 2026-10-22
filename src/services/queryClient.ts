@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 
+/** Configura el cliente compartido para las consultas de la aplicación. */
 export const clienteConsultas = new QueryClient({
   defaultOptions: {
     queries: {

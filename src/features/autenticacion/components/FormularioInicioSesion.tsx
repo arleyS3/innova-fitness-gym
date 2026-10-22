@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Boton } from '@/components/atoms/Boton';
 import { colors, spacing, typography } from '@/theme';
 
+/** Presenta las opciones disponibles para iniciar sesión. */
 export function FormularioInicioSesion() {
   return (
     <View style={estilos.contenedor}>

@@ -50,6 +50,7 @@
     "eslint": "^9.35.0",
     "eslint-config-expo": "~57.0.2",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-jsdoc": "65.4.0",
     "husky": "^9.1.7",
     "lint-staged": "^16.1.6",
     "prettier": "^3.6.2",

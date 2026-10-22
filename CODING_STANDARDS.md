@@ -28,6 +28,29 @@ Adoptamos una **convención híbrida: inglés técnico + español de dominio**. 
 - Las carpetas de arquitectura se crean cuando contienen una responsabilidad real. No agregues capas vacías por anticipado.
 - Los comentarios propios se escriben en español y solo cuando aportan contexto que el código no expresa.
 
+## Estándar de documentación JSDoc
+
+- La explicación se escribe en español; las etiquetas JSDoc (`@param`, `@returns`, `@throws`) conservan sus nombres en inglés.
+- Documentá contratos públicos del dominio, declaraciones exportadas de cada feature, componentes y servicios compartidos, y reglas de negocio no evidentes.
+- No agregues JSDoc a helpers privados simples, getters/setters triviales ni props cuyo significado sea obvio.
+- Escribí la documentación en la declaración original; los archivos `index.ts` que solo reexportan no duplican el mismo comentario.
+- En TypeScript, no repitas tipos en `@param` ni `@returns`; describí el significado, condiciones y resultado observable.
+- Usá `@throws` solo cuando el código realmente pueda lanzar ese error y describí la condición; preferí un error de dominio concreto cuando exista.
+- ESLint valida estructura, nombres y descripciones, pero no detecta de forma fiable el idioma: la revisión de código confirma que la prosa esté en español.
+- Los comentarios normales (`//`) explican decisiones técnicas no evidentes, no repiten el nombre del símbolo.
+
+```ts
+/**
+ * Obtiene un usuario a partir de su identificador.
+ *
+ * @param id - Identificador único del usuario.
+ * @returns Usuario encontrado, o `null` si no existe.
+ */
+async function obtenerUsuario(id: string): Promise<Usuario | null> {
+  return usuarioRepository.obtenerPorId(id);
+}
+```
+
 ## Ejemplos
 
 ```ts

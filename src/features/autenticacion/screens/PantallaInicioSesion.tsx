@@ -5,6 +5,7 @@ import { colors, spacing, typography } from '@/theme';
 
 import { FormularioInicioSesion } from '../components/FormularioInicioSesion';
 
+/** Muestra la pantalla de acceso de Innova Fitness Gym. */
 export function PantallaInicioSesion() {
   return (
     <SafeAreaView style={estilos.areaSegura}>
