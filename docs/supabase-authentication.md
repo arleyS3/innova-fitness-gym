@@ -1,40 +1,40 @@
-# Supabase authentication
+# Autenticación con Supabase
 
-This guide describes the client-side authentication flow currently implemented in Innova Fitness Gym. Registration and password recovery remain placeholder screens.
+Esta guía describe el flujo de autenticación del cliente implementado en Innova Fitness Gym. Las pantallas de registro y recuperación de contraseña siguen siendo placeholders.
 
-## Local application configuration
+## Configuración local de la aplicación
 
-Create a local `.env.local` file in the project root; `.env*` files are ignored by Git. Replace these placeholders with the values from the intended Supabase project:
+Creá un archivo local `.env.local` en la raíz del proyecto; los archivos `.env*` están ignorados por Git. Reemplazá estos valores de ejemplo por los del proyecto de Supabase que vayas a usar:
 
 ```env
 EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 ```
 
-Restart Expo after changing environment variables. `EXPO_PUBLIC_` values are embedded in the client bundle, so use only the project's public anon key. Never put a Supabase `service_role` key, OAuth client secret, or personal access token in the app or any `EXPO_PUBLIC_` variable.
+Reiniciá Expo después de cambiar las variables de entorno. Los valores `EXPO_PUBLIC_` se incluyen en el bundle del cliente, así que usá únicamente la clave pública `anon` del proyecto. Nunca incluyas una clave `service_role` de Supabase, un secreto OAuth ni un personal access token en la aplicación o en variables `EXPO_PUBLIC_`.
 
-The application reads these variables in `src/services/supabaseClient.ts`. Supabase sessions persist through AsyncStorage, refresh automatically, and use the PKCE flow.
+La aplicación lee estas variables en `src/services/supabaseClient.ts`. Las sesiones de Supabase se conservan con AsyncStorage, se actualizan automáticamente y usan el flujo PKCE.
 
-## Email and password sign-in
+## Inicio de sesión con correo y contraseña
 
-The sign-in screen validates a non-empty password and a well-formed email before invoking `signInWithPassword`. Email whitespace is trimmed. The root route checks the persisted Supabase session and routes authenticated users to the tabs; otherwise it opens the sign-in screen. TanStack Query owns the session query and sign-in mutation.
+La pantalla valida que la contraseña no esté vacía y que el correo tenga un formato válido antes de llamar a `signInWithPassword`. Se quitan los espacios al inicio y al final del correo. La ruta raíz consulta la sesión persistida de Supabase y dirige a las personas autenticadas a las pestañas; de lo contrario, muestra la pantalla de inicio de sesión. TanStack Query administra la consulta de sesión y la mutación de inicio de sesión.
 
-Authentication errors are presented as a generic Spanish message so provider details are not exposed in the UI. The client-side session check is only for navigation; authorization and data access must still be enforced by Supabase policies and the backend.
+Los errores de autenticación se muestran con un mensaje genérico en español para no exponer detalles del proveedor. La consulta de sesión del cliente solo sirve para la navegación: la autorización y el acceso a los datos también deben estar protegidos por las políticas de Supabase y el backend.
 
-## Google OAuth setup
+## Configuración de Google OAuth
 
-Google credentials are configured in the Supabase Dashboard, not in this repository:
+Las credenciales de Google se configuran en el Supabase Dashboard, no en este repositorio:
 
-1. Enable Google under **Authentication → Providers** and add the OAuth client ID and secret.
-2. In the Google Cloud OAuth client, add the Supabase Auth callback URL shown by the Supabase Dashboard (typically `https://<project-ref>.supabase.co/auth/v1/callback`) as an authorized redirect URI.
-3. In Supabase **Authentication → URL Configuration**, allow the app redirect URI produced by `Linking.createURL('auth/callback')`. The native scheme is `innovafitnessgym`, as configured in `app.json`. Use the exact URI produced by the build/runtime you are testing; Expo Go may use a different development URL.
-4. Rebuild a native app after changing its scheme. For web, test only on a secure origin supported by Expo WebBrowser.
+1. Habilitá Google en **Authentication → Providers** y cargá el OAuth client ID y el client secret.
+2. En el OAuth client de Google Cloud, agregá como URI de redirección autorizada la URL de callback de Supabase Auth que muestra el Dashboard (por lo general, `https://<project-ref>.supabase.co/auth/v1/callback`).
+3. En **Authentication → URL Configuration** de Supabase, permití la URI de redirección de la app que devuelve `Linking.createURL('auth/callback')`. El esquema nativo es `innovafitnessgym`, según `app.json`. Usá la URI exacta del build o entorno que estés probando; Expo Go puede usar una URL de desarrollo distinta.
+4. Volvé a compilar la app nativa después de cambiar su esquema. Para web, probá únicamente desde un origen seguro compatible con Expo WebBrowser.
 
-The app requests Google OAuth with browser redirection disabled, opens the provider URL with `WebBrowser.openAuthSessionAsync`, and exchanges the returned PKCE code with `exchangeCodeForSession`. A canceled browser session returns to the sign-in screen without an error message.
+La app solicita OAuth de Google sin redirección automática del navegador, abre la URL del proveedor con `WebBrowser.openAuthSessionAsync` e intercambia el código PKCE recibido mediante `exchangeCodeForSession`. Si se cancela la sesión del navegador, la app vuelve al inicio de sesión sin mostrar un error.
 
-## Verification
+## Verificación
 
-Run the local validation tests and project checks:
+Ejecutá las pruebas locales y los controles del proyecto:
 
 ```bash
 node --test tests/*.test.mjs
@@ -42,11 +42,13 @@ pnpm run calidad
 pnpm exec expo export --platform android
 ```
 
-The automated tests cover credential validation and the email/password repository contract. A real Google or email sign-in still requires valid project configuration and provider credentials; do not claim live authentication is verified when those values are absent.
+Las pruebas automatizadas cubren la validación de credenciales y el contrato del repositorio para correo y contraseña. Para probar un inicio de sesión real con Google o correo hacen falta la configuración válida del proyecto y las credenciales del proveedor; no se debe afirmar que la autenticación en vivo está verificada si esos valores no están disponibles.
 
-## References
+Para la configuración local del CLI y las migraciones de base de datos, consultá [Desarrollo local y migraciones con Supabase](./supabase-migrations.md).
 
-- [Supabase Expo React Native social auth](https://supabase.com/docs/guides/auth/quickstarts/with-expo-react-native-social-auth)
-- [Supabase native mobile deep linking](https://supabase.com/docs/guides/auth/native-mobile-deep-linking)
-- [Supabase PKCE flow](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
+## Referencias
+
+- [Autenticación social de Supabase con Expo y React Native](https://supabase.com/docs/guides/auth/quickstarts/with-expo-react-native-social-auth)
+- [Enlaces profundos nativos de Supabase Auth](https://supabase.com/docs/guides/auth/native-mobile-deep-linking)
+- [Flujo PKCE de Supabase](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
 - [Expo WebBrowser](https://docs.expo.dev/versions/latest/sdk/webbrowser/)
