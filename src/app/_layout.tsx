@@ -14,6 +14,7 @@ import {
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import { NavigationBar } from 'expo-navigation-bar';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
@@ -44,10 +45,11 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
+    <GestureHandlerRootView style={{ backgroundColor: colors.background, flex: 1 }}>
+      <SafeAreaProvider style={{ backgroundColor: colors.background }}>
         <AppProviders>
           <StatusBar style="light" />
+          <NavigationBar style="light" />
           <Stack
             screenOptions={{
               contentStyle: { backgroundColor: colors.background },
