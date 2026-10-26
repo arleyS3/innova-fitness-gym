@@ -1,5 +1,6 @@
 export type { AutenticacionRepository } from './domain/AutenticacionRepository';
 export { esquemaCredencialesInicioSesion } from './domain/credencialesInicioSesion';
+export { esquemaDatosRegistro } from './domain/credencialesRegistro';
 export type { CredencialesInicioSesion } from './domain/credencialesInicioSesion';
 export type { Usuario } from './domain/Usuario';
 export { useIniciarSesion } from './hooks/useIniciarSesion';

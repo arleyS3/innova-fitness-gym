@@ -62,16 +62,16 @@ Copiá el archivo de ejemplo en la raíz del proyecto:
 
 ```bash
 # Linux / macOS
-cp env.example .env.local
+cp env.example .env
 ```
 
 En PowerShell:
 
 ```powershell
-Copy-Item env.example .env.local
+Copy-Item env.example .env
 ```
 
-Completá `.env.local` con los datos del proyecto Supabase del equipo, o de un proyecto propio para desarrollo:
+Completá `.env` con los datos del proyecto Supabase del equipo, o de un proyecto propio para desarrollo:
 
 ```dotenv
 EXPO_PUBLIC_SUPABASE_URL=https://your-project.supabase.co

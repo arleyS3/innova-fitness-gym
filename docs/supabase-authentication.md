@@ -1,6 +1,6 @@
 # Autenticación con Supabase
 
-Esta guía describe el flujo de autenticación del cliente implementado en Innova Fitness Gym. Las pantallas de registro y recuperación de contraseña siguen siendo placeholders.
+Esta guía describe el flujo de autenticación del cliente implementado en Innova Fitness Gym. El registro por correo está implementado; la recuperación de contraseña sigue siendo un placeholder.
 
 ## Configuración local de la aplicación
 
@@ -21,6 +21,23 @@ La pantalla valida que la contraseña no esté vacía y que el correo tenga un f
 
 Los errores de autenticación se muestran con un mensaje genérico en español para no exponer detalles del proveedor. La consulta de sesión del cliente solo sirve para la navegación: la autorización y el acceso a los datos también deben estar protegidos por las políticas de Supabase y el backend.
 
+## Confirmación del registro por correo
+
+El registro pasa `Linking.createURL('auth/email-confirmation')` a Supabase como `emailRedirectTo`. La ruta `src/app/(auth)/auth/email-confirmation.tsx` recibe el código PKCE del enlace, lo canjea por una sesión y abre las pestañas autenticadas.
+
+En Supabase Dashboard, agregá estas entradas en **Authentication → URL Configuration → Redirect URLs**:
+
+| Entorno                          | Redirect URL permitida                       |
+| -------------------------------- | -------------------------------------------- |
+| Build de desarrollo o producción | `innovafitnessgym://auth/email-confirmation` |
+| Expo Go (solo desarrollo)        | `exp://**/--/auth/email-confirmation`        |
+
+`Linking.createURL` genera la URL estable con el esquema `innovafitnessgym` en un build y una URL dinámica `exp://<IP>:<puerto>/--/auth/email-confirmation` en Expo Go. El patrón `**` cubre el host y puerto variables; limitá esa entrada a desarrollo. Para producción, usá el esquema de un build instalado, no una URL de Expo Go.
+
+El código especifica `emailRedirectTo`, así que este registro usa la allowlist y no depende del **Site URL**. Dejá allí el origen de tu web si tenés uno; si la app móvil es el único cliente, podés usar el deep link estable como fallback. No configures el Site URL con la URL dinámica de Expo Go.
+
+Conservá en la plantilla de confirmación el enlace `{{ .ConfirmationURL }}` para que Supabase valide el correo y después redirija a la app con el código PKCE. Si la plantilla se personalizó para construir el enlace con una URL fija, verificá que siga usando el endpoint de confirmación de Supabase y respete el `redirectTo`.
+
 ## Configuración de Google OAuth
 
 Las credenciales de Google se configuran en el Supabase Dashboard, no en este repositorio:
@@ -37,7 +54,7 @@ La app solicita OAuth de Google sin redirección automática del navegador, abre
 Ejecutá las pruebas locales y los controles del proyecto:
 
 ```bash
-node --test tests/*.test.mjs
+node --experimental-strip-types --test tests/*.test.mjs
 pnpm run calidad
 pnpm exec expo export --platform android
 ```
@@ -49,6 +66,9 @@ Para la configuración local del CLI y las migraciones de base de datos, consult
 ## Referencias
 
 - [Autenticación social de Supabase con Expo y React Native](https://supabase.com/docs/guides/auth/quickstarts/with-expo-react-native-social-auth)
+- [URLs de redirección de Supabase Auth](https://supabase.com/docs/guides/auth/redirect-urls)
+- [Plantillas de correo de Supabase Auth](https://supabase.com/docs/guides/auth/auth-email-templates)
 - [Enlaces profundos nativos de Supabase Auth](https://supabase.com/docs/guides/auth/native-mobile-deep-linking)
+- [Expo Linking](https://docs.expo.dev/versions/latest/sdk/linking/)
 - [Flujo PKCE de Supabase](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
 - [Expo WebBrowser](https://docs.expo.dev/versions/latest/sdk/webbrowser/)

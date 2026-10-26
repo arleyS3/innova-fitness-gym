@@ -22,6 +22,35 @@ export class SupabaseAutenticacionRepository implements AutenticacionRepository 
     return mapearUsuario(data.user);
   }
 
+  async registrarConCorreo(
+    nombre: string,
+    correo: string,
+    contrasena: string,
+    emailRedirectTo: string,
+  ): Promise<{ usuario: Usuario; requiereConfirmacion: boolean }> {
+    const { data, error } = await this.cliente.auth.signUp({
+      email: correo.trim().toLowerCase(),
+      password: contrasena,
+      options: {
+        data: { full_name: nombre.trim() },
+        emailRedirectTo,
+      },
+    });
+    if (error) throw error;
+    if (!data.user) throw new Error('Supabase no devolvió el usuario registrado.');
+    return { usuario: mapearUsuario(data.user), requiereConfirmacion: !data.session };
+  }
+
+  async confirmarCorreoConCodigo(codigo: string, flowId?: string): Promise<Usuario> {
+    const { data, error } = await this.cliente.auth.exchangeCodeForSession(
+      codigo,
+      flowId ? { flowId } : undefined,
+    );
+    if (error) throw error;
+    if (!data.user) throw new Error('Supabase no devolvió el usuario confirmado.');
+    return mapearUsuario(data.user);
+  }
+
   async iniciarSesionConGoogle(): Promise<Usuario | null> {
     const Linking = await import('expo-linking');
     const WebBrowser = await import('expo-web-browser');
