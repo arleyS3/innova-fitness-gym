@@ -35,6 +35,10 @@ yarn-error.*
 # TypeScript
 *.tsbuildinfo
 
+# Gentle registry artifacts
+.atl/.skill-registry.cache.json
+.atl/skill-registry.md
+
 # Carpetas nativas generadas
 /ios
 /android

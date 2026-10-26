@@ -14,7 +14,15 @@ type IconoPestanaProps = {
 
 function IconoPestana({ color, enfocado, fuente, alto, ancho }: IconoPestanaProps) {
   return (
-    <View style={[estilos.contenedorIcono, enfocado && estilos.contenedorIconoActivo]}>
+    <View style={estilos.contenedorIcono}>
+      {enfocado ? (
+        <Image
+          accessible={false}
+          resizeMode="stretch"
+          source={require('../../../assets/icons/navigation/tab-selection-mask.png')}
+          style={estilos.selectorActivo}
+        />
+      ) : null}
       <Image
         resizeMode="contain"
         source={fuente}
@@ -126,15 +134,21 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     height: 36,
     justifyContent: 'center',
+    position: 'relative',
     width: 40,
   },
-  contenedorIconoActivo: {
-    backgroundColor: colors.selection,
+  selectorActivo: {
     elevation: 8,
+    height: 36,
+    left: 0,
+    position: 'absolute',
     shadowColor: colors.selection,
     shadowOffset: { height: 0, width: 0 },
     shadowOpacity: 0.7,
     shadowRadius: 10,
+    tintColor: colors.selection,
+    top: 0,
+    width: 40,
   },
   icono: {
     height: 18,
