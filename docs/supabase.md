@@ -12,6 +12,9 @@ Esta es la **página de entrada** para configurar Supabase, desarrollar cambios 
 | Necesidad                                                     | Guía                                                       |
 | ------------------------------------------------------------- | ---------------------------------------------------------- |
 | Clonar el proyecto, instalar dependencias y configurar la app | [Empezar a contribuir](./contributing.md)                  |
+| Entender la arquitectura y el estado de las features          | [Arquitectura](../ARCHITECTURE.md)                         |
+| Consultar tokens, componentes y reglas visuales               | [Sistema de diseño](../DESIGN.md)                          |
+| Revisar las convenciones de código                            | [Estándares de código](../CODING_STANDARDS.md)             |
 | Crear, probar y aplicar migraciones                           | [Desarrollo local y migraciones](./supabase-migrations.md) |
 | Configurar inicio de sesión, redirect URLs y OAuth            | [Autenticación con Supabase](./supabase-authentication.md) |
 
@@ -37,7 +40,8 @@ Para trabajar únicamente con una instancia local, se necesita Docker; para ejec
 
 - `supabase/config.toml` configura el CLI local, pero no vincula por sí solo un proyecto remoto.
 - `supabase/migrations/` contiene el esquema de la aplicación para perfil/membresías, clases/asistencias y progreso privado.
-- La base de prueba remota `innova-fitness-gym` recibió las migraciones T1–T3 con autorización específica; cualquier otro cambio remoto requiere autorización propia.
+- La base remota de prueba compartida `innova-fitness-gym` tiene aplicadas las migraciones #00–#05 y es el destino de prueba del equipo. Cualquier cambio remoto nuevo requiere autorización explícita.
+- Las pruebas pgTAP viven en `supabase/tests/`; el comando para ejecutarlas está en la [guía de migraciones](./supabase-migrations.md#ejecutar-las-pruebas-de-base).
 - Si la base remota ya contiene tablas creadas fuera del historial de migraciones, coordiná primero cómo establecer una migración inicial y alinear el historial. No ejecutes `db push` a ciegas.
 
 ## Referencias útiles

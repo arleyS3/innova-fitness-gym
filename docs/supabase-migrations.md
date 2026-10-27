@@ -49,15 +49,37 @@ Reconstruí la base **local** a partir del historial de migraciones para verific
 pnpm dlx supabase@latest db reset --local
 ```
 
-**Este comando destruye y vuelve a crear la base local**, por lo que se pierde cualquier dato local que no esté representado por las migraciones. Usalo solo en una base descartable y confirmá primero que no haya otros trabajos usando el stack. La opción explícita `--local` limita el flujo a la instancia local; no autoriza resetear una instancia local activa o compartida. En este feature no se ejecutó `db reset`. El seed ficticio queda habilitado para desarrollo local.
+**Este comando destruye y vuelve a crear la base local**, por lo que se pierde cualquier dato local que no esté representado por las migraciones. Usalo solo en una base descartable y confirmá primero que no haya otros trabajos usando el stack. La opción explícita `--local` limita el flujo a la instancia local; no autoriza resetear una instancia local activa o compartida. El seed ficticio queda habilitado para desarrollo local.
+
+## Ejecutar las pruebas de base
+
+Las pruebas de base son archivos pgTAP en `supabase/tests/`. Con la instancia local iniciada, ejecutá todas:
+
+```bash
+pnpm dlx supabase@latest test db
+```
+
+Para ejecutar un solo archivo, agregá su ruta al final:
+
+```bash
+pnpm dlx supabase@latest test db supabase/tests/001_esquema_perfil_membresias.test.sql
+```
+
+También se pueden ejecutar contra la base remota de prueba con una URL directa:
+
+```bash
+pnpm dlx supabase@latest test db --db-url "$SUPABASE_DB_URL"
+```
+
+Usá `--db-url` solo si una persona administradora te proporciona la URL por un canal seguro y autoriza explícitamente la ejecución. En PowerShell, la variable se lee con `$env:SUPABASE_DB_URL`. Nunca ejecutes estas pruebas contra producción. Si la resolución de pgTAP falla en la base remota, coordiná con quien mantiene Supabase en lugar de cambiar extensiones o `search_path` por tu cuenta.
 
 ## Operaciones con proyectos remotos
 
 El checkout no queda vinculado a un proyecto por configurar `project_id`. Antes de consultar o modificar un proyecto remoto, identificá la referencia y obtené autorización explícita; nunca adivines entre proyectos. Los comandos de reinicio, borrado y cambios ajenos al alcance autorizado no están permitidos.
 
-Como excepción específica de T3, se autorizó usar `innova-fitness-gym` como base remota de prueba. Allí se aplicaron las migraciones versionadas `20261027000000` a `20261027000005` y se ejecutaron únicamente las pruebas T3 con una URL directa provista en el entorno; no se guardó la URL en el repositorio. Esta autorización no se extiende a otros proyectos ni a futuras operaciones.
+La base remota de prueba compartida es `innova-fitness-gym`. Allí están aplicadas las migraciones #00–#05 y su historial coincide con el local. Es el destino de prueba del equipo; cualquier cambio remoto nuevo requiere autorización explícita.
 
-Cuando se aprueben un proyecto y su esquema en una tarea futura, la secuencia documentada para publicar será:
+Para publicar migraciones nuevas en la base remota de prueba, la secuencia es:
 
 ```bash
 pnpm dlx supabase@latest login
@@ -71,7 +93,7 @@ Revisá el resultado de la simulación y obtené autorización explícita antes 
 pnpm dlx supabase@latest db push --linked
 ```
 
-`db push` aplica las migraciones pendientes al proyecto remoto vinculado; usalo solo con autorización explícita para ese destino. Nunca guardes tokens de acceso del CLI en este repositorio ni versionés credenciales. No uses `db reset --linked`: destruye la base de datos remota vinculada.
+`db push` aplica las migraciones pendientes al proyecto remoto vinculado; usalo solo con autorización explícita para ese destino. El `project-ref` lo proporciona una persona administradora. Nunca guardes tokens de acceso del CLI ni credenciales en este repositorio. No uses `db reset --linked`: destruye la base de datos remota vinculada.
 
 ## Referencias de configuración
 

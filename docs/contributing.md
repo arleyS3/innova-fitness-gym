@@ -4,6 +4,13 @@
 
 Esta guía prepara el entorno para trabajar en Innova Fitness Gym y conectarse al proyecto de prueba compartido de Supabase. Las migraciones se versionan como archivos SQL en Git; no se comparten contraseñas ni tokens personales.
 
+## Documentación del proyecto
+
+- [Arquitectura](../ARCHITECTURE.md): estructura, límites y estado de las features.
+- [Estándares de código](../CODING_STANDARDS.md): convenciones de implementación.
+- [Sistema de diseño](../DESIGN.md): tokens, componentes y reglas visuales.
+- [Supabase y base de datos](./supabase.md): índice de la documentación de Supabase.
+
 ## Requisitos
 
 Instalá:
@@ -58,6 +65,16 @@ No hace falta instalar Supabase CLI globalmente: se ejecuta con `pnpm dlx` cuand
 
    Para abrir la versión web podés usar `pnpm web`. Reiniciá Expo después de cambiar variables de entorno.
 
+### Abrir la app en Expo Go
+
+1. Instalá Expo Go desde la tienda de aplicaciones del teléfono.
+2. Conectá la computadora y el teléfono a la misma red.
+3. Ejecutá `pnpm start` y escaneá el código QR con la cámara (iOS) o desde Expo Go (Android).
+4. Si la red aísla los dispositivos o el firewall bloquea la conexión, usá `pnpm start --tunnel`.
+5. Si Expo Go informa un SDK incompatible, actualizá Expo Go. Si la versión de la tienda no coincide con el SDK del proyecto, necesitás un development build; configurarlo queda fuera de este onboarding.
+
+También podés usar `pnpm web`, `pnpm android` y `pnpm ios`. El simulador de iOS requiere macOS.
+
 ## Trabajar con migraciones
 
 Las migraciones aprobadas se guardan en `supabase/migrations/` y se comparten mediante commits y pull requests. No se versionan cambios manuales hechos directamente en el Dashboard como sustituto de una migración.
@@ -100,6 +117,38 @@ La URL y la clave `anon` configuradas para Expo **no autentican el CLI ni habili
 > **Proyecto con esquema preexistente:** antes de aplicar migraciones, el historial del CLI debe coincidir con el esquema remoto actual. Si las tablas se crearon manualmente o desde el Dashboard, detenete y coordiná con quien mantiene Supabase para incorporar una migración inicial y alinear el historial. No ejecutes `db push` a ciegas.
 
 Las migraciones iniciales de perfil, membresías, clases, reservas y progreso están en `supabase/migrations/`. Consultá [Desarrollo local y migraciones con Supabase](./supabase-migrations.md) para el flujo local y [Autenticación con Supabase](./supabase-authentication.md) para la configuración de inicio de sesión.
+
+### Ejecutar las pruebas de base
+
+Las pruebas de base son archivos pgTAP en `supabase/tests/`. Con la instancia local activa, ejecutá todas:
+
+```bash
+pnpm dlx supabase@latest test db
+```
+
+Para ejecutar un solo archivo, agregá su ruta al final:
+
+```bash
+pnpm dlx supabase@latest test db supabase/tests/<archivo>.test.sql
+```
+
+También se pueden ejecutar contra la base remota de prueba con una URL directa:
+
+```bash
+pnpm dlx supabase@latest test db --db-url "$SUPABASE_DB_URL"
+```
+
+Usá `--db-url` solo si una persona administradora te proporciona la URL por un canal seguro y autoriza explícitamente la ejecución. En PowerShell, la variable se lee con `$env:SUPABASE_DB_URL`. Nunca ejecutes estas pruebas contra producción. Si la resolución de pgTAP falla en la base remota, coordiná con quien mantiene Supabase en lugar de cambiar extensiones o `search_path` por tu cuenta.
+
+## Ramas y pull requests
+
+La rama de integración es `test`. Creá tu rama desde `test` y abrí el pull request contra `test`; `main` se reserva para decisiones explícitas de release.
+
+- Usá Conventional Commits con asunto en español, por ejemplo `feat(inicio): conectar datos de membresía`.
+- Asigná una sola etiqueta `type:*` por pull request.
+- Referenciá el issue con `Refs #<issue>`; usá una referencia de cierre solo si el merge debe cerrar el issue.
+- Incluí las pruebas y la documentación junto con el código.
+- Antes de pedir revisión, ejecutá `pnpm calidad`, las pruebas de autenticación y las pruebas de base cuando cambiaste migraciones.
 
 ## Antes de proponer cambios
 
