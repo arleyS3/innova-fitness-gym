@@ -1,1 +1,8 @@
+set -e
+
 pnpm exec lint-staged
+
+# Un commit que toca TypeScript no debe dejar el proyecto sin compilar.
+if git diff --cached --name-only --diff-filter=ACMR | grep -qE '\.(ts|tsx)$'; then
+  pnpm run tipos:verificar
+fi

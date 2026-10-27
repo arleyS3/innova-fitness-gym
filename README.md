@@ -157,7 +157,7 @@ Este comando ejecuta ESLint, la comprobación de formato con Prettier y la compr
 
 ## Commits y documentación
 
-Husky ejecuta lint-staged antes de cada commit y Commitlint valida el encabezado Conventional Commit. Escribí el asunto en español, por ejemplo:
+Husky ejecuta lint-staged antes de cada commit y, si el commit toca archivos `.ts` o `.tsx`, comprueba los tipos de todo el proyecto con `pnpm tipos:verificar`. Commitlint valida el encabezado Conventional Commit. Escribí el asunto en español, por ejemplo:
 
 ```text
 feat(autenticacion): agregar inicio de sesión con Google
