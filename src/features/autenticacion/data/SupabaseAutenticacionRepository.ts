@@ -51,6 +51,30 @@ export class SupabaseAutenticacionRepository implements AutenticacionRepository 
     return mapearUsuario(data.user);
   }
 
+  async solicitarRecuperacionContrasena(correo: string, redirectTo: string): Promise<void> {
+    const { error } = await this.cliente.auth.resetPasswordForEmail(correo.trim().toLowerCase(), {
+      redirectTo,
+    });
+    if (error) throw error;
+  }
+
+  async confirmarRecuperacionConCodigo(codigo: string, flowId?: string): Promise<Usuario> {
+    const { data, error } = await this.cliente.auth.exchangeCodeForSession(
+      codigo,
+      flowId ? { flowId } : undefined,
+    );
+    if (error) throw error;
+    if (!data.user) throw new Error('Supabase no devolvió el usuario de recuperación.');
+    return mapearUsuario(data.user);
+  }
+
+  async actualizarContrasena(contrasena: string): Promise<Usuario> {
+    const { data, error } = await this.cliente.auth.updateUser({ password: contrasena });
+    if (error) throw error;
+    if (!data.user) throw new Error('Supabase no devolvió el usuario actualizado.');
+    return mapearUsuario(data.user);
+  }
+
   async iniciarSesionConGoogle(): Promise<Usuario | null> {
     const Linking = await import('expo-linking');
     const WebBrowser = await import('expo-web-browser');

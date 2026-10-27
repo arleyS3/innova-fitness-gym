@@ -1,6 +1,8 @@
 # Autenticación con Supabase
 
-Esta guía describe el flujo de autenticación del cliente implementado en Innova Fitness Gym. El registro por correo está implementado; la recuperación de contraseña sigue siendo un placeholder.
+> Índice principal: [Supabase y base de datos: guía para el equipo](./supabase.md).
+
+Esta guía describe el flujo de autenticación del cliente implementado en Innova Fitness Gym. Incluye inicio de sesión, registro, confirmación de correo y recuperación por correo con cambio de contraseña. La autenticación en vivo requiere configurar el proyecto Supabase y sus URLs de redirección.
 
 ## Configuración local de la aplicación
 
@@ -38,6 +40,23 @@ El código especifica `emailRedirectTo`, así que este registro usa la allowlist
 
 Conservá en la plantilla de confirmación el enlace `{{ .ConfirmationURL }}` para que Supabase valide el correo y después redirija a la app con el código PKCE. Si la plantilla se personalizó para construir el enlace con una URL fija, verificá que siga usando el endpoint de confirmación de Supabase y respete el `redirectTo`.
 
+## Recuperación y cambio de contraseña
+
+Desde Login, la persona ingresa su correo y la app solicita el enlace mediante `resetPasswordForEmail`. La respuesta visible es genérica —"Si hay una cuenta asociada a este correo, recibirás un enlace para restablecer tu contraseña"— para no revelar si la dirección está registrada. Supabase no envía el mensaje si no existe una cuenta y la operación no devuelve un error por ese motivo.
+
+El enlace usa PKCE y vuelve a `innovafitnessgym://auth/password-recovery`. La ruta intercambia el código por una sesión; después, la persona elige y confirma una contraseña de al menos 8 caracteres. La app la actualiza con `updateUser` y abre las pestañas autenticadas.
+
+En Supabase Dashboard, permití la ruta de recuperación en **Authentication → URL Configuration → Redirect URLs**:
+
+| Entorno                          | Redirect URL permitida                      |
+| -------------------------------- | ------------------------------------------- |
+| Build de desarrollo o producción | `innovafitnessgym://auth/password-recovery` |
+| Expo Go (solo desarrollo)        | `exp://**/--/auth/password-recovery`        |
+
+La pantalla sigue el Figma y muestra que el enlace vence en 10 minutos. **Verificá que la expiración del email OTP esté configurada en 600 segundos** en el proyecto Supabase (**Authentication → Sign In / Providers → Email → Email OTP expiration**) antes de usar esa promesa en el entorno compartido o producción. La app no puede establecer la expiración del token desde el cliente. El mismo ajuste puede afectar otros enlaces de email del proyecto; acordá el valor con quien administra Supabase. Si la plantilla de recuperación se personalizó, conservá `{{ .ConfirmationURL }}` para que Supabase valide el enlace y respete `redirectTo`.
+
+Supabase necesita un proveedor de correo configurado para enviar los mensajes. El cliente muestra una confirmación genérica después de que la solicitud se acepta; la entrega efectiva depende de la configuración del proyecto y del correo.
+
 ## Configuración de Google OAuth
 
 Las credenciales de Google se configuran en el Supabase Dashboard, no en este repositorio:
@@ -59,7 +78,7 @@ pnpm run calidad
 pnpm exec expo export --platform android
 ```
 
-Las pruebas automatizadas cubren la validación de credenciales y el contrato del repositorio para correo y contraseña. Para probar un inicio de sesión real con Google o correo hacen falta la configuración válida del proyecto y las credenciales del proveedor; no se debe afirmar que la autenticación en vivo está verificada si esos valores no están disponibles.
+Las pruebas automatizadas cubren validación de inicio de sesión, registro y recuperación, además del contrato del repositorio para correo, contraseña y enlaces PKCE. Para probar correo en vivo hacen falta el proyecto, sus URLs permitidas y el envío de email configurado; para Google también hacen falta las credenciales del proveedor. No se debe afirmar que la autenticación en vivo está verificada si esos valores no están disponibles.
 
 Para la configuración local del CLI y las migraciones de base de datos, consultá [Desarrollo local y migraciones con Supabase](./supabase-migrations.md).
 
@@ -71,4 +90,6 @@ Para la configuración local del CLI y las migraciones de base de datos, consult
 - [Enlaces profundos nativos de Supabase Auth](https://supabase.com/docs/guides/auth/native-mobile-deep-linking)
 - [Expo Linking](https://docs.expo.dev/versions/latest/sdk/linking/)
 - [Flujo PKCE de Supabase](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
+- [Autenticación por contraseña y recuperación](https://supabase.com/docs/guides/auth/passwords)
+- [Referencia de `resetPasswordForEmail`](https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail)
 - [Expo WebBrowser](https://docs.expo.dev/versions/latest/sdk/webbrowser/)

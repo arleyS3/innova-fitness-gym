@@ -1,6 +1,6 @@
 # Innova Fitness Gym
 
-App móvil multiplataforma con React Native, Expo Router y Supabase. Incluye inicio de sesión por correo/contraseña y Google OAuth con PKCE; para probar la autenticación en vivo hay que configurar un proyecto Supabase y el proveedor. Registro y recuperación de contraseña, junto con las demás pantallas del gimnasio, siguen siendo placeholders.
+App móvil multiplataforma con React Native, Expo Router y Supabase. Incluye autenticación por correo y contraseña con registro, confirmación de correo y recuperación de contraseña, además de Google OAuth con PKCE. Para probar la autenticación en vivo hay que configurar el proyecto Supabase y los proveedores. Las demás pantallas del gimnasio siguen siendo placeholders.
 
 ## Tecnologías utilizadas y para qué sirven
 
@@ -22,7 +22,7 @@ App móvil multiplataforma con React Native, Expo Router y Supabase. Incluye ini
 | **Node.js `node:test`**                      | Ejecutar pruebas de validación de credenciales y del contrato del repositorio de autenticación.                                            |
 | **Husky, lint-staged y Commitlint**          | Ejecutar verificaciones sobre archivos staged y validar el encabezado de los commits.                                                      |
 
-La arquitectura separa las rutas (`src/app/`), las características de negocio (`src/features/`) y el tema compartido (`src/theme/`). Las migraciones locales y sus límites están explicados en [docs/supabase-migrations.md](./docs/supabase-migrations.md); el flujo de autenticación está en [docs/supabase-authentication.md](./docs/supabase-authentication.md).
+La arquitectura separa las rutas (`src/app/`), las características de negocio (`src/features/`) y el tema compartido (`src/theme/`). Para instalar el proyecto y encontrar toda la documentación de Supabase, base de datos y migraciones, empezá por la [guía central de Supabase para el equipo](./docs/supabase.md).
 
 ## Preparar el entorno de desarrollo
 
@@ -101,7 +101,7 @@ Expo inicia el servidor de desarrollo y muestra las opciones disponibles en la t
 
 Para Expo Go por red local, conectá la computadora y el teléfono a la misma red. Si Expo Go informa que el SDK no es compatible, necesitás una versión compatible o un development build; configurar ese build no forma parte de este inicio rápido.
 
-**Resultado esperado:** la app abre la pantalla de inicio de sesión. Sin credenciales reales, las solicitudes de autenticación no pueden completarse; Google además necesita el proveedor y las URLs de redirección configurados. Registro y recuperación de contraseña siguen siendo placeholders.
+**Resultado esperado:** la app abre la pantalla de inicio de sesión. Sin credenciales reales, las solicitudes de autenticación no pueden completarse; Google además necesita el proveedor y las URLs de redirección configurados.
 
 ### 5. Verificar que el entorno quedó listo
 

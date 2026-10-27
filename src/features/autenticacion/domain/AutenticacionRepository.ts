@@ -16,6 +16,15 @@ export interface AutenticacionRepository {
   /** Canjea el código PKCE del enlace de confirmación y devuelve el usuario autenticado. */
   confirmarCorreoConCodigo(codigo: string, flowId?: string): Promise<Usuario>;
 
+  /** Envía un enlace de recuperación al correo indicado. */
+  solicitarRecuperacionContrasena(correo: string, redirectTo: string): Promise<void>;
+
+  /** Canjea el código PKCE del enlace de recuperación y devuelve el usuario autenticado. */
+  confirmarRecuperacionConCodigo(codigo: string, flowId?: string): Promise<Usuario>;
+
+  /** Actualiza la contraseña del usuario autenticado por el enlace de recuperación. */
+  actualizarContrasena(contrasena: string): Promise<Usuario>;
+
   /** Inicia una sesión con Google; devuelve null si la persona cancela el flujo. */
   iniciarSesionConGoogle(): Promise<Usuario | null>;
 
