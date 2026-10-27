@@ -63,7 +63,7 @@ Las credenciales de Google se configuran en el Supabase Dashboard, no en este re
 
 1. Habilitá Google en **Authentication → Providers** y cargá el OAuth client ID y el client secret.
 2. En el OAuth client de Google Cloud, agregá como URI de redirección autorizada la URL de callback de Supabase Auth que muestra el Dashboard (por lo general, `https://<project-ref>.supabase.co/auth/v1/callback`).
-3. En **Authentication → URL Configuration** de Supabase, permití la URI de redirección de la app que devuelve `Linking.createURL('auth/callback')`. El esquema nativo es `innovafitnessgym`, según `app.json`. Usá la URI exacta del build o entorno que estés probando; Expo Go puede usar una URL de desarrollo distinta.
+3. En **Authentication → URL Configuration** de Supabase, permití la URI de redirección de la app que devuelve `Linking.createURL('auth/callback')`. El esquema nativo es `innovafitnessgym`, según `app.json`: permití `innovafitnessgym://auth/callback` para builds y `exp://**/--/auth/callback` solo para desarrollo en Expo Go. El patrón `exp://` es exclusivo de desarrollo, igual que en las tablas de confirmación de correo y recuperación de contraseña. Usá la URI exacta del build o entorno que estés probando.
 4. Volvé a compilar la app nativa después de cambiar su esquema. Para web, probá únicamente desde un origen seguro compatible con Expo WebBrowser.
 
 La app solicita OAuth de Google sin redirección automática del navegador, abre la URL del proveedor con `WebBrowser.openAuthSessionAsync` e intercambia el código PKCE recibido mediante `exchangeCodeForSession`. Si se cancela la sesión del navegador, la app vuelve al inicio de sesión sin mostrar un error.
