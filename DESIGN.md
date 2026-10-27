@@ -89,15 +89,26 @@ Cada control interactivo debe tener estados visibles y consistentes: normal, pre
 
 Usar skeletons cuando se espere contenido remoto y conservar la forma aproximada del contenido que ocupará el espacio. Esto reduce cambios bruscos de distribución durante la carga.
 
+### Regla para el equipo
+
+**Toda pantalla que cargue contenido remoto por primera vez debe mostrar un skeleton que replique la estructura final, no un spinner centrado ni una pantalla vacía.**
+
+| Situación                                          | Patrón                                              |
+| -------------------------------------------------- | --------------------------------------------------- |
+| Carga inicial de contenido remoto                  | Skeleton que replica la estructura final            |
+| Revalidación con contenido visible                 | Conservar el contenido y mostrar una señal discreta |
+| Acción dentro de un botón                          | Indicador de progreso dentro del control            |
+| Verificación de sesión sin estructura de contenido | Estado de carga de pantalla completa                |
+| Error de carga                                     | Estado de error con acción de reintento             |
+
+- Un skeleton no debe permanecer indefinidamente: si la carga falla, pasar al estado de error con acción de reintento.
 - Usar `surface.2` como base y `surface.4` o `border.subtle` como brillo sutil.
 - Respetar el radio, ancho, alto y separación del componente final.
 - Mostrar skeletons para bloques de contenido; para una acción breve dentro de un botón, usar un indicador de progreso dentro del propio botón.
 - Evitar mostrar un skeleton por una demora imperceptible: si el contenido aparece casi inmediatamente, mostrarlo directamente.
 - Mantener el efecto de brillo discreto y corto; evitar destellos, resplandores violetas o animaciones que distraigan.
-- Respetar la preferencia de movimiento reducido. En ese caso usar un placeholder estático.
-- Ocultar los elementos decorativos del skeleton a tecnologías de asistencia y comunicar el estado de carga mediante una etiqueta accesible.
-
-Los skeletons son una regla de implementación para la aplicación; se deben crear como componentes reutilizables y no como elementos decorativos específicos de un módulo.
+- En React Native, comunicar el estado de carga con `accessibilityState={{ busy: true }}` y `accessibilityLiveRegion="polite"`; ocultar los bloques decorativos con `accessible={false}` y usar un placeholder estático cuando el movimiento reducido esté habilitado.
+- Los skeletons son una regla de implementación para la aplicación; se deben crear como componentes reutilizables y no como elementos decorativos específicos de un módulo.
 
 ## Estados vacíos, errores y confirmaciones
 
