@@ -92,7 +92,7 @@ La clave anon solo es segura para incluir en una app móvil si las tablas usan R
 ## Calidad y commits
 
 - `pnpm calidad` ejecuta ESLint, Prettier y TypeScript.
-- Husky ejecuta lint-staged antes del commit; Commitlint comprueba el encabezado Conventional Commit.
+- Husky ejecuta lint-staged antes del commit y, cuando el commit toca archivos `.ts` o `.tsx`, comprueba los tipos con `pnpm tipos:verificar`; Commitlint comprueba el encabezado Conventional Commit.
 - Escribí los asuntos de commit en español: `feat(autenticacion): agregar inicio de sesión con Google`.
 - GitHub Actions instala con `pnpm install --frozen-lockfile` y ejecuta el mismo control de calidad en pushes y pull requests.
 
