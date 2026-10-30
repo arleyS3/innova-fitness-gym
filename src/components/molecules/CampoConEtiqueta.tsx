@@ -11,12 +11,7 @@ type CampoConEtiquetaProps = {
 };
 
 /** Agrupa una etiqueta visible, un control y su mensaje de error accesible. */
-export function CampoConEtiqueta({
-  etiqueta,
-  children,
-  error,
-  estilo,
-}: CampoConEtiquetaProps) {
+export function CampoConEtiqueta({ etiqueta, children, error, estilo }: CampoConEtiquetaProps) {
   return (
     <View style={estilo}>
       <Text style={estilos.etiqueta}>{etiqueta}</Text>
