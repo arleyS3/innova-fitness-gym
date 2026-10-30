@@ -30,10 +30,7 @@ export function FiltroTemporal({
       ]}
     >
       <Text
-        style={[
-          estilos.texto,
-          seleccionado ? estilos.textoSeleccionado : estilos.textoInactivo,
-        ]}
+        style={[estilos.texto, seleccionado ? estilos.textoSeleccionado : estilos.textoInactivo]}
       >
         {etiqueta}
       </Text>
