@@ -156,7 +156,7 @@ export function FormularioInicioSesion() {
               {mostrarContrasena ? <View pointerEvents="none" style={estilos.tachaIcono} /> : null}
             </Pressable>
           </View>
-        </CampoConEtiqueta>tiqueta>
+        </CampoConEtiqueta>
         <Link href="/recuperar-contrasena" asChild>
           <Pressable accessibilityRole="link" style={estilos.enlaceRecuperacion}>
             <Text style={estilos.textoEnlaceRecuperacion}>¿Olvidaste tu contraseña?</Text>
