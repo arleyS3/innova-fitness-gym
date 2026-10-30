@@ -32,10 +32,7 @@ export function TarjetaClase({
           <Text style={estilos.nombre}>{nombre}</Text>
           <Text style={estilos.nivel}>{nivel}</Text>
         </View>
-        <View
-          accessibilityLabel={sinCupos ? 'Clase sin cupos' : `${cuposDisponibles} cupos disponibles`}
-          style={[estilos.insignia, sinCupos && estilos.insigniaAgotada]}
-        >
+        <View style={[estilos.insignia, sinCupos && estilos.insigniaAgotada]}>
           <Text style={[estilos.textoInsignia, sinCupos && estilos.textoAgotado]}>
             {sinCupos ? 'Agotada' : `${cuposDisponibles} cupos`}
           </Text>
