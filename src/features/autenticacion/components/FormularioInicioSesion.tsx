@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Keyboard,
   Pressable,
@@ -12,6 +11,8 @@ import {
 } from 'react-native';
 import { Link } from 'expo-router';
 
+import { Boton } from '@/components/atoms/Boton';
+import { CampoConEtiqueta } from '@/components/molecules/CampoConEtiqueta';
 import { colors, fontFamily, spacing, typography } from '@/theme';
 
 import { esquemaCredencialesInicioSesion } from '../domain/credencialesInicioSesion';
@@ -94,8 +95,7 @@ export function FormularioInicioSesion() {
         <View style={estilos.lineaSeparadora} />
       </View>
 
-      <View>
-        <Text style={estilos.etiqueta}>Correo electrónico</Text>
+      <CampoConEtiqueta etiqueta="Correo electrónico" error={errores.correo}>
         <View style={estilos.campo}>
           <Image
             accessible={false}
@@ -119,11 +119,10 @@ export function FormularioInicioSesion() {
             value={correo}
           />
         </View>
-        {errores.correo ? <Text style={estilos.errorCampo}>{errores.correo}</Text> : null}
-      </View>
+      </CampoConEtiqueta>
 
       <View style={estilos.campoContrasena}>
-        <Text style={estilos.etiqueta}>Contraseña</Text>
+        <CampoConEtiqueta etiqueta="Contraseña" error={errores.contrasena}>
         <View style={estilos.campo}>
           <TextInput
             ref={referenciaContrasena}
@@ -157,7 +156,7 @@ export function FormularioInicioSesion() {
             {mostrarContrasena ? <View pointerEvents="none" style={estilos.tachaIcono} /> : null}
           </Pressable>
         </View>
-        {errores.contrasena ? <Text style={estilos.errorCampo}>{errores.contrasena}</Text> : null}
+        </CampoConEtiqueta>
         <Link href="/recuperar-contrasena" asChild>
           <Pressable accessibilityRole="link" style={estilos.enlaceRecuperacion}>
             <Text style={estilos.textoEnlaceRecuperacion}>¿Olvidaste tu contraseña?</Text>
@@ -171,19 +170,13 @@ export function FormularioInicioSesion() {
         </Text>
       ) : null}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: inicioSesion.estaEnProceso }}
-        disabled={inicioSesion.estaEnProceso}
-        onPress={manejarInicioSesion}
-        style={[estilos.botonIngresar, inicioSesion.estaEnProceso && estilos.botonDeshabilitado]}
-      >
-        {inicioSesion.estaEnProceso ? (
-          <ActivityIndicator color={colors.onPrimary} />
-        ) : (
-          <Text style={estilos.textoIngresar}>INICIAR SESIÓN</Text>
-        )}
-      </Pressable>
+      <Boton
+        titulo="INICIAR SESIÓN"
+        alPresionar={manejarInicioSesion}
+        deshabilitado={inicioSesion.estaEnProceso}
+        cargando={inicioSesion.estaEnProceso}
+        estilo={estilos.botonIngresar}
+      />
 
       <View style={estilos.pie}>
         <Text style={estilos.textoPie}>¿No tienes cuenta?</Text>
