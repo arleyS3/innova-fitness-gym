@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing, typography } from '@/theme';
+import { colors, typography } from '@/theme';
 
 type SelectorFechaProps = {
   fechaVisible: string;
