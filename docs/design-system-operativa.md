@@ -13,29 +13,29 @@ El archivo de Figma, en la página **Design System**, es la referencia de diseñ
 
 La implementación sigue la distribución vertical de features acordada para el proyecto:
 
-| Responsable | Features relacionadas con el diseño |
-|---|---|
-| Arley | Autenticación, Inicio y acceso QR |
-| Integrante 2 | Clases, Reservas y Asistencia |
-| Integrante 3 | Membresía, Pagos y Notificaciones |
+| Responsable  | Features relacionadas con el diseño        |
+|------------|------------------------------------------|
+| Arley        | Autenticación, Inicio y acceso QR          |
+| Integrante 2 | Clases, Reservas y Asistencia              |
+| Integrante 3 | Membresía, Pagos y Notificaciones          |
 | Integrante 4 | Perfil, Configuración de cuenta y Progreso |
 
 Cada responsable aplica los tokens y componentes compartidos en sus pantallas y solicita revisión cuando necesite una variante visual nueva. Las variantes comunes se revisan en Figma y en el PR para evitar que cada feature cree estilos incompatibles. Los nombres concretos de los integrantes pueden agregarse cuando el equipo complete su identificación en el repositorio.
 
 ## Requisitos y trazabilidad
 
-| Requisito visual | Referencia de Figma | Implementación compartida |
-|---|---|---|
-| Colores semánticos y superficies oscuras | Design System / Color & superficies | `src/theme/colors.ts` |
-| Outfit y Plus Jakarta Sans | Design System / Sistema tipográfico | `src/theme/typography.ts` |
-| Escala de espaciado | Design System / Fundamentos | `src/theme/spacing.ts` |
-| Acción principal, secundaria y deshabilitada | Design System / Botones | `src/components/atoms/Boton.tsx` |
-| Campo con etiqueta y error | Design System / Campo con etiqueta | `src/components/molecules/CampoConEtiqueta.tsx` |
-| Filtro temporal de selección única | Design System / Filtro temporal | `src/components/atoms/FiltroTemporal.tsx` |
-| Navegación por periodos/fecha | Design System / Selector de fechas | `src/components/molecules/SelectorFecha.tsx` |
-| Información y acción de reserva de una clase | Design System / Tarjeta de clase | `src/components/organisms/TarjetaClase.tsx` |
-| Icono de recurso con tamaño coherente | Guía de iconografía | `src/components/atoms/IconoImagen.tsx` |
-| Navegación móvil de cuatro destinos | Design System / Navegación inferior | Expo Router en `src/app/(tabs)/_layout.tsx` |
+| Requisito visual                             | Referencia de Figma                 | Implementación compartida                       |
+|--------------------------------------------|-----------------------------------|-----------------------------------------------|
+| Colores semánticos y superficies oscuras     | Design System / Color & superficies | `src/theme/colors.ts`                           |
+| Outfit y Plus Jakarta Sans                   | Design System / Sistema tipográfico | `src/theme/typography.ts`                       |
+| Escala de espaciado                          | Design System / Fundamentos         | `src/theme/spacing.ts`                          |
+| Acción principal, secundaria y deshabilitada | Design System / Botones             | `src/components/atoms/Boton.tsx`                |
+| Campo con etiqueta y error                   | Design System / Campo con etiqueta  | `src/components/molecules/CampoConEtiqueta.tsx` |
+| Filtro temporal de selección única           | Design System / Filtro temporal     | `src/components/atoms/FiltroTemporal.tsx`       |
+| Navegación por periodos/fecha                | Design System / Selector de fechas  | `src/components/molecules/SelectorFecha.tsx`    |
+| Información y acción de reserva de una clase | Design System / Tarjeta de clase    | `src/components/organisms/TarjetaClase.tsx`     |
+| Icono de recurso con tamaño coherente        | Guía de iconografía                 | `src/components/atoms/IconoImagen.tsx`          |
+| Navegación móvil de cuatro destinos          | Design System / Navegación inferior | Expo Router en `src/app/(tabs)/_layout.tsx`     |
 
 Los componentes se incorporan a las pantallas conforme avanza cada feature; esta tabla no afirma que todas las pantallas de producto estén implementadas.
 
@@ -62,6 +62,6 @@ Los componentes se incorporan a las pantallas conforme avanza cada feature; esta
 
 Registrar las pruebas reales antes de declarar validado el diseño. No marcar esta sección como completada basándose únicamente en una revisión del código.
 
-| Fecha | Pantallas/flujo | Participantes o método | Hallazgo | Cambio o decisión |
-|---|---|---|---|---|
-| Pendiente | — | — | — | — |
+| Fecha     | Pantallas/flujo | Participantes o método | Hallazgo | Cambio o decisión |
+|---------|---------------|----------------------|--------|-----------------|
+| Pendiente | —               | —                      | —        | —                 |
