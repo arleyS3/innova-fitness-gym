@@ -29,7 +29,12 @@ export function FiltroTemporal({
         pressed && !deshabilitado && estilos.presionado,
       ]}
     >
-      <Text style={[estilos.texto, seleccionado ? estilos.textoSeleccionado : estilos.textoInactivo]}>
+      <Text
+        style={[
+          estilos.texto,
+          seleccionado ? estilos.textoSeleccionado : estilos.textoInactivo,
+        ]}
+      >
         {etiqueta}
       </Text>
     </Pressable>
