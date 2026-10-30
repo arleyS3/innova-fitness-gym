@@ -23,7 +23,8 @@ export const colors = {
   supportBlue: '#BCC2FF',
   supportViolet: '#E0B6FF',
   border: '#1C1E2F',
-  divider: '#323445',
-  // Keep the existing error color until Figma defines an error token.
-  danger: '#B42318',
+  // Figma divider: use for decorative separators, not as the only control boundary.
+  divider: '#27293A',
+  // Error text on dark surfaces; this is an implementation extension to Figma's palette.
+  danger: '#FF6B6B',
 } as const;

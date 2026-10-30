@@ -19,27 +19,27 @@ Este documento describe fundamentos y componentes generales. Si una implementaci
 
 La guía visual de Figma presenta **15 valores cromáticos de referencia**, organizados por función de interfaz. Usar nombres semánticos en el código para expresar el propósito del color, en lugar de describirlo solo por su valor hexadecimal.
 
-| Token semántico | Valor | Uso indicado por el sistema visual |
-|---|---|---|
-| `action.primary` | `#6D11AD` | Acción principal. |
-| `action.selected` | `#1A3BFF` | Selección y navegación activa. |
-| `feedback.success` | `#4DE082` | Indicador de éxito. |
-| `background.base` | `#080A1A` | Fondo base del tema oscuro. |
-| `content.primary` | `#E0E1F8` | Texto principal. |
-| `surface.1` | `#0B0D1D` | Superficie 01. |
-| `surface.2` | `#131836` | Superficie 02. |
-| `surface.3` | `#1C1E2F` | Superficie 03. |
-| `surface.4` | `#181A2B` | Superficie 04. |
-| `content.secondary` | `#C5C5DA` | Texto secundario. |
-| `content.muted` | `#8E8FA3` | Neutro y contenido de menor énfasis. |
-| `accent.support.blue` | `#BCC2FF` | Apoyo azul. |
-| `accent.support.violet` | `#E0B6FF` | Apoyo violeta. |
-| `feedback.success.deep` | `#006A34` | Éxito profundo. |
-| `feedback.success.light` | `#5DEF8E` | Éxito claro. |
+| Token semántico          | Valor     | Uso indicado por el sistema visual   |
+| ------------------------ | --------- | ------------------------------------ |
+| `action.primary`         | `#6D11AD` | Acción principal.                    |
+| `action.selected`        | `#1A3BFF` | Selección y navegación activa.       |
+| `feedback.success`       | `#4DE082` | Indicador de éxito.                  |
+| `background.base`        | `#080A1A` | Fondo base del tema oscuro.          |
+| `content.primary`        | `#E0E1F8` | Texto principal.                     |
+| `surface.1`              | `#0B0D1D` | Superficie 01.                       |
+| `surface.2`              | `#131836` | Superficie 02.                       |
+| `surface.3`              | `#1C1E2F` | Superficie 03.                       |
+| `surface.4`              | `#181A2B` | Superficie 04.                       |
+| `content.secondary`      | `#C5C5DA` | Texto secundario.                    |
+| `content.muted`          | `#8E8FA3` | Neutro y contenido de menor énfasis. |
+| `accent.support.blue`    | `#BCC2FF` | Apoyo azul.                          |
+| `accent.support.violet`  | `#E0B6FF` | Apoyo violeta.                       |
+| `feedback.success.deep`  | `#006A34` | Éxito profundo.                      |
+| `feedback.success.light` | `#5DEF8E` | Éxito claro.                         |
 
-Figma también utiliza `#27293A` en divisores. Documentar este color de apoyo como `border.divider`; aparece en líneas y se mantiene separado de los 15 valores de la paleta. La paleta no define un color semántico de error: `#B42318`, usado actualmente en el código, es una extensión de implementación y debe validarse aparte.
+Figma también utiliza `#27293A` en divisores. El token `divider` del repo usa ese valor y queda separado de los 15 colores de la paleta. Reservarlo para separadores decorativos; si un borde es necesario para reconocer un control o estado, usar una señal con contraste suficiente o acompañarlo con otra señal visual. La paleta no define un color semántico de error: `#FF6B6B` es una extensión del repo para mensajes de error sobre superficies oscuras. No usarlo como token oficial de Figma.
 
-La intención de los colores depende del contexto. No comunicar éxito, selección, error ni disponibilidad solo con color. Medir el contraste de cada combinación final, también sobre superficies con opacidad, imágenes o degradados.
+La intención de los colores depende del contexto. No comunicar éxito, selección, error ni disponibilidad solo con color. El azul `#1A3BFF` no debe usarse como texto pequeño o único indicador sobre fondos oscuros; para estados activos, incluir una señal adicional y texto legible. Medir el contraste de cada combinación final, también sobre superficies con opacidad, imágenes o degradados.
 
 ## Tipografía
 
@@ -62,7 +62,7 @@ Cargar únicamente las variantes necesarias de las familias, incluyendo cuando s
 
 ## Espaciado, radios y distribución
 
-La página de Design System de Figma muestra una **escala base de 8 pt** con estos valores de referencia: `4, 8, 12, 16, 24 y 32 px`.
+La página de Design System de Figma muestra estos valores de referencia de espaciado: `4, 8, 12, 16, 24 y 32 px`. El tema del repo conserva además `48 px` como extensión para separaciones amplias.
 
 - Márgenes móviles: `24 px`.
 - Padding de tarjetas: `16 o 24 px`.
@@ -85,6 +85,8 @@ La biblioteca de Figma establece estos patrones:
 - **Selector de fechas:** reutilizar el componente de la biblioteca cuando el flujo permita filtrar por fecha.
 - **Tarjeta de clase:** agrupar nombre y nivel, fecha y horario, cupos disponibles y acción de reserva. No ocultar datos esenciales detrás de iconos.
 - **Navegación inferior:** cuatro destinos estables (Inicio, Clases, Progreso y Perfil), con el estado activo reconocible.
+
+En el repo, las piezas compartidas se ubican en `src/components/atoms/`, `src/components/molecules/` y `src/components/organisms/`. El botón, el campo con etiqueta, el filtro temporal, el selector de fecha y la tarjeta de clase son patrones reutilizables; Expo Router implementa la navegación inferior.
 
 Figma recomienda un objetivo táctil mínimo de `44 × 44 px`. Mantener reglas consistentes de color, forma, tipografía y estado. Para otros controles, muestra estados claros: normal, presionado/activo, enfocado/error y deshabilitado. Cuando una decisión visual no esté especificada, documentar la extensión antes de replicarla en otros módulos.
 
