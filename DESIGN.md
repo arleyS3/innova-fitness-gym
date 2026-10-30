@@ -50,11 +50,11 @@ Usar las familias de Figma:
 
 | Estilo    | Familia y peso            | Tamaño | Interlineado |
 | --------- | ------------------------- | -----: | -----------: |
-| Título    | Outfit SemiBold           | 28     | 34           |
-| Subtítulo | Outfit SemiBold           | 18     | 24           |
-| Botón     | Outfit SemiBold           | 14     | 18           |
-| Cuerpo    | Plus Jakarta Sans Regular | 14     | 21           |
-| Etiqueta  | Plus Jakarta Sans Medium  | 12     | 18           |
+| Título    | Outfit SemiBold           |     28 |           34 |
+| Subtítulo | Outfit SemiBold           |     18 |           24 |
+| Botón     | Outfit SemiBold           |     14 |           18 |
+| Cuerpo    | Plus Jakarta Sans Regular |     14 |           21 |
+| Etiqueta  | Plus Jakarta Sans Medium  |     12 |           18 |
 
 La escala es una referencia, no una restricción rígida. Figma contiene variaciones para cifras, contenido compacto y jerarquías específicas. Crear o reutilizar tokens tipográficos con nombres semánticos; no definir valores arbitrarios repetidos dentro de cada componente.
 
