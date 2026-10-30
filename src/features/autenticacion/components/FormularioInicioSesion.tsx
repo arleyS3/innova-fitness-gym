@@ -123,40 +123,40 @@ export function FormularioInicioSesion() {
 
       <View style={estilos.campoContrasena}>
         <CampoConEtiqueta etiqueta="Contraseña" error={errores.contrasena}>
-        <View style={estilos.campo}>
-          <TextInput
-            ref={referenciaContrasena}
-            accessibilityLabel="Contraseña"
-            autoCapitalize="none"
-            autoComplete="current-password"
-            autoCorrect={false}
-            editable={!inicioSesion.estaEnProceso}
-            onChangeText={actualizarContrasena}
-            onSubmitEditing={manejarInicioSesion}
-            placeholder="••••••••••••"
-            placeholderTextColor={colors.textMuted}
-            returnKeyType="done"
-            secureTextEntry={!mostrarContrasena}
-            style={estilos.entradaContrasena}
-            textContentType="password"
-            value={contrasena}
-          />
-          <Pressable
-            accessibilityLabel={mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-            accessibilityRole="button"
-            accessibilityState={{ selected: mostrarContrasena }}
-            onPress={() => setMostrarContrasena((visible) => !visible)}
-            style={estilos.botonVisibilidad}
-          >
-            <Image
-              accessible={false}
-              source={require('../../../../assets/icons/mostrar-contrasena.png')}
-              style={estilos.iconoVisibilidad}
+          <View style={estilos.campo}>
+            <TextInput
+              ref={referenciaContrasena}
+              accessibilityLabel="Contraseña"
+              autoCapitalize="none"
+              autoComplete="current-password"
+              autoCorrect={false}
+              editable={!inicioSesion.estaEnProceso}
+              onChangeText={actualizarContrasena}
+              onSubmitEditing={manejarInicioSesion}
+              placeholder="••••••••••••"
+              placeholderTextColor={colors.textMuted}
+              returnKeyType="done"
+              secureTextEntry={!mostrarContrasena}
+              style={estilos.entradaContrasena}
+              textContentType="password"
+              value={contrasena}
             />
-            {mostrarContrasena ? <View pointerEvents="none" style={estilos.tachaIcono} /> : null}
-          </Pressable>
-        </View>
-        </CampoConEtiqueta>
+            <Pressable
+              accessibilityLabel={mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              accessibilityRole="button"
+              accessibilityState={{ selected: mostrarContrasena }}
+              onPress={() => setMostrarContrasena((visible) => !visible)}
+              style={estilos.botonVisibilidad}
+            >
+              <Image
+                accessible={false}
+                source={require('../../../../assets/icons/mostrar-contrasena.png')}
+                style={estilos.iconoVisibilidad}
+              />
+              {mostrarContrasena ? <View pointerEvents="none" style={estilos.tachaIcono} /> : null}
+            </Pressable>
+          </View>
+        </CampoConEtiqueta>tiqueta>
         <Link href="/recuperar-contrasena" asChild>
           <Pressable accessibilityRole="link" style={estilos.enlaceRecuperacion}>
             <Text style={estilos.textoEnlaceRecuperacion}>¿Olvidaste tu contraseña?</Text>
@@ -191,7 +191,6 @@ export function FormularioInicioSesion() {
 }
 
 const estilos = StyleSheet.create({
-  botonDeshabilitado: { opacity: 0.65 },
   botonGoogle: {
     alignItems: 'center',
     backgroundColor: colors.surfaceOverlay,
@@ -204,19 +203,7 @@ const estilos = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 2,
   },
-  botonIngresar: {
-    alignItems: 'center',
-    backgroundColor: colors.action,
-    borderRadius: 12,
-    elevation: 8,
-    height: 52,
-    justifyContent: 'center',
-    marginTop: spacing.lg,
-    shadowColor: '#9D4EDD',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 24,
-  },
+  botonIngresar: { marginTop: spacing.lg },
   botonVisibilidad: {
     alignItems: 'center',
     height: 48,
@@ -258,16 +245,6 @@ const estilos = StyleSheet.create({
     color: colors.danger,
     marginTop: spacing.md,
     textAlign: 'center',
-  },
-  errorCampo: {
-    ...typography.label,
-    color: colors.danger,
-    marginTop: spacing.xs,
-  },
-  etiqueta: {
-    ...typography.label,
-    color: colors.text,
-    marginBottom: spacing.sm,
   },
   iconoCorreo: {
     height: 13,
