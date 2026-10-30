@@ -15,6 +15,7 @@
     "formato:verificar": "prettier --check .",
     "tipos:verificar": "tsc --noEmit",
     "calidad": "pnpm run analizar && pnpm run formato:verificar && pnpm run tipos:verificar",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "prepare": "husky"
   },
   "dependencies": {

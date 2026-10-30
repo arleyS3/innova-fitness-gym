@@ -1,6 +1,213 @@
-import { PantallaPlaceholder } from '@/components/PantallaPlaceholder';
+import { useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-/** Muestra el marcador temporal de la pantalla de notificaciones. */
+import { Boton } from '@/components/atoms/Boton';
+import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
+import { colors, fontFamily, spacing } from '@/theme';
+
+import { TarjetaNotificacion } from '../components/TarjetaNotificacion';
+import type { Notificacion, TipoNotificacion } from '../domain/Notificacion';
+import { useMarcarNotificaciones } from '../hooks/useMarcarNotificaciones';
+import { useNotificaciones } from '../hooks/useNotificaciones';
+
+type FiltroCategoria = 'todas' | TipoNotificacion;
+
+/** Pantalla de notificaciones del socio con filtros por categoría y marcado de lectura. */
 export function PantallaNotificaciones() {
-  return <PantallaPlaceholder nombre="Notificaciones" />;
+  const insets = useSafeAreaInsets();
+  const [filtroActivo, setFiltroActivo] = useState<FiltroCategoria>('todas');
+
+  const notificacionesQuery = useNotificaciones();
+  const { marcarComoLeida, marcarTodasComoLeidas, estaMarcando } = useMarcarNotificaciones();
+
+  const notificaciones = notificacionesQuery.data ?? [];
+  const noLeidas = notificaciones.filter((n) => !n.leida).length;
+
+  const notificacionesFiltradas = notificaciones.filter((n) => {
+    if (filtroActivo === 'todas') return true;
+    return n.tipo === filtroActivo;
+  });
+
+  return (
+    <View style={estilos.pantalla}>
+      {/* Barra de acción rápida y contador */}
+      <View style={estilos.cabeceraResumen}>
+        <View style={estilos.infoNoLeidas}>
+          <Text style={estilos.tituloSeccion}>Centro de Avisos</Text>
+          <Text style={estilos.subtituloNoLeidas}>
+            {noLeidas > 0
+              ? `${noLeidas} aviso${noLeidas > 1 ? 's' : ''} sin leer`
+              : 'Al día, sin avisos pendientes'}
+          </Text>
+        </View>
+
+        {noLeidas > 0 ? (
+          <View style={estilos.accionMarcar}>
+            <Boton
+              titulo="Marcar leídas"
+              alPresionar={marcarTodasComoLeidas}
+              cargando={estaMarcando}
+              variante="secundario"
+              estilo={estilos.botonMarcar}
+            />
+          </View>
+        ) : null}
+      </View>
+
+      {/* Barra de filtros reutilizando FiltroTemporal */}
+      <View style={estilos.contenedorFiltros}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={estilos.filaFiltros}
+        >
+          <FiltroTemporal
+            etiqueta="Todas"
+            seleccionado={filtroActivo === 'todas'}
+            alPresionar={() => setFiltroActivo('todas')}
+          />
+          <FiltroTemporal
+            etiqueta="Membresía"
+            seleccionado={filtroActivo === 'membresia'}
+            alPresionar={() => setFiltroActivo('membresia')}
+          />
+          <FiltroTemporal
+            etiqueta="Clases"
+            seleccionado={filtroActivo === 'clase'}
+            alPresionar={() => setFiltroActivo('clase')}
+          />
+          <FiltroTemporal
+            etiqueta="Pagos"
+            seleccionado={filtroActivo === 'pago'}
+            alPresionar={() => setFiltroActivo('pago')}
+          />
+        </ScrollView>
+      </View>
+
+      {/* Lista de notificaciones */}
+      <ScrollView
+        contentContainerStyle={[estilos.contenido, { paddingBottom: insets.bottom + spacing.xl }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {notificacionesQuery.isPending ? (
+          <View style={estilos.cargando}>
+            <ActivityIndicator color={colors.action} size="large" />
+            <Text style={estilos.textoCargando}>Cargando avisos…</Text>
+          </View>
+        ) : notificacionesFiltradas.length > 0 ? (
+          notificacionesFiltradas.map((notif) => (
+            <TarjetaNotificacion
+              key={notif.id}
+              notificacion={notif}
+              alPresionar={(item: Notificacion) => {
+                if (!item.leida) {
+                  marcarComoLeida(item.id);
+                }
+              }}
+            />
+          ))
+        ) : (
+          <View style={estilos.tarjetaVacia}>
+            <Text style={estilos.iconoVacio}>🔔</Text>
+            <Text style={estilos.tituloVacio}>No tienes avisos en esta categoría</Text>
+            <Text style={estilos.descripcionVacia}>
+              Te notificaremos aquí cuando haya novedades sobre tu membresía, clases o pagos.
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
 }
+
+const estilos = StyleSheet.create({
+  accionMarcar: {
+    minWidth: 120,
+  },
+  botonMarcar: {
+    height: 38,
+    paddingHorizontal: spacing.sm,
+  },
+  cabeceraResumen: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  cargando: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    justifyContent: 'center',
+    paddingVertical: spacing.xl,
+  },
+  contenido: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+  },
+  contenedorFiltros: {
+    backgroundColor: colors.background,
+    borderBottomColor: colors.border,
+    borderBottomWidth: 1,
+    paddingVertical: spacing.sm,
+  },
+  descripcionVacia: {
+    color: colors.textSecondary,
+    fontFamily: fontFamily.plusJakartaSans.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  filaFiltros: {
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+  },
+  iconoVacio: {
+    fontSize: 40,
+    marginBottom: spacing.xs,
+  },
+  infoNoLeidas: {
+    flex: 1,
+  },
+  pantalla: {
+    backgroundColor: colors.background,
+    flex: 1,
+  },
+  subtituloNoLeidas: {
+    color: colors.textSecondary,
+    fontFamily: fontFamily.plusJakartaSans.regular,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  tarjetaVacia: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.border,
+    borderRadius: 20,
+    borderWidth: 1,
+    gap: spacing.sm,
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+    padding: spacing.xl,
+  },
+  textoCargando: {
+    color: colors.textSecondary,
+    fontFamily: fontFamily.plusJakartaSans.medium,
+    fontSize: 13,
+  },
+  tituloSeccion: {
+    color: colors.text,
+    fontFamily: fontFamily.outfit.bold,
+    fontSize: 17,
+  },
+  tituloVacio: {
+    color: colors.text,
+    fontFamily: fontFamily.outfit.bold,
+    fontSize: 16,
+    textAlign: 'center',
+  },
+});
