@@ -9,6 +9,19 @@
 
 El archivo de Figma, en la página **Design System**, es la referencia de diseño. El código en `src/theme/` y `src/components/` es la referencia de implementación. Si difieren, registrar la decisión en el PR y actualizar la fuente correspondiente.
 
+## Coordinación con el equipo
+
+La implementación sigue la distribución vertical de features acordada para el proyecto:
+
+| Responsable | Features relacionadas con el diseño |
+|---|---|
+| Arley | Autenticación, Inicio y acceso QR |
+| Integrante 2 | Clases, Reservas y Asistencia |
+| Integrante 3 | Membresía, Pagos y Notificaciones |
+| Integrante 4 | Perfil, Configuración de cuenta y Progreso |
+
+Cada responsable aplica los tokens y componentes compartidos en sus pantallas y solicita revisión cuando necesite una variante visual nueva. Las variantes comunes se revisan en Figma y en el PR para evitar que cada feature cree estilos incompatibles. Los nombres concretos de los integrantes pueden agregarse cuando el equipo complete su identificación en el repositorio.
+
 ## Requisitos y trazabilidad
 
 | Requisito visual | Referencia de Figma | Implementación compartida |
