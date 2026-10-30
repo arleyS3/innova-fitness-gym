@@ -1,14 +1,6 @@
 import { useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
-import {
-  Image,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Image, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
