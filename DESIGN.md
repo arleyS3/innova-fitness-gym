@@ -19,23 +19,23 @@ Este documento describe fundamentos y componentes generales. Si una implementaci
 
 La guía visual de Figma presenta **15 valores cromáticos de referencia**, organizados por función de interfaz. Usar nombres semánticos en el código para expresar el propósito del color, en lugar de describirlo solo por su valor hexadecimal.
 
-| Token semántico | Valor | Uso indicado por el sistema visual |
-|---|---|---|
-| `action.primary` | `#6D11AD` | Acción principal. |
-| `action.selected` | `#1A3BFF` | Selección y navegación activa. |
-| `feedback.success` | `#4DE082` | Indicador de éxito. |
-| `background.base` | `#080A1A` | Fondo base del tema oscuro. |
-| `content.primary` | `#E0E1F8` | Texto principal. |
-| `surface.1` | `#0B0D1D` | Superficie 01. |
-| `surface.2` | `#131836` | Superficie 02. |
-| `surface.3` | `#1C1E2F` | Superficie 03. |
-| `surface.4` | `#181A2B` | Superficie 04. |
-| `content.secondary` | `#C5C5DA` | Texto secundario. |
-| `content.muted` | `#8E8FA3` | Neutro y contenido de menor énfasis. |
-| `accent.support.blue` | `#BCC2FF` | Apoyo azul. |
-| `accent.support.violet` | `#E0B6FF` | Apoyo violeta. |
-| `feedback.success.deep` | `#006A34` | Éxito profundo. |
-| `feedback.success.light` | `#5DEF8E` | Éxito claro. |
+| Token semántico          | Valor     | Uso indicado por el sistema visual   |
+|------------------------|---------|------------------------------------|
+| `action.primary`         | `#6D11AD` | Acción principal.                    |
+| `action.selected`        | `#1A3BFF` | Selección y navegación activa.       |
+| `feedback.success`       | `#4DE082` | Indicador de éxito.                  |
+| `background.base`        | `#080A1A` | Fondo base del tema oscuro.          |
+| `content.primary`        | `#E0E1F8` | Texto principal.                     |
+| `surface.1`              | `#0B0D1D` | Superficie 01.                       |
+| `surface.2`              | `#131836` | Superficie 02.                       |
+| `surface.3`              | `#1C1E2F` | Superficie 03.                       |
+| `surface.4`              | `#181A2B` | Superficie 04.                       |
+| `content.secondary`      | `#C5C5DA` | Texto secundario.                    |
+| `content.muted`          | `#8E8FA3` | Neutro y contenido de menor énfasis. |
+| `accent.support.blue`    | `#BCC2FF` | Apoyo azul.                          |
+| `accent.support.violet`  | `#E0B6FF` | Apoyo violeta.                       |
+| `feedback.success.deep`  | `#006A34` | Éxito profundo.                      |
+| `feedback.success.light` | `#5DEF8E` | Éxito claro.                         |
 
 Figma también utiliza `#27293A` en divisores. El token `divider` del repo usa ese valor y queda separado de los 15 colores de la paleta. Reservarlo para separadores decorativos; si un borde es necesario para reconocer un control o estado, usar una señal con contraste suficiente o acompañarlo con otra señal visual. La paleta no define un color semántico de error: `#FF6B6B` es una extensión del repo para mensajes de error sobre superficies oscuras. No usarlo como token oficial de Figma.
 
@@ -49,12 +49,12 @@ Usar las familias de Figma:
 - **Plus Jakarta Sans** para párrafos, etiquetas, descripciones y contenido de apoyo.
 
 | Estilo    | Familia y peso            | Tamaño | Interlineado |
-| --------- | ------------------------- | -----: | -----------: |
-| Título    | Outfit SemiBold           |     28 |           34 |
-| Subtítulo | Outfit SemiBold           |     18 |           24 |
-| Botón     | Outfit SemiBold           |     14 |           18 |
-| Cuerpo    | Plus Jakarta Sans Regular |     14 |           21 |
-| Etiqueta  | Plus Jakarta Sans Medium  |     12 |           18 |
+|---------|-------------------------|-----:|-----------:|
+| Título    | Outfit SemiBold           | 28     | 34           |
+| Subtítulo | Outfit SemiBold           | 18     | 24           |
+| Botón     | Outfit SemiBold           | 14     | 18           |
+| Cuerpo    | Plus Jakarta Sans Regular | 14     | 21           |
+| Etiqueta  | Plus Jakarta Sans Medium  | 12     | 18           |
 
 La escala es una referencia, no una restricción rígida. Figma contiene variaciones para cifras, contenido compacto y jerarquías específicas. Crear o reutilizar tokens tipográficos con nombres semánticos; no definir valores arbitrarios repetidos dentro de cada componente.
 
