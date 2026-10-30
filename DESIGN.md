@@ -17,29 +17,29 @@ Este documento describe fundamentos y componentes generales. Si una implementaci
 
 ## Tokens de color
 
-Usar nombres semánticos en el código; evitar referirse a un color solamente por su valor hexadecimal.
+La guía visual de Figma presenta **15 valores cromáticos de referencia**, organizados por función de interfaz. Usar nombres semánticos en el código para expresar el propósito del color, en lugar de describirlo solo por su valor hexadecimal.
 
-| Token sugerido            | Valor     | Uso                                           |
-| ------------------------- | --------- | --------------------------------------------- |
-| `background.base`         | `#080A1A` | Fondo principal oscuro.                       |
-| `surface.1`               | `#0B0D1D` | Superficie oscura de primer nivel.            |
-| `surface.2`               | `#131836` | Tarjetas y contenedores.                      |
-| `surface.3`               | `#181A2B` | Superficie elevada alternativa.               |
-| `surface.4`               | `#1C1E2F` | Superficie destacada y contraste entre capas. |
-| `border.subtle`           | `#27293A` | Contorno sutil sobre fondos oscuros.          |
-| `action.primary`          | `#6D11AD` | Botón o acción principal.                     |
-| `action.selected`         | `#1A3BFF` | Selección, filtro activo o navegación activa. |
-| `feedback.success.deep`   | `#006A34` | Fondo o acento de estado positivo.            |
-| `feedback.success`        | `#4DE082` | Indicador positivo principal.                 |
-| `feedback.success.bright` | `#5DEF8E` | Acento positivo brillante.                    |
-| `content.primary`         | `#FFFFFF` | Texto principal sobre superficies oscuras.    |
-| `content.secondary`       | `#E0E1F8` | Texto secundario de alta legibilidad.         |
-| `content.tertiary`        | `#C5C5DA` | Descripciones y contenido de apoyo.           |
-| `content.muted`           | `#8E8FA3` | Metadatos y etiquetas de menor énfasis.       |
-| `accent.support.blue`     | `#BCC2FF` | Acento auxiliar azul claro.                   |
-| `accent.support.violet`   | `#E0B6FF` | Acento auxiliar violeta claro.                |
+| Token semántico | Valor | Uso indicado por el sistema visual |
+|---|---|---|
+| `action.primary` | `#6D11AD` | Acción principal. |
+| `action.selected` | `#1A3BFF` | Selección y navegación activa. |
+| `feedback.success` | `#4DE082` | Indicador de éxito. |
+| `background.base` | `#080A1A` | Fondo base del tema oscuro. |
+| `content.primary` | `#E0E1F8` | Texto principal. |
+| `surface.1` | `#0B0D1D` | Superficie 01. |
+| `surface.2` | `#131836` | Superficie 02. |
+| `surface.3` | `#1C1E2F` | Superficie 03. |
+| `surface.4` | `#181A2B` | Superficie 04. |
+| `content.secondary` | `#C5C5DA` | Texto secundario. |
+| `content.muted` | `#8E8FA3` | Neutro y contenido de menor énfasis. |
+| `accent.support.blue` | `#BCC2FF` | Apoyo azul. |
+| `accent.support.violet` | `#E0B6FF` | Apoyo violeta. |
+| `feedback.success.deep` | `#006A34` | Éxito profundo. |
+| `feedback.success.light` | `#5DEF8E` | Éxito claro. |
 
-La paleta se basa en la guía visual de Figma. Las asociaciones de color dependen del contexto: no comunicar éxito, selección o error únicamente mediante color. Antes de declarar que una combinación cumple accesibilidad, medir su contraste real, especialmente sobre superficies con opacidad, imágenes o degradados.
+Figma también utiliza `#27293A` en divisores. Documentar este color de apoyo como `border.divider`; aparece en líneas y se mantiene separado de los 15 valores de la paleta. La paleta no define un color semántico de error: `#B42318`, usado actualmente en el código, es una extensión de implementación y debe validarse aparte.
+
+La intención de los colores depende del contexto. No comunicar éxito, selección, error ni disponibilidad solo con color. Medir el contraste de cada combinación final, también sobre superficies con opacidad, imágenes o degradados.
 
 ## Tipografía
 
@@ -62,53 +62,42 @@ Cargar únicamente las variantes necesarias de las familias, incluyendo cuando s
 
 ## Espaciado, radios y distribución
 
-Figma incluye valores de espaciado `2, 4, 6, 8, 10, 12, 15, 16, 18, 20, 24 y 48`. Para nuevas implementaciones, preferir la escala compartida `4, 8, 12, 16, 20, 24 y 48`; reservar `2, 6 y 10` para ajustes compactos. Mantener `15` y `18` solo cuando sea necesario para reproducir un componente existente y evitar crear más valores puntuales.
+La página de Design System de Figma muestra una **escala base de 8 pt** con estos valores de referencia: `4, 8, 12, 16, 24 y 32 px`.
 
-Radios disponibles en el sistema visual:
+- Márgenes móviles: `24 px`.
+- Padding de tarjetas: `16 o 24 px`.
+- Grid: `8 columnas`, con un gap de `16 px`.
+- Radio de tarjetas: entre `12 y 20 px`.
 
-- `0`: esquinas cuadradas cuando el componente lo requiera.
-- `4`, `8`, `12` y `16`: superficies y controles.
-- `9999`: chips, píldoras e indicadores circulares.
+Usar estos valores como referencia del sistema visual. Para reproducir un componente existente, conservar sus dimensiones observadas y evitar agregar valores globales sin una razón documentada.
 
-Usar alineación consistente y espacio suficiente para separar grupos relacionados. Diseñar con Flexbox y dimensiones adaptables; no fijar anchos de dispositivo salvo que un recurso visual realmente lo exija. Respetar las áreas seguras y permitir que el contenido crezca o se desplace en dispositivos de menor tamaño.
+Diseñar con Flexbox y dimensiones adaptables. Evitar anchos de dispositivo fijos salvo que un recurso visual lo requiera, respetar las áreas seguras y permitir que el contenido crezca o se desplace en pantallas compactas.
 
 ## Componentes y estados
 
-Construir los componentes compartidos a partir de la guía y la biblioteca existente de Figma. Entre los patrones ya establecidos se encuentran:
+La biblioteca de Figma establece estos patrones:
 
-- Botones principales, secundarios y deshabilitados.
-- Filtros con estados normal y seleccionado.
-- Campos con etiqueta y contenido de entrada.
-- Selectores de fecha.
-- Tarjetas que combinan imagen, metadatos, información principal y acción.
-- Navegación inferior con estado activo.
+- **Botones:** principal, secundario y deshabilitado.
+- **Campos de formulario:** etiqueta visible, estado predeterminado y estado de error con un mensaje concreto.
+- **Filtros temporales:** estados normal y seleccionado; permitir una sola selección por grupo.
+- **Select:** estados predeterminado y deshabilitado.
+- **Checkbox:** estados sin marcar y marcado.
+- **Selector de fechas:** reutilizar el componente de la biblioteca cuando el flujo permita filtrar por fecha.
+- **Tarjeta de clase:** agrupar nombre y nivel, fecha y horario, cupos disponibles y acción de reserva. No ocultar datos esenciales detrás de iconos.
+- **Navegación inferior:** cuatro destinos estables (Inicio, Clases, Progreso y Perfil), con el estado activo reconocible.
 
-Cada control interactivo debe tener estados visibles y consistentes: normal, presionado, enfocado, deshabilitado, cargando y, cuando corresponda, error o éxito. Mantener las mismas reglas de color, forma, tipografía, altura y área táctil en todos los módulos. Priorizar instancias de componentes reutilizables; no copiar y modificar estilos localmente sin una razón documentada.
+Figma recomienda un objetivo táctil mínimo de `44 × 44 px`. Mantener reglas consistentes de color, forma, tipografía y estado. Para otros controles, muestra estados claros: normal, presionado/activo, enfocado/error y deshabilitado. Cuando una decisión visual no esté especificada, documentar la extensión antes de replicarla en otros módulos.
 
 ## Carga y skeletons
 
-Usar skeletons cuando se espere contenido remoto y conservar la forma aproximada del contenido que ocupará el espacio. Esto reduce cambios bruscos de distribución durante la carga.
+La página de Design System de Figma **no muestra un componente visual de skeleton**. Las reglas de esta sección son una convención de implementación del repo; no describirlas como un patrón diseñado en Figma. Al conectar cada pantalla a datos reales, definir y revisar la forma del skeleton junto con los demás estados de esa pantalla.
 
-### Regla para el equipo
-
-**Toda pantalla que cargue contenido remoto por primera vez debe mostrar un skeleton que replique la estructura final, no un spinner centrado ni una pantalla vacía.**
-
-| Situación                                          | Patrón                                              |
-| -------------------------------------------------- | --------------------------------------------------- |
-| Carga inicial de contenido remoto                  | Skeleton que replica la estructura final            |
-| Revalidación con contenido visible                 | Conservar el contenido y mostrar una señal discreta |
-| Acción dentro de un botón                          | Indicador de progreso dentro del control            |
-| Verificación de sesión sin estructura de contenido | Estado de carga de pantalla completa                |
-| Error de carga                                     | Estado de error con acción de reintento             |
-
-- Un skeleton no debe permanecer indefinidamente: si la carga falla, pasar al estado de error con acción de reintento.
-- Usar `surface.2` como base y `surface.4` o `border.subtle` como brillo sutil.
-- Respetar el radio, ancho, alto y separación del componente final.
-- Mostrar skeletons para bloques de contenido; para una acción breve dentro de un botón, usar un indicador de progreso dentro del propio botón.
-- Evitar mostrar un skeleton por una demora imperceptible: si el contenido aparece casi inmediatamente, mostrarlo directamente.
-- Mantener el efecto de brillo discreto y corto; evitar destellos, resplandores violetas o animaciones que distraigan.
-- En React Native, comunicar el estado de carga con `accessibilityState={{ busy: true }}` y `accessibilityLiveRegion="polite"`; ocultar los bloques decorativos con `accessible={false}` y usar un placeholder estático cuando el movimiento reducido esté habilitado.
-- Los skeletons son una regla de implementación para la aplicación; se deben crear como componentes reutilizables y no como elementos decorativos específicos de un módulo.
+- Para la carga inicial, conservar la estructura aproximada del contenido final.
+- Para revalidar datos visibles, conservar el contenido y mostrar una señal discreta.
+- Para una acción breve, usar un indicador de progreso dentro del botón.
+- Si la carga falla, mostrar un estado de error con una acción de reintento.
+- Usar superficies del tema, respetar el radio y las dimensiones del componente final, y evitar brillos que distraigan.
+- En React Native, comunicar la carga con `accessibilityState={{ busy: true }}` y `accessibilityLiveRegion="polite"`; ocultar bloques decorativos con `accessible={false}` y preferir un placeholder estático con movimiento reducido.
 
 ## Estados vacíos, errores y confirmaciones
 
@@ -120,21 +109,21 @@ Usar skeletons cuando se espere contenido remoto y conservar la forma aproximada
 
 ## Iconografía, imágenes y marca
 
-- Usar un conjunto de iconos consistente en estilo, grosor y tamaño.
+- Figma define iconografía lineal de `24 × 24 px`, con trazo consistente y etiqueta textual cuando corresponda.
+- En la navegación inferior, el estado seleccionado usa `#1A3BFF` y el inactivo `#8E8FA3`.
 - Mantener el logo en su proporción y versión aprobadas; no estirarlo ni recolorearlo sin una decisión de marca.
-- Usar fotografías que correspondan al ambiente deportivo y a la identidad cromática. Aplicar recortes y superposiciones solo cuando mantengan legibles textos y controles.
-- Añadir etiquetas accesibles a iconos que funcionen como controles; ocultar a lectores de pantalla los iconos puramente decorativos.
+- Usar fotografías acordes con el ambiente deportivo y la identidad cromática. Aplicar recortes y superposiciones solo cuando mantengan legibles textos y controles.
+- Añadir etiquetas accesibles a iconos que funcionen como controles y ocultar los puramente decorativos a lectores de pantalla.
 
 ## Accesibilidad y usabilidad
 
-- Usar WCAG 2.1 AA como referencia de contraste: mínimo 4.5:1 para texto normal y 3:1 para texto grande. Verificar cada combinación real de texto y fondo.
-- No depender únicamente del color para expresar estados, selección o disponibilidad.
-- Mantener objetivos táctiles cómodos; usar 44–48 unidades lógicas como referencia y evitar controles pequeños demasiado próximos.
-- Permitir ampliación del texto cuando sea posible y comprobar que etiquetas, botones y mensajes no se recorten.
-- Proporcionar nombres accesibles a controles, orden de lectura coherente y foco visible para navegación con teclado o tecnologías de asistencia.
-- Respetar `reduce motion` y no usar animación como única forma de transmitir información.
+La guía de Figma pide comprobar el contraste, mantener objetivos táctiles de al menos `44 × 44 px`, no depender solo del placeholder para identificar campos y no comunicar estados únicamente con color.
 
-Estas pautas son criterios de diseño. El uso de una paleta oscura no demuestra por sí mismo que la interfaz cumpla WCAG; se debe validar con mediciones y pruebas de uso.
+Como referencia adicional, aplicar WCAG 2.1 AA: contraste mínimo `4.5:1` para texto normal y `3:1` para texto grande. Verificar cada combinación real de texto y fondo. Estas pautas son criterios de revisión; incluirlas en el documento no demuestra por sí solo que todas las pantallas cumplan.
+
+- Permitir ampliación del texto cuando sea posible y comprobar que etiquetas, botones y mensajes no se recorten.
+- Proporcionar nombres accesibles a los controles, orden de lectura coherente y foco visible para navegación con teclado o tecnologías de asistencia.
+- Respetar `reduce motion` y no usar animación como única forma de transmitir información.
 
 ## Movimiento e interacción
 
