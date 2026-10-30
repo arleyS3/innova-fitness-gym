@@ -14,7 +14,7 @@ El archivo de Figma, en la página **Design System**, es la referencia de diseñ
 La implementación sigue la distribución vertical de features acordada para el proyecto:
 
 | Responsable  | Features relacionadas con el diseño        |
-|------------|------------------------------------------|
+| ------------ | ------------------------------------------ |
 | Arley        | Autenticación, Inicio y acceso QR          |
 | Integrante 2 | Clases, Reservas y Asistencia              |
 | Integrante 3 | Membresía, Pagos y Notificaciones          |
@@ -25,7 +25,7 @@ Cada responsable aplica los tokens y componentes compartidos en sus pantallas y 
 ## Requisitos y trazabilidad
 
 | Requisito visual                             | Referencia de Figma                 | Implementación compartida                       |
-|--------------------------------------------|-----------------------------------|-----------------------------------------------|
+| -------------------------------------------- | ----------------------------------- | ----------------------------------------------- |
 | Colores semánticos y superficies oscuras     | Design System / Color & superficies | `src/theme/colors.ts`                           |
 | Outfit y Plus Jakarta Sans                   | Design System / Sistema tipográfico | `src/theme/typography.ts`                       |
 | Escala de espaciado                          | Design System / Fundamentos         | `src/theme/spacing.ts`                          |
@@ -63,5 +63,5 @@ Los componentes se incorporan a las pantallas conforme avanza cada feature; esta
 Registrar las pruebas reales antes de declarar validado el diseño. No marcar esta sección como completada basándose únicamente en una revisión del código.
 
 | Fecha     | Pantallas/flujo | Participantes o método | Hallazgo | Cambio o decisión |
-|---------|---------------|----------------------|--------|-----------------|
+| --------- | --------------- | ---------------------- | -------- | ----------------- |
 | Pendiente | —               | —                      | —        | —                 |
