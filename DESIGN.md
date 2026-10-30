@@ -20,7 +20,7 @@ Este documento describe fundamentos y componentes generales. Si una implementaci
 La guía visual de Figma presenta **15 valores cromáticos de referencia**, organizados por función de interfaz. Usar nombres semánticos en el código para expresar el propósito del color, en lugar de describirlo solo por su valor hexadecimal.
 
 | Token semántico          | Valor     | Uso indicado por el sistema visual   |
-|------------------------|---------|------------------------------------|
+| ------------------------ | --------- | ------------------------------------ |
 | `action.primary`         | `#6D11AD` | Acción principal.                    |
 | `action.selected`        | `#1A3BFF` | Selección y navegación activa.       |
 | `feedback.success`       | `#4DE082` | Indicador de éxito.                  |
@@ -49,7 +49,7 @@ Usar las familias de Figma:
 - **Plus Jakarta Sans** para párrafos, etiquetas, descripciones y contenido de apoyo.
 
 | Estilo    | Familia y peso            | Tamaño | Interlineado |
-|---------|-------------------------|-----:|-----------:|
+| --------- | ------------------------- | -----: | -----------: |
 | Título    | Outfit SemiBold           | 28     | 34           |
 | Subtítulo | Outfit SemiBold           | 18     | 24           |
 | Botón     | Outfit SemiBold           | 14     | 18           |
