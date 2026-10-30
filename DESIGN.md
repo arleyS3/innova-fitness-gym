@@ -17,7 +17,7 @@ Este documento describe fundamentos y componentes generales. Si una implementaci
 
 ## Tokens de color
 
-Figma presenta **15 tokens semánticos**. Usá el nombre del rol en código para que el propósito del color sea claro; no lo describas solo por su valor hexadecimal.
+La guía visual de Figma presenta **15 valores cromáticos de referencia**, organizados por función de interfaz. Usar nombres semánticos en el código para expresar el propósito del color, en lugar de describirlo solo por su valor hexadecimal.
 
 | Token semántico | Valor | Uso indicado por el sistema visual |
 |---|---|---|
@@ -37,9 +37,9 @@ Figma presenta **15 tokens semánticos**. Usá el nombre del rol en código para
 | `feedback.success.deep` | `#006A34` | Éxito profundo. |
 | `feedback.success.light` | `#5DEF8E` | Éxito claro. |
 
-Figma también utiliza `#27293A` en divisores. Documentalo como `border.divider`; es un color de apoyo observado en líneas, separado de los 15 tokens de la paleta. La paleta no define un color semántico de error: `#B42318`, usado actualmente en el código, es una extensión de implementación y debe validarse aparte.
+Figma también utiliza `#27293A` en divisores. Documentar este color de apoyo como `border.divider`; aparece en líneas y se mantiene separado de los 15 valores de la paleta. La paleta no define un color semántico de error: `#B42318`, usado actualmente en el código, es una extensión de implementación y debe validarse aparte.
 
-La intención de los colores depende del contexto. No comuniques éxito, selección, error ni disponibilidad solo con color. Medí el contraste de cada combinación final, también sobre superficies con opacidad, imágenes o degradados.
+La intención de los colores depende del contexto. No comunicar éxito, selección, error ni disponibilidad solo con color. Medir el contraste de cada combinación final, también sobre superficies con opacidad, imágenes o degradados.
 
 ## Tipografía
 
@@ -69,9 +69,9 @@ La página de Design System de Figma muestra una **escala base de 8 pt** con est
 - Grid: `8 columnas`, con un gap de `16 px`.
 - Radio de tarjetas: entre `12 y 20 px`.
 
-Usá estos valores como referencia del sistema visual. Para reproducir un componente existente, conserva sus dimensiones observadas; no agregues valores globales nuevos sin una razón documentada.
+Usar estos valores como referencia del sistema visual. Para reproducir un componente existente, conservar sus dimensiones observadas y evitar agregar valores globales sin una razón documentada.
 
-Diseñá con Flexbox y dimensiones adaptables. Evitá fijar anchos de dispositivo salvo que un recurso visual lo requiera, respetá las áreas seguras y permití que el contenido crezca o se desplace en pantallas compactas.
+Diseñar con Flexbox y dimensiones adaptables. Evitar anchos de dispositivo fijos salvo que un recurso visual lo requiera, respetar las áreas seguras y permitir que el contenido crezca o se desplace en pantallas compactas.
 
 ## Componentes y estados
 
@@ -86,11 +86,11 @@ La biblioteca de Figma establece estos patrones:
 - **Tarjeta de clase:** agrupar nombre y nivel, fecha y horario, cupos disponibles y acción de reserva. No ocultar datos esenciales detrás de iconos.
 - **Navegación inferior:** cuatro destinos estables (Inicio, Clases, Progreso y Perfil), con el estado activo reconocible.
 
-Figma recomienda un objetivo táctil mínimo de `44 × 44 px`. Mantén reglas consistentes de color, forma, tipografía y estado. Para otros controles, muestra estados claros: normal, presionado/activo, enfocado/error y deshabilitado. Cuando una decisión visual no esté especificada, documentá la extensión antes de replicarla en otros módulos.
+Figma recomienda un objetivo táctil mínimo de `44 × 44 px`. Mantener reglas consistentes de color, forma, tipografía y estado. Para otros controles, muestra estados claros: normal, presionado/activo, enfocado/error y deshabilitado. Cuando una decisión visual no esté especificada, documentar la extensión antes de replicarla en otros módulos.
 
 ## Carga y skeletons
 
-La página de Design System de Figma **no presenta un componente visual de skeleton**. Las reglas de esta sección son una convención de implementación del repo; no deben describirse como un patrón ya diseñado en Figma. Al conectar cada pantalla a datos reales, definí y revisá la forma del skeleton junto con los demás estados de esa pantalla.
+La página de Design System de Figma **no muestra un componente visual de skeleton**. Las reglas de esta sección son una convención de implementación del repo; no describirlas como un patrón diseñado en Figma. Al conectar cada pantalla a datos reales, definir y revisar la forma del skeleton junto con los demás estados de esa pantalla.
 
 - Para la carga inicial, conservar la estructura aproximada del contenido final.
 - Para revalidar datos visibles, conservar el contenido y mostrar una señal discreta.
