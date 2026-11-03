@@ -63,7 +63,7 @@ const MENSAJE_SIN_PESO = 'Todavía no registraste tu peso.';
 const MENSAJE_PESO_UNICO = 'Con una sola medición todavía no se puede mostrar una tendencia.';
 const MENSAJE_SIN_META_PESO = 'Todavía no definiste tu meta de peso.';
 const MENSAJE_SIN_META_SEMANAL = 'Todavía no definiste tu meta semanal.';
-const MENSAJE_RITMO_SIN_META = 'Sin meta de peso definida.';
+const MENSAJE_AVANCE_SIN_META = 'Sin meta de peso definida.';
 const MENSAJE_SIN_OBJETIVO = 'Tu meta de esta semana es de 0 sesiones.';
 const MENSAJE_SIN_REGISTROS_SEMANA = 'Todavía no completaste sesiones esta semana.';
 const MENSAJE_SIN_TIEMPO = 'Todavía no hay sesiones completadas para calcular tu tiempo.';
@@ -300,9 +300,6 @@ export function calcularTiempoEntrenando(sesiones: SesionCompletada[]): TiempoEn
   return { estado: 'con-registros', minutos: redondeado, detalle: formatearMinutos(redondeado) };
 }
 
-/** Un semestre de referencia para la recta de ritmo recomendado. */
-const HORIZONTE_SEMESTRE_MS = 182 * 24 * 60 * 60 * 1000;
-
 /** Días de referencia para convertir antigüedad en meses. */
 const DIAS_POR_MES = 30;
 
@@ -331,9 +328,9 @@ export type TendenciaPeso = {
   etiqueta: string | null;
 };
 
-/** Evaluación del ritmo de peso contra la recta que va de la primera medición a la meta. */
-export type RitmoPeso = {
-  estado: 'sin-meta' | 'sin-mediciones' | 'en-camino' | 'a-revisar';
+/** Avance del peso hacia la meta declarada. */
+export type AvancePeso = {
+  estado: 'sin-meta' | 'sin-mediciones' | 'alcanzada' | 'en-camino' | 'a-revisar';
   detalle: string;
   etiqueta: string | null;
 };
@@ -448,18 +445,20 @@ export function calcularEscalaPeso(valores: number[], metaPesoKg: number | null)
 }
 
 /**
- * Compara el peso actual con la recta que va de la primera medición a la meta
- * repartida en un semestre. Sin meta o sin mediciones no se afirma ritmo alguno.
+ * Evalúa el avance del peso hacia la meta declarada.
+ *
+ * El modelo no guarda una fecha objetivo, así que no se puede afirmar un ritmo
+ * sin inventar un plazo. Se compara la distancia a la meta de hoy contra la del
+ * inicio: cada estado sale de datos que existen.
  */
-export function evaluarRitmo(params: {
+export function evaluarAvance(params: {
   puntos: PuntoPeso[];
   metaPesoKg: number | null;
-  ahora: Date;
-}): RitmoPeso {
-  const { puntos, metaPesoKg, ahora } = params;
+}): AvancePeso {
+  const { puntos, metaPesoKg } = params;
 
   if (metaPesoKg === null) {
-    return { estado: 'sin-meta', detalle: MENSAJE_RITMO_SIN_META, etiqueta: null };
+    return { estado: 'sin-meta', detalle: MENSAJE_AVANCE_SIN_META, etiqueta: null };
   }
 
   const inicial = puntos[0];
@@ -467,34 +466,34 @@ export function evaluarRitmo(params: {
   if (!inicial) {
     return {
       estado: 'sin-mediciones',
-      detalle: 'Todavía no hay mediciones para comparar tu ritmo.',
+      detalle: 'Todavía no hay mediciones para comparar tu avance.',
       etiqueta: null,
     };
   }
 
   const actual = puntos[puntos.length - 1].pesoKg;
-  const objetivo = metaPesoKg - inicial.pesoKg;
+  const distanciaInicial = Math.abs(redondearUnDecimal(inicial.pesoKg - metaPesoKg));
+  const distanciaActual = Math.abs(redondearUnDecimal(actual - metaPesoKg));
 
-  if (objetivo === 0) {
-    const enMeta = redondearUnDecimal(actual) === redondearUnDecimal(metaPesoKg);
-
-    return enMeta
-      ? { estado: 'en-camino', detalle: 'Ya estás en tu meta de peso.', etiqueta: 'EN CAMINO' }
-      : { estado: 'a-revisar', detalle: 'Tu peso se alejó de la meta.', etiqueta: 'A REVISAR' };
+  if (distanciaActual === 0) {
+    return {
+      estado: 'alcanzada',
+      detalle: 'Meta de peso alcanzada',
+      etiqueta: 'META ALCANZADA',
+    };
   }
 
-  const desdeMs = Date.parse(inicial.fecha);
-  const fraccion = Math.min(Math.max((ahora.getTime() - desdeMs) / HORIZONTE_SEMESTRE_MS, 0), 1);
-  const esperado = inicial.pesoKg + objetivo * fraccion;
-  const alcanzado = objetivo < 0 ? actual <= esperado : actual >= esperado;
-
-  if (alcanzado) {
-    return { estado: 'en-camino', detalle: 'Ritmo recomendado alcanzado', etiqueta: 'EN CAMINO' };
+  if (distanciaActual < distanciaInicial) {
+    return {
+      estado: 'en-camino',
+      detalle: 'Avanzás hacia tu meta de peso',
+      etiqueta: 'EN CAMINO',
+    };
   }
 
   return {
     estado: 'a-revisar',
-    detalle: objetivo < 0 ? 'Por encima del ritmo recomendado' : 'Por debajo del ritmo recomendado',
+    detalle: 'Tu peso no se acerca a la meta',
     etiqueta: 'A REVISAR',
   };
 }

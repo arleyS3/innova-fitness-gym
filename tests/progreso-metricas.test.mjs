@@ -7,7 +7,7 @@ import {
   calcularObjetivoPeso,
   calcularTendencia,
   combinarPuntosHistoricos,
-  evaluarRitmo,
+  evaluarAvance,
   inicioVentanaSemestral,
   mesesDeVentana,
 } from '../src/features/progreso/domain/progresoPersonal.ts';
@@ -79,7 +79,7 @@ test('la escala del eje sin meta usa sólo los valores medidos', () => {
 });
 
 test('sin meta de peso no se evalúa ningún ritmo', () => {
-  const ritmo = evaluarRitmo({
+  const ritmo = evaluarAvance({
     puntos: PUNTOS,
     metaPesoKg: null,
     ahora: new Date('2026-08-01T12:00:00Z'),
@@ -90,56 +90,53 @@ test('sin meta de peso no se evalúa ningún ritmo', () => {
   assert.equal(ritmo.detalle, 'Sin meta de peso definida.');
 });
 
-test('sin mediciones no se afirma nada sobre el ritmo', () => {
-  const ritmo = evaluarRitmo({
+test('sin mediciones no se afirma nada sobre el avance', () => {
+  const avance = evaluarAvance({
     puntos: [],
     metaPesoKg: 68,
-    ahora: new Date('2026-08-01T12:00:00Z'),
   });
 
-  assert.equal(ritmo.estado, 'sin-mediciones');
-  assert.equal(ritmo.etiqueta, null);
+  assert.equal(avance.estado, 'sin-mediciones');
+  assert.equal(avance.etiqueta, null);
+  assert.equal(avance.detalle, 'Todavía no hay mediciones para comparar tu avance.');
 });
 
-test('el ritmo recomendado compara el peso actual con la recta hacia la meta', () => {
-  const alDia = evaluarRitmo({
+test('el avance se mide por la distancia a la meta, sin plazo inventado', () => {
+  const alDia = evaluarAvance({
     puntos: PUNTOS,
     metaPesoKg: 68,
-    ahora: new Date('2026-08-01T12:00:00Z'),
   });
 
   assert.equal(alDia.estado, 'en-camino');
   assert.equal(alDia.etiqueta, 'EN CAMINO');
-  assert.equal(alDia.detalle, 'Ritmo recomendado alcanzado');
+  assert.equal(alDia.detalle, 'Avanzás hacia tu meta de peso');
 });
 
-test('el ritmo se marca a revisar cuando el peso quedó por encima de la recta', () => {
-  const atrasado = evaluarRitmo({
+test('se marca a revisar cuando el peso no se acerca a la meta', () => {
+  const atrasado = evaluarAvance({
     puntos: [
       { fecha: '2026-05-01T12:00:00Z', pesoKg: 80 },
-      { fecha: '2026-08-01T12:00:00Z', pesoKg: 78 },
+      { fecha: '2026-08-01T12:00:00Z', pesoKg: 81 },
     ],
     metaPesoKg: 68,
-    ahora: new Date('2026-08-01T12:00:00Z'),
   });
 
   assert.equal(atrasado.estado, 'a-revisar');
   assert.equal(atrasado.etiqueta, 'A REVISAR');
-  assert.equal(atrasado.detalle, 'Por encima del ritmo recomendado');
+  assert.equal(atrasado.detalle, 'Tu peso no se acerca a la meta');
 });
 
-test('el ritmo respeta el sentido de la meta cuando el objetivo es subir de peso', () => {
-  const subiendo = evaluarRitmo({
+test('acercarse a la meta cuenta igual cuando el objetivo es subir de peso', () => {
+  const subiendo = evaluarAvance({
     puntos: [
       { fecha: '2026-05-01T12:00:00Z', pesoKg: 60 },
       { fecha: '2026-08-01T12:00:00Z', pesoKg: 62 },
     ],
     metaPesoKg: 68,
-    ahora: new Date('2026-08-01T12:00:00Z'),
   });
 
-  assert.equal(subiendo.estado, 'a-revisar');
-  assert.equal(subiendo.detalle, 'Por debajo del ritmo recomendado');
+  assert.equal(subiendo.estado, 'en-camino');
+  assert.equal(subiendo.detalle, 'Avanzás hacia tu meta de peso');
 });
 
 test('la antigüedad informa meses entrenando y su nivel de constancia', () => {
@@ -258,24 +255,22 @@ test('si el peso inicial ya es la meta, el anillo sólo se llena sin movimiento'
   assert.equal(alejado.estado, 'en-progreso');
 });
 
-test('con el peso inicial en la meta, el ritmo depende del peso actual', () => {
+test('llegar a la meta se informa como alcanzada, y alejarse como revisar', () => {
   const base = { fecha: '2026-05-01T12:00:00Z', pesoKg: 69 };
-  const ahora = new Date('2026-08-01T12:00:00Z');
 
-  const enMeta = evaluarRitmo({
+  const enMeta = evaluarAvance({
     puntos: [base, { fecha: '2026-08-01T12:00:00Z', pesoKg: 69 }],
     metaPesoKg: 69,
-    ahora,
   });
-  const alejado = evaluarRitmo({
+  const alejado = evaluarAvance({
     puntos: [base, { fecha: '2026-08-01T12:00:00Z', pesoKg: 71 }],
     metaPesoKg: 69,
-    ahora,
   });
 
-  assert.equal(enMeta.estado, 'en-camino');
+  assert.equal(enMeta.estado, 'alcanzada');
+  assert.equal(enMeta.etiqueta, 'META ALCANZADA');
   assert.equal(alejado.estado, 'a-revisar');
-  assert.equal(alejado.detalle, 'Tu peso se alejó de la meta.');
+  assert.equal(alejado.detalle, 'Tu peso no se acerca a la meta');
 });
 
 test('sin fecha de alta no se afirma un nivel de constancia', () => {

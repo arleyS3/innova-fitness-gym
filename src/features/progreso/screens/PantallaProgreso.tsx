@@ -18,7 +18,7 @@ import {
   calcularTendencia,
   combinarPuntosHistoricos,
   construirSeriePeso,
-  evaluarRitmo,
+  evaluarAvance,
   mesesDeVentana,
   resumirSemana,
 } from '../domain/progresoPersonal';
@@ -50,7 +50,7 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
     primera === null ? null : { fecha: primera.medidoEn, pesoKg: primera.pesoKg },
     serie.puntos,
   );
-  const ritmo = evaluarRitmo({ puntos: puntosBase, metaPesoKg: progreso.metaPesoKg, ahora });
+  const avance = evaluarAvance({ puntos: puntosBase, metaPesoKg: progreso.metaPesoKg });
   const objetivo = calcularObjetivoPeso({
     puntos: puntosBase,
     metaPesoKg: progreso.metaPesoKg,
@@ -88,17 +88,17 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
         <View style={estilos.divisor} />
 
         <View style={estilos.pieTarjeta}>
-          <View style={estilos.ritmo}>
+          <View style={estilos.avance}>
             <View
               style={[
                 estilos.puntoEstado,
-                ritmo.estado === 'a-revisar' ? estilos.puntoAviso : null,
+                avance.estado === 'a-revisar' ? estilos.puntoAviso : null,
               ]}
             />
-            <Text style={estilos.textoRitmo}>{ritmo.detalle}</Text>
+            <Text style={estilos.textoAvance}>{avance.detalle}</Text>
           </View>
-          {ritmo.etiqueta === null ? null : (
-            <Text style={estilos.etiquetaRitmo}>{ritmo.etiqueta}</Text>
+          {avance.etiqueta === null ? null : (
+            <Text style={estilos.etiquetaAvance}>{avance.etiqueta}</Text>
           )}
         </View>
       </View>
@@ -199,7 +199,7 @@ const estilos = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.lg,
   },
-  etiquetaRitmo: {
+  etiquetaAvance: {
     color: colors.text,
     fontFamily: fontFamily.plusJakartaSans.bold,
     fontSize: 10,
@@ -251,7 +251,7 @@ const estilos = StyleSheet.create({
     height: 8,
     width: 8,
   },
-  ritmo: {
+  avance: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.sm,
@@ -280,7 +280,7 @@ const estilos = StyleSheet.create({
     fontSize: 9,
     letterSpacing: 0.6,
   },
-  textoRitmo: {
+  textoAvance: {
     color: colors.textSecondary,
     fontFamily: fontFamily.plusJakartaSans.regular,
     fontSize: 12,
