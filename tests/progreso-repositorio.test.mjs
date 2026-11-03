@@ -133,7 +133,7 @@ test('marca la asistencia de cada reserva de la semana y descarta reservas sin s
             id: 'reserva-1',
             estado: 'confirmada',
             sesiones_clase: { inicio: '2026-11-02T22:00:00Z', fin: '2026-11-02T22:45:00Z' },
-            asistencias_clase: [{ id: 'asistencia-1' }],
+            asistencias_clase: [{ reserva_id: 'reserva-1' }],
           },
           {
             id: 'reserva-2',
@@ -154,6 +154,17 @@ test('marca la asistencia de cada reserva de la semana y descarta reservas sin s
     { inicio: '2026-11-02T22:00:00Z', fin: '2026-11-02T22:45:00Z', asistio: true },
     { inicio: '2026-11-04T22:00:00Z', fin: '2026-11-04T22:45:00Z', asistio: false },
   ]);
+
+  const seleccion = cliente.registro.find(
+    (llamada) => llamada.tabla === 'reservas_clase' && llamada.metodo === 'select',
+  );
+
+  // La tabla de asistencias no tiene columna `id`: su clave es `reserva_id`.
+  assert.match(
+    seleccion.campo,
+    /asistencias_clase\(reserva_id\)/,
+    'la asistencia se referencia por reserva_id',
+  );
 });
 
 test('sin perfil creado la antigüedad queda sin registro en lugar de inventarse', async () => {
