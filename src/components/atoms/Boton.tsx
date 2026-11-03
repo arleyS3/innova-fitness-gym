@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 
 import { colors, spacing, typography } from '@/theme';
 
@@ -6,34 +7,76 @@ type BotonProps = {
   titulo: string;
   alPresionar?: () => void;
   deshabilitado?: boolean;
+  cargando?: boolean;
+  variante?: 'primario' | 'secundario';
+  estilo?: StyleProp<ViewStyle>;
+  etiquetaAccesible?: string;
 };
 
-/** Renderiza un botón reutilizable con estado habilitado o deshabilitado. */
-export function Boton({ titulo, alPresionar, deshabilitado = false }: BotonProps) {
+/** Botón reutilizable con variantes, estado de carga y etiqueta accesible. */
+export function Boton({
+  titulo,
+  alPresionar,
+  deshabilitado = false,
+  cargando = false,
+  variante = 'primario',
+  estilo,
+  etiquetaAccesible,
+}: BotonProps) {
+  const noDisponible = deshabilitado || cargando;
+  const esPrimario = variante === 'primario';
+
   return (
     <Pressable
+      accessibilityLabel={etiquetaAccesible ?? titulo}
       accessibilityRole="button"
-      accessibilityState={{ disabled: deshabilitado }}
-      disabled={deshabilitado}
+      accessibilityState={{ busy: cargando, disabled: noDisponible }}
+      disabled={noDisponible}
       onPress={alPresionar}
-      style={[estilos.boton, deshabilitado && estilos.botonDeshabilitado]}
+      style={({ pressed }) => [
+        estilos.base,
+        esPrimario ? estilos.primario : estilos.secundario,
+        noDisponible && estilos.deshabilitado,
+        pressed && !noDisponible && estilos.presionado,
+        estilo,
+      ]}
     >
-      <Text style={estilos.texto}>{titulo}</Text>
+      {cargando ? (
+        <ActivityIndicator color={esPrimario ? colors.onPrimary : colors.text} />
+      ) : (
+        <Text style={[estilos.texto, esPrimario ? estilos.textoPrimario : estilos.textoSecundario]}>
+          {titulo}
+        </Text>
+      )}
     </Pressable>
   );
 }
 
 const estilos = StyleSheet.create({
-  boton: {
+  base: {
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
+    height: 52,
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
   },
-  botonDeshabilitado: { opacity: 0.65 },
-  texto: { ...typography.button, color: colors.text },
+  primario: {
+    backgroundColor: colors.action,
+    borderColor: colors.action,
+    elevation: 4,
+    shadowColor: '#9D4EDD',
+    shadowOffset: { height: 4, width: 0 },
+    shadowOpacity: 0.24,
+    shadowRadius: 12,
+  },
+  secundario: {
+    backgroundColor: colors.surfaceOverlay,
+    borderColor: colors.divider,
+  },
+  deshabilitado: { opacity: 0.55 },
+  presionado: { opacity: 0.82 },
+  texto: { ...typography.button, textAlign: 'center' },
+  textoPrimario: { color: colors.onPrimary },
+  textoSecundario: { color: colors.text },
 });

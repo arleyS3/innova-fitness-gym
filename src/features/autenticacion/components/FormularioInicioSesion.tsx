@@ -1,17 +1,10 @@
 import { useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Image, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
 
+import { Boton } from '@/components/atoms/Boton';
+import { CampoConEtiqueta } from '@/components/molecules/CampoConEtiqueta';
 import { colors, fontFamily, spacing, typography } from '@/theme';
 
 import { esquemaCredencialesInicioSesion } from '../domain/credencialesInicioSesion';
@@ -94,8 +87,7 @@ export function FormularioInicioSesion() {
         <View style={estilos.lineaSeparadora} />
       </View>
 
-      <View>
-        <Text style={estilos.etiqueta}>Correo electrónico</Text>
+      <CampoConEtiqueta etiqueta="Correo electrónico" error={errores.correo}>
         <View style={estilos.campo}>
           <Image
             accessible={false}
@@ -119,45 +111,44 @@ export function FormularioInicioSesion() {
             value={correo}
           />
         </View>
-        {errores.correo ? <Text style={estilos.errorCampo}>{errores.correo}</Text> : null}
-      </View>
+      </CampoConEtiqueta>
 
       <View style={estilos.campoContrasena}>
-        <Text style={estilos.etiqueta}>Contraseña</Text>
-        <View style={estilos.campo}>
-          <TextInput
-            ref={referenciaContrasena}
-            accessibilityLabel="Contraseña"
-            autoCapitalize="none"
-            autoComplete="current-password"
-            autoCorrect={false}
-            editable={!inicioSesion.estaEnProceso}
-            onChangeText={actualizarContrasena}
-            onSubmitEditing={manejarInicioSesion}
-            placeholder="••••••••••••"
-            placeholderTextColor={colors.textMuted}
-            returnKeyType="done"
-            secureTextEntry={!mostrarContrasena}
-            style={estilos.entradaContrasena}
-            textContentType="password"
-            value={contrasena}
-          />
-          <Pressable
-            accessibilityLabel={mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-            accessibilityRole="button"
-            accessibilityState={{ selected: mostrarContrasena }}
-            onPress={() => setMostrarContrasena((visible) => !visible)}
-            style={estilos.botonVisibilidad}
-          >
-            <Image
-              accessible={false}
-              source={require('../../../../assets/icons/mostrar-contrasena.png')}
-              style={estilos.iconoVisibilidad}
+        <CampoConEtiqueta etiqueta="Contraseña" error={errores.contrasena}>
+          <View style={estilos.campo}>
+            <TextInput
+              ref={referenciaContrasena}
+              accessibilityLabel="Contraseña"
+              autoCapitalize="none"
+              autoComplete="current-password"
+              autoCorrect={false}
+              editable={!inicioSesion.estaEnProceso}
+              onChangeText={actualizarContrasena}
+              onSubmitEditing={manejarInicioSesion}
+              placeholder="••••••••••••"
+              placeholderTextColor={colors.textMuted}
+              returnKeyType="done"
+              secureTextEntry={!mostrarContrasena}
+              style={estilos.entradaContrasena}
+              textContentType="password"
+              value={contrasena}
             />
-            {mostrarContrasena ? <View pointerEvents="none" style={estilos.tachaIcono} /> : null}
-          </Pressable>
-        </View>
-        {errores.contrasena ? <Text style={estilos.errorCampo}>{errores.contrasena}</Text> : null}
+            <Pressable
+              accessibilityLabel={mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              accessibilityRole="button"
+              accessibilityState={{ selected: mostrarContrasena }}
+              onPress={() => setMostrarContrasena((visible) => !visible)}
+              style={estilos.botonVisibilidad}
+            >
+              <Image
+                accessible={false}
+                source={require('../../../../assets/icons/mostrar-contrasena.png')}
+                style={estilos.iconoVisibilidad}
+              />
+              {mostrarContrasena ? <View pointerEvents="none" style={estilos.tachaIcono} /> : null}
+            </Pressable>
+          </View>
+        </CampoConEtiqueta>
         <Link href="/recuperar-contrasena" asChild>
           <Pressable accessibilityRole="link" style={estilos.enlaceRecuperacion}>
             <Text style={estilos.textoEnlaceRecuperacion}>¿Olvidaste tu contraseña?</Text>
@@ -171,19 +162,13 @@ export function FormularioInicioSesion() {
         </Text>
       ) : null}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: inicioSesion.estaEnProceso }}
-        disabled={inicioSesion.estaEnProceso}
-        onPress={manejarInicioSesion}
-        style={[estilos.botonIngresar, inicioSesion.estaEnProceso && estilos.botonDeshabilitado]}
-      >
-        {inicioSesion.estaEnProceso ? (
-          <ActivityIndicator color={colors.onPrimary} />
-        ) : (
-          <Text style={estilos.textoIngresar}>INICIAR SESIÓN</Text>
-        )}
-      </Pressable>
+      <Boton
+        titulo="INICIAR SESIÓN"
+        alPresionar={manejarInicioSesion}
+        deshabilitado={inicioSesion.estaEnProceso}
+        cargando={inicioSesion.estaEnProceso}
+        estilo={estilos.botonIngresar}
+      />
 
       <View style={estilos.pie}>
         <Text style={estilos.textoPie}>¿No tienes cuenta?</Text>
@@ -198,7 +183,6 @@ export function FormularioInicioSesion() {
 }
 
 const estilos = StyleSheet.create({
-  botonDeshabilitado: { opacity: 0.65 },
   botonGoogle: {
     alignItems: 'center',
     backgroundColor: colors.surfaceOverlay,
@@ -211,19 +195,7 @@ const estilos = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 2,
   },
-  botonIngresar: {
-    alignItems: 'center',
-    backgroundColor: colors.action,
-    borderRadius: 12,
-    elevation: 8,
-    height: 52,
-    justifyContent: 'center',
-    marginTop: spacing.lg,
-    shadowColor: '#9D4EDD',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 24,
-  },
+  botonIngresar: { marginTop: spacing.lg },
   botonVisibilidad: {
     alignItems: 'center',
     height: 48,
@@ -265,16 +237,6 @@ const estilos = StyleSheet.create({
     color: colors.danger,
     marginTop: spacing.md,
     textAlign: 'center',
-  },
-  errorCampo: {
-    ...typography.label,
-    color: colors.danger,
-    marginTop: spacing.xs,
-  },
-  etiqueta: {
-    ...typography.label,
-    color: colors.text,
-    marginBottom: spacing.sm,
   },
   iconoCorreo: {
     height: 13,
