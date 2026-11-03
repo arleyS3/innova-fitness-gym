@@ -1,0 +1,15 @@
+{
+  "progreso": {
+    "ruta": "/visual/progreso",
+    "referencia": "design/verificacion/progreso/figma.png",
+    "artefactos": "design/verificacion/progreso",
+    "viewport": { "ancho": 390, "alto": 844 },
+    "escala": 2,
+    "relojFijo": "2026-06-15T12:00:00Z",
+    "esperaTexto": "Historial Semestral",
+    "esperaHidratacion": "ENE",
+    "recorteReferencia": { "x": 0, "y": 222, "ancho": 780, "alto": 1266 },
+    "recorteCaptura": { "x": 0, "y": 0, "ancho": 780, "alto": 1266 },
+    "umbralRmse": 0.18
+  }
+}
