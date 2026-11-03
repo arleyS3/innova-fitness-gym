@@ -1,9 +1,10 @@
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { colors, fontFamily, spacing, typography } from '@/theme';
 
+import { EsqueletoProgreso } from '../components/EsqueletoProgreso';
 import { GraficaPeso } from '../components/GraficaPeso';
 import { PillTendencia } from '../components/PillTendencia';
 import { TarjetaMetaSemanal } from '../components/TarjetaMetaSemanal';
@@ -120,16 +121,7 @@ export function PantallaProgreso() {
   return (
     <SafeAreaView edges={['top']} style={estilos.areaSegura}>
       <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
-        {progresoQuery.isPending ? (
-          <View
-            accessibilityLiveRegion="polite"
-            accessibilityState={{ busy: true }}
-            style={estilos.estado}
-          >
-            <ActivityIndicator color={colors.action} size="large" />
-            <Text style={estilos.textoEstado}>Cargando tu progreso…</Text>
-          </View>
-        ) : null}
+        {progresoQuery.isPending ? <EsqueletoProgreso /> : null}
 
         {progresoQuery.isError ? (
           <View accessibilityLiveRegion="polite" style={estilos.estado}>
@@ -143,6 +135,11 @@ export function PantallaProgreso() {
                 ? 'Tu sesión no está iniciada o venció. Volvé a entrar para consultar tus datos.'
                 : 'Revisá tu conexión y volvé a intentarlo. No mostramos datos estimados.'}
             </Text>
+            {__DEV__ ? (
+              <Text selectable style={estilos.detalleError}>
+                {progresoQuery.error.message}
+              </Text>
+            ) : null}
             <Boton
               alPresionar={() => {
                 void progresoQuery.refetch();
@@ -184,6 +181,13 @@ const estilos = StyleSheet.create({
     paddingBottom: spacing.xxl,
     paddingHorizontal: spacing.xxl,
     paddingTop: spacing.lg,
+  },
+  detalleError: {
+    color: colors.textMuted,
+    fontFamily: fontFamily.plusJakartaSans.regular,
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: 'center',
   },
   divisor: {
     backgroundColor: colors.divider,
