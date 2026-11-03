@@ -49,8 +49,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Configurar el SDK de Android
-        uses: android-actions/setup-android@v3
       - name: Instalar dependencias
         run: pnpm install --frozen-lockfile
       - name: Verificar la configuración pública de Supabase
