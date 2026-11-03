@@ -15,11 +15,13 @@ import { useMembresiaActual, type Membresia } from '@/features/membresia';
 import { colors } from '@/theme';
 
 import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
+import { useAvatarPerfil } from '@/features/perfil';
 
 /** Muestra el inicio con información real disponible y estados explícitos para lo pendiente. */
 export function PantallaInicio() {
   const usuarioQuery = useUsuarioActual();
   const nombre = usuarioQuery.data?.nombreVisible?.trim();
+  const avatarQuery = useAvatarPerfil(usuarioQuery.data?.identificador);
   const mostrarError = usuarioQuery.isError;
   const membresiaQuery = useMembresiaActual();
   const membresia = membresiaQuery.data ?? null;
@@ -30,7 +32,11 @@ export function PantallaInicio() {
 
   return (
     <View style={estilos.pantalla}>
-      <EncabezadoPrincipal cargandoPerfil={usuarioQuery.isPending} nombre={nombre} />
+      <EncabezadoPrincipal
+        avatarUrl={avatarQuery.data}
+        cargandoPerfil={usuarioQuery.isPending}
+        nombre={nombre}
+      />
 
       <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
         {usuarioQuery.isPending ? (

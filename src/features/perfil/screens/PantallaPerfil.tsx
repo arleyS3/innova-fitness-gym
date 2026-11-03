@@ -1,6 +1,6 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Link } from 'expo-router';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { useRouter } from 'expo-router';
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
@@ -24,6 +24,7 @@ const MICRO_ESTADISTICAS = [
  * datos, así que se muestran como no disponibles en lugar de estimarlos.
  */
 export function PantallaPerfil() {
+  const router = useRouter();
   const usuarioQuery = useUsuarioActual();
   const membresiaQuery = useMembresiaActual();
   const cerrarSesion = useCerrarSesion();
@@ -39,7 +40,11 @@ export function PantallaPerfil() {
 
   return (
     <View style={estilos.pantalla}>
-      <EncabezadoPrincipal cargandoPerfil={usuarioQuery.isPending} nombre={nombre} />
+      <EncabezadoPrincipal
+        avatarUrl={avatarQuery.data}
+        cargandoPerfil={usuarioQuery.isPending}
+        nombre={nombre}
+      />
 
       <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" style={estilos.tituloPantalla}>
@@ -47,7 +52,18 @@ export function PantallaPerfil() {
         </Text>
 
         <View style={estilos.seccionUsuario}>
-          <View accessible={false} style={estilos.resplandor} />
+          <View accessible={false} pointerEvents="none" style={estilos.resplandor}>
+            <Svg height={220} width={220}>
+              <Defs>
+                <RadialGradient cx="0.5" cy="0.5" id="haloAvatar" r="0.5">
+                  <Stop offset="0" stopColor={colors.selection} stopOpacity={0.5} />
+                  <Stop offset="0.55" stopColor={colors.selection} stopOpacity={0.2} />
+                  <Stop offset="1" stopColor={colors.selection} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Circle cx={110} cy={110} fill="url(#haloAvatar)" r={110} />
+            </Svg>
+          </View>
 
           <Pressable
             accessibilityLabel="Cambiar foto de perfil"
@@ -113,72 +129,72 @@ export function PantallaPerfil() {
         </View>
 
         <View style={estilos.opciones}>
-          <Link href="/membresia" asChild>
-            <Pressable
-              accessibilityLabel="Abrir mi membresía"
-              accessibilityRole="button"
-              style={({ pressed }) => [estilos.opcion, pressed && estilos.presionado]}
-            >
-              <View style={estilos.izquierda}>
-                <View style={estilos.cajaIcono}>
-                  <Image
-                    accessible={false}
-                    resizeMode="contain"
-                    source={require('../../../../assets/icons/perfil/credencial.png')}
-                    style={estilos.iconoFila}
-                  />
-                </View>
-                <Text style={estilos.etiquetaOpcion}>MI MEMBRESÍA</Text>
-                {estadoMembresia ? (
-                  <View
-                    style={[estilos.insignia, { backgroundColor: fondoDeEstado(estadoMembresia) }]}
-                  >
-                    <Text
-                      style={[estilos.textoInsignia, { color: colorDeEstado(estadoMembresia) }]}
-                    >
-                      {textoDeEstado(estadoMembresia)}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <View style={estilos.contenedorChevron}>
+          <Pressable
+            accessibilityLabel="Abrir mi membresía"
+            accessibilityRole="button"
+            onPress={() => router.push('/membresia')}
+            style={({ pressed }) => [estilos.opcion, pressed && estilos.presionado]}
+          >
+            <View style={estilos.izquierda}>
+              <View style={estilos.cajaIcono}>
                 <Image
                   accessible={false}
                   resizeMode="contain"
-                  source={require('../../../../assets/icons/inicio/chevron.png')}
-                  style={estilos.chevron}
+                  source={require('../../../../assets/icons/perfil/credencial.png')}
+                  style={estilos.iconoFila}
                 />
               </View>
-            </Pressable>
-          </Link>
+              <Text numberOfLines={1} style={estilos.etiquetaOpcion}>
+                MI MEMBRESÍA
+              </Text>
+              {estadoMembresia ? (
+                <View
+                  style={[estilos.insignia, { backgroundColor: fondoDeEstado(estadoMembresia) }]}
+                >
+                  <Text style={[estilos.textoInsignia, { color: colorDeEstado(estadoMembresia) }]}>
+                    {textoDeEstado(estadoMembresia)}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={estilos.contenedorChevron}>
+              <Image
+                accessible={false}
+                resizeMode="contain"
+                source={require('../../../../assets/icons/inicio/chevron.png')}
+                style={estilos.chevron}
+              />
+            </View>
+          </Pressable>
 
-          <Link href="/notificaciones" asChild>
-            <Pressable
-              accessibilityLabel="Abrir notificaciones"
-              accessibilityRole="button"
-              style={({ pressed }) => [estilos.opcion, pressed && estilos.presionado]}
-            >
-              <View style={estilos.izquierda}>
-                <View style={estilos.cajaIcono}>
-                  <Image
-                    accessible={false}
-                    resizeMode="contain"
-                    source={require('../../../../assets/icons/perfil/campana.png')}
-                    style={estilos.iconoFila}
-                  />
-                </View>
-                <Text style={estilos.etiquetaOpcion}>NOTIFICACIONES</Text>
-              </View>
-              <View style={estilos.contenedorChevron}>
+          <Pressable
+            accessibilityLabel="Abrir notificaciones"
+            accessibilityRole="button"
+            onPress={() => router.push('/notificaciones')}
+            style={({ pressed }) => [estilos.opcion, pressed && estilos.presionado]}
+          >
+            <View style={estilos.izquierda}>
+              <View style={estilos.cajaIcono}>
                 <Image
                   accessible={false}
                   resizeMode="contain"
-                  source={require('../../../../assets/icons/inicio/chevron.png')}
-                  style={estilos.chevron}
+                  source={require('../../../../assets/icons/perfil/campana.png')}
+                  style={estilos.iconoFila}
                 />
               </View>
-            </Pressable>
-          </Link>
+              <Text numberOfLines={1} style={estilos.etiquetaOpcion}>
+                NOTIFICACIONES
+              </Text>
+            </View>
+            <View style={estilos.contenedorChevron}>
+              <Image
+                accessible={false}
+                resizeMode="contain"
+                source={require('../../../../assets/icons/inicio/chevron.png')}
+                style={estilos.chevron}
+              />
+            </View>
+          </Pressable>
         </View>
 
         <Pressable
@@ -188,6 +204,23 @@ export function PantallaPerfil() {
           onPress={() => cerrarSesion.mutate()}
           style={({ pressed }) => [estilos.botonCerrar, pressed && estilos.presionado]}
         >
+          <Svg height={18} viewBox="0 0 24 24" width={18}>
+            <Path
+              d="M15 5h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3"
+              fill="none"
+              stroke={colors.text}
+              strokeLinecap="round"
+              strokeWidth={1.8}
+            />
+            <Path
+              d="M4 12h10M10 8l4 4-4 4"
+              fill="none"
+              stroke={colors.text}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.8}
+            />
+          </Svg>
           <Text style={estilos.textoCerrar}>
             {cerrarSesion.isPending ? 'Cerrando sesión…' : 'Cerrar Sesión'}
           </Text>
@@ -220,7 +253,7 @@ function textoDeEstado(estado: string): string {
 
 /** Fondo translúcido de la insignia según el estado de la membresía. */
 function fondoDeEstado(estado: string): string {
-  if (estado === 'activa') return 'rgba(0, 106, 52, 0.6)';
+  if (estado === 'activa') return colors.successChip;
   if (estado === 'proxima') return 'rgba(26, 59, 255, 0.35)';
   return 'rgba(255, 107, 107, 0.2)';
 }
@@ -248,6 +281,8 @@ const estilos = StyleSheet.create({
     fontFamily: 'Outfit_700Bold',
     fontSize: 32,
     letterSpacing: -0.4,
+    paddingBottom: 20,
+    paddingTop: 16,
   },
   seccionUsuario: {
     alignItems: 'center',
@@ -255,24 +290,23 @@ const estilos = StyleSheet.create({
     paddingTop: 8,
   },
   resplandor: {
-    backgroundColor: 'rgba(26, 59, 255, 0.2)',
-    borderRadius: 999,
-    height: 176,
-    opacity: 0.85,
+    alignSelf: 'center',
+    height: 220,
     position: 'absolute',
-    top: -24,
-    width: 176,
+    top: -55,
+    width: 220,
   },
   avatar: {
     alignItems: 'center',
-    shadowColor: '#1A3BFF',
+    backgroundColor: colors.surface,
+    borderColor: colors.selection,
+    elevation: 12,
+    shadowColor: colors.selection,
     shadowOffset: { height: 0, width: 0 },
     shadowOpacity: 0.45,
     shadowRadius: 24,
-    backgroundColor: colors.surface,
-    borderColor: colors.action,
     borderRadius: 55,
-    borderWidth: 2,
+    borderWidth: 2.5,
     height: 110,
     justifyContent: 'center',
     width: 110,
@@ -300,7 +334,7 @@ const estilos = StyleSheet.create({
   botonCamara: {
     alignItems: 'center',
     backgroundColor: 'rgba(11, 13, 29, 0.9)',
-    borderColor: colors.action,
+    borderColor: colors.selection,
     borderRadius: 18,
     borderWidth: 2,
     bottom: 2,
@@ -312,7 +346,7 @@ const estilos = StyleSheet.create({
   },
   cajaIcono: {
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: colors.surfaceGlass,
     borderRadius: 12,
     height: 44,
     justifyContent: 'center',
@@ -341,30 +375,32 @@ const estilos = StyleSheet.create({
   },
   pildoras: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 8,
     justifyContent: 'center',
     marginTop: 20,
   },
   pildora: {
     alignItems: 'center',
-    backgroundColor: 'rgba(19, 24, 54, 0.75)',
+    backgroundColor: colors.surfaceBar,
     borderColor: colors.divider,
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
+    flex: 1,
     gap: 2,
+    justifyContent: 'center',
     padding: 12,
-    width: 104,
   },
   valorPildora: {
     color: colors.text,
     fontFamily: 'Outfit_700Bold',
-    fontSize: 20,
+    fontSize: 18,
+    lineHeight: 26,
   },
   etiquetaPildora: {
     color: colors.textMuted,
-    fontFamily: 'PlusJakartaSans_400Regular',
+    fontFamily: 'Outfit_600SemiBold',
     fontSize: 10,
+    lineHeight: 14,
     textAlign: 'center',
   },
   opciones: {
@@ -373,11 +409,12 @@ const estilos = StyleSheet.create({
   },
   opcion: {
     alignItems: 'center',
-    backgroundColor: 'rgba(19, 24, 54, 0.75)',
+    backgroundColor: colors.surfaceBar,
     borderColor: colors.divider,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
+    flexWrap: 'nowrap',
     justifyContent: 'space-between',
     minHeight: 56,
     paddingHorizontal: 16,
@@ -387,8 +424,9 @@ const estilos = StyleSheet.create({
     color: colors.text,
     flexShrink: 1,
     fontFamily: 'Outfit_600SemiBold',
-    fontSize: 12,
-    letterSpacing: 1.2,
+    fontSize: 17,
+    letterSpacing: 0.5,
+    lineHeight: 20,
   },
   grupoDerecha: {
     alignItems: 'center',
@@ -397,8 +435,8 @@ const estilos = StyleSheet.create({
   },
   izquierda: {
     alignItems: 'center',
+    flex: 1,
     flexDirection: 'row',
-    flexShrink: 1,
     gap: 10,
     minWidth: 0,
   },
@@ -431,16 +469,18 @@ const estilos = StyleSheet.create({
   },
   botonCerrar: {
     alignItems: 'center',
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.divider,
+    alignSelf: 'center',
+    borderRadius: 9999,
+    flexDirection: 'row',
+    gap: 8,
     justifyContent: 'center',
-    paddingVertical: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
   },
   textoCerrar: {
-    color: colors.danger,
+    color: colors.text,
     fontFamily: 'Outfit_600SemiBold',
-    fontSize: 13,
+    fontSize: 15,
   },
   presionado: {
     opacity: 0.72,

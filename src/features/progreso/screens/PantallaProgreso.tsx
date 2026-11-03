@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Boton } from '@/components/atoms/Boton';
 import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
 import { useUsuarioActual } from '@/features/autenticacion';
+import { useAvatarPerfil } from '@/features/perfil';
 import { colors, fontFamily, spacing, typography } from '@/theme';
 
 import { EsqueletoProgreso } from '../components/EsqueletoProgreso';
@@ -120,10 +121,15 @@ export function PantallaProgreso() {
   const progresoQuery = useProgresoPersonal();
   const usuarioQuery = useUsuarioActual();
   const nombre = usuarioQuery.data?.nombreVisible?.trim();
+  const avatarQuery = useAvatarPerfil(usuarioQuery.data?.identificador);
 
   return (
     <View style={estilos.areaSegura}>
-      <EncabezadoPrincipal cargandoPerfil={usuarioQuery.isPending} nombre={nombre} />
+      <EncabezadoPrincipal
+        avatarUrl={avatarQuery.data}
+        cargandoPerfil={usuarioQuery.isPending}
+        nombre={nombre}
+      />
       <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
         {progresoQuery.isPending ? <EsqueletoProgreso /> : null}
 

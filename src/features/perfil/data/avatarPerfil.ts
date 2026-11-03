@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { File } from 'expo-file-system';
 
 /** Bucket privado donde viven las fotos de perfil. */
 export const BUCKET_AVATARES = 'profile-avatars';
@@ -57,20 +58,13 @@ export async function subirAvatar(
   usuarioId: string,
   uri: string,
 ): Promise<string> {
-  // En React Native el archivo se sube con FormData; `arrayBuffer` no siempre
-  // devuelve los bytes reales de una URI local.
-  const formulario = new FormData();
-  formulario.append('file', {
-    name: 'avatar.jpg',
-    type: 'image/jpeg',
-    uri,
-  } as unknown as Blob);
+  const archivo = await new File(uri).arrayBuffer();
 
   const ruta = `${usuarioId}/avatar.jpg`;
 
   const { error: errorSubida } = await cliente.storage
     .from(BUCKET_AVATARES)
-    .upload(ruta, formulario, { contentType: 'image/jpeg', upsert: true });
+    .upload(ruta, archivo, { contentType: 'image/jpeg', upsert: true });
 
   if (errorSubida) {
     throw new Error(errorSubida.message);

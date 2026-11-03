@@ -17,6 +17,8 @@ type PropiedadesEncabezado = {
   nombre?: string | null;
   /** Indica que los datos del titular todavía están cargando. */
   cargandoPerfil?: boolean;
+  /** URL firmada de la foto de perfil, si el titular ya cargó una. */
+  avatarUrl?: string | null;
 };
 
 /**
@@ -25,7 +27,11 @@ type PropiedadesEncabezado = {
  * Concentra el acceso al pase QR, la marca, las notificaciones y el acceso al
  * perfil, para que todas las pestañas compartan el mismo tope.
  */
-export function EncabezadoPrincipal({ nombre, cargandoPerfil = false }: PropiedadesEncabezado) {
+export function EncabezadoPrincipal({
+  nombre,
+  cargandoPerfil = false,
+  avatarUrl = null,
+}: PropiedadesEncabezado) {
   const insets = useSafeAreaInsets();
   const iniciales = obtenerIniciales(nombre);
   const anchoPantalla = useWindowDimensions().width;
@@ -108,7 +114,13 @@ export function EncabezadoPrincipal({ nombre, cargandoPerfil = false }: Propieda
                     style={estilos.gradienteAvatar}
                   />
                   <View style={estilos.contenidoAvatar}>
-                    {cargandoPerfil ? (
+                    {avatarUrl ? (
+                      <Image
+                        accessibilityLabel="Foto de perfil"
+                        source={{ uri: avatarUrl }}
+                        style={estilos.fotoAvatar}
+                      />
+                    ) : cargandoPerfil ? (
                       <ActivityIndicator
                         accessibilityLabel="Cargando perfil"
                         color={colors.text}
@@ -253,6 +265,11 @@ const estilos = StyleSheet.create({
     left: 2,
     position: 'absolute',
     top: 2,
+    width: 32,
+  },
+  fotoAvatar: {
+    borderRadius: 16,
+    height: 32,
     width: 32,
   },
   iniciales: {
