@@ -37,7 +37,7 @@ La guía visual de Figma presenta **15 valores cromáticos de referencia**, orga
 | `feedback.success.deep`  | `#006A34` | Éxito profundo.                      |
 | `feedback.success.light` | `#5DEF8E` | Éxito claro.                         |
 
-Figma también utiliza `#27293A` en divisores. El token `divider` del repo usa ese valor y queda separado de los 15 colores de la paleta. El relleno global `#FFFFFF` de Figma se representa con el token `surfaceLight`, reservado para superficies claras como la tarjeta del pase QR. Reservarlo para separadores decorativos; si un borde es necesario para reconocer un control o estado, usar una señal con contraste suficiente o acompañarlo con otra señal visual. La paleta no define un color semántico de error: `#FF6B6B` es una extensión del repo para mensajes de error sobre superficies oscuras. No usarlo como token oficial de Figma.
+Figma también utiliza `#27293A` en divisores. El token `divider` del repo usa ese valor y queda separado de los 15 colores de la paleta. Reservarlo para separadores decorativos; si un borde es necesario para reconocer un control o estado, usar una señal con contraste suficiente o acompañarlo con otra señal visual. La paleta no define un color semántico de error: `#FF6B6B` es una extensión del repo para mensajes de error sobre superficies oscuras. No usarlo como token oficial de Figma.
 
 La intención de los colores depende del contexto. No comunicar éxito, selección, error ni disponibilidad solo con color. El azul `#1A3BFF` no debe usarse como texto pequeño o único indicador sobre fondos oscuros; para estados activos, incluir una señal adicional y texto legible. Medir el contraste de cada combinación final, también sobre superficies con opacidad, imágenes o degradados.
 
