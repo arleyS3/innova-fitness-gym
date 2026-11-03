@@ -100,10 +100,18 @@ export function PantallaPerfil() {
               accessibilityRole="button"
               style={({ pressed }) => [estilos.opcion, pressed && estilos.presionado]}
             >
-              <Text style={estilos.etiquetaOpcion}>MI MEMBRESÍA</Text>
-              <View style={estilos.grupoDerecha}>
+              <View style={estilos.izquierda}>
+                <Image
+                  accessible={false}
+                  resizeMode="contain"
+                  source={require('../../../../assets/icons/perfil/credencial.png')}
+                  style={estilos.iconoFila}
+                />
+                <Text style={estilos.etiquetaOpcion}>MI MEMBRESÍA</Text>
                 {estadoMembresia ? (
-                  <View style={estilos.insignia}>
+                  <View
+                    style={[estilos.insignia, { backgroundColor: fondoDeEstado(estadoMembresia) }]}
+                  >
                     <Text
                       style={[estilos.textoInsignia, { color: colorDeEstado(estadoMembresia) }]}
                     >
@@ -111,17 +119,15 @@ export function PantallaPerfil() {
                     </Text>
                   </View>
                 ) : null}
-                <Image
-                  accessible={false}
-                  resizeMode="contain"
-                  source={require('../../../../assets/icons/inicio/chevron.png')}
-                  style={estilos.chevron}
-                />
               </View>
+              <Image
+                accessible={false}
+                resizeMode="contain"
+                source={require('../../../../assets/icons/inicio/chevron.png')}
+                style={estilos.chevron}
+              />
             </Pressable>
           </Link>
-
-          <View style={estilos.separador} />
 
           <Link href="/notificaciones" asChild>
             <Pressable
@@ -129,7 +135,15 @@ export function PantallaPerfil() {
               accessibilityRole="button"
               style={({ pressed }) => [estilos.opcion, pressed && estilos.presionado]}
             >
-              <Text style={estilos.etiquetaOpcion}>NOTIFICACIONES</Text>
+              <View style={estilos.izquierda}>
+                <Image
+                  accessible={false}
+                  resizeMode="contain"
+                  source={require('../../../../assets/icons/perfil/campana.png')}
+                  style={estilos.iconoFila}
+                />
+                <Text style={estilos.etiquetaOpcion}>NOTIFICACIONES</Text>
+              </View>
               <Image
                 accessible={false}
                 resizeMode="contain"
@@ -177,6 +191,13 @@ function textoDeEstado(estado: string): string {
   return 'VENCIDA';
 }
 
+/** Fondo translúcido de la insignia según el estado de la membresía. */
+function fondoDeEstado(estado: string): string {
+  if (estado === 'activa') return 'rgba(0, 106, 52, 0.6)';
+  if (estado === 'proxima') return 'rgba(26, 59, 255, 0.35)';
+  return 'rgba(255, 107, 107, 0.2)';
+}
+
 /** Color de la insignia según el estado de la membresía. */
 function colorDeEstado(estado: string): string {
   if (estado === 'activa') return colors.successBright;
@@ -217,6 +238,10 @@ const estilos = StyleSheet.create({
   },
   avatar: {
     alignItems: 'center',
+    shadowColor: '#1A3BFF',
+    shadowOffset: { height: 0, width: 0 },
+    shadowOpacity: 0.45,
+    shadowRadius: 24,
     backgroundColor: colors.surface,
     borderColor: colors.action,
     borderRadius: 55,
@@ -295,15 +320,15 @@ const estilos = StyleSheet.create({
     textAlign: 'center',
   },
   opciones: {
-    backgroundColor: 'rgba(19, 24, 54, 0.75)',
+    gap: 14,
     marginTop: 8,
-    borderColor: colors.divider,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
   },
   opcion: {
     alignItems: 'center',
+    backgroundColor: 'rgba(19, 24, 54, 0.75)',
+    borderColor: colors.divider,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     justifyContent: 'space-between',
     minHeight: 56,
@@ -321,11 +346,19 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
+  izquierda: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+  },
+  iconoFila: {
+    height: 19,
+    width: 19,
+  },
   insignia: {
-    backgroundColor: colors.surface,
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
   },
   textoInsignia: {
     fontFamily: 'Outfit_600SemiBold',
@@ -336,11 +369,6 @@ const estilos = StyleSheet.create({
     height: 12,
     opacity: 0.65,
     width: 8,
-  },
-  separador: {
-    backgroundColor: colors.divider,
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 16,
   },
   botonCerrar: {
     alignItems: 'center',
