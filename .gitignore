@@ -7,10 +7,11 @@ dist/
 web-build/
 expo-env.d.ts
 
-# Plataformas nativas
+# Plataformas nativas y firma
 .kotlin/
 *.orig.*
 *.jks
+*.keystore*
 *.p8
 *.p12
 *.key

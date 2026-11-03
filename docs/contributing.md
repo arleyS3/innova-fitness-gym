@@ -10,6 +10,7 @@ Esta guía prepara el entorno para trabajar en Innova Fitness Gym y conectarse a
 - [Estándares de código](../CODING_STANDARDS.md): convenciones de implementación.
 - [Sistema de diseño](../DESIGN.md): tokens, componentes y reglas visuales.
 - [Supabase y base de datos](./supabase.md): índice de la documentación de Supabase.
+- [APK de Android](./release-android.md): compilar, firmar y publicar el APK desde la integración continua.
 
 ## Requisitos
 
@@ -149,6 +150,8 @@ La rama de integración es `test`. Creá tu rama desde `test` y abrí el pull re
 - Referenciá el issue con `Refs #<issue>`; usá una referencia de cierre solo si el merge debe cerrar el issue.
 - Incluí las pruebas y la documentación junto con el código.
 - Antes de pedir revisión, ejecutá `pnpm calidad`, las pruebas de autenticación y las pruebas de base cuando cambiaste migraciones.
+
+Cada pull request compila además un APK de prueba en GitHub Actions (`apk.yml`), que podés descargar desde los artefactos de la ejecución. Las versiones se publican con un tag `v*` sobre `main`; los pasos y los secretos de firma están en la guía del [APK de Android](./release-android.md).
 
 ## Antes de proponer cambios
 
