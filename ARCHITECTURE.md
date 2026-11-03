@@ -1,6 +1,6 @@
 # Arquitectura — Innova Fitness Gym
 
-App móvil con React Native, Expo Router y Supabase. La organización sigue la convención híbrida: nombres estructurales en inglés y conceptos de negocio en español. La autenticación está implementada; Inicio está implementada parcialmente y las demás pantallas siguen siendo placeholders. El esquema T1–T3 de perfiles, membresías, clases, reservas y progreso está versionado en `supabase/migrations/`; el dashboard y la lógica de negocio del gimnasio todavía no forman parte del alcance.
+App móvil con React Native, Expo Router y Supabase. La organización sigue la convención híbrida: nombres estructurales en inglés y conceptos de negocio en español. La autenticación está implementada; Inicio está implementada parcialmente, el pase QR está implementado y las demás pantallas siguen siendo placeholders. El esquema T1–T3 de perfiles, membresías, clases, reservas y progreso está versionado en `supabase/migrations/`; el dashboard y la lógica de negocio del gimnasio todavía no forman parte del alcance.
 
 ## Inicio rápido
 
@@ -35,7 +35,7 @@ src/
       screens/                      # Pantallas de la característica
       index.ts                      # API pública de la característica
     inicio/                         # Parcial: membresía, métricas y próximas clases pendientes
-    acceso-qr/                      # Placeholder
+    acceso-qr/                      # Implementada: pase QR efímero emitido por Supabase
     clases/                         # Placeholder
     membresia/                      # Placeholder
     notificaciones/                 # Placeholder
@@ -58,7 +58,7 @@ Estado verificado en `src/features/`:
 | ---------------- | ------------ | ----------------------------------------------------------------------------------- |
 | `autenticacion`  | Implementada | Login, registro, confirmación, recuperación y Google OAuth.                         |
 | `inicio`         | Parcial      | Muestra el nombre desde Supabase; membresía, métricas y próximas clases pendientes. |
-| `acceso-qr`      | Placeholder  | Usa `PantallaPlaceholder`.                                                          |
+| `acceso-qr`      | Implementada | Pase de un solo uso y 5 minutos emitido por Supabase; el personal lo valida.        |
 | `clases`         | Placeholder  | Usa `PantallaPlaceholder`.                                                          |
 | `membresia`      | Placeholder  | Usa `PantallaPlaceholder`.                                                          |
 | `notificaciones` | Placeholder  | Usa `PantallaPlaceholder`.                                                          |
