@@ -78,16 +78,16 @@ test('la escala del eje sin meta usa sólo los valores medidos', () => {
   assert.equal(escala.ticks.length, 4);
 });
 
-test('sin meta de peso no se evalúa ningún ritmo', () => {
-  const ritmo = evaluarAvance({
+test('sin meta de peso no se evalúa ningún avance', () => {
+  const avance = evaluarAvance({
     puntos: PUNTOS,
     metaPesoKg: null,
     ahora: new Date('2026-08-01T12:00:00Z'),
   });
 
-  assert.equal(ritmo.estado, 'sin-meta');
-  assert.equal(ritmo.etiqueta, null);
-  assert.equal(ritmo.detalle, 'Sin meta de peso definida.');
+  assert.equal(avance.estado, 'sin-meta');
+  assert.equal(avance.etiqueta, null);
+  assert.equal(avance.detalle, 'Sin meta de peso definida.');
 });
 
 test('sin mediciones no se afirma nada sobre el avance', () => {

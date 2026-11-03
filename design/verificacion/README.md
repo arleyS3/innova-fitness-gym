@@ -44,8 +44,8 @@ sea menor o igual, el gate pasa; si alguien mueve el layout, sube y falla.
 
 La paridad con Figma se sigue mirando en `montaje.png`, que queda como artefacto
 de cada corrida. Hoy `progreso` mide **~17 %** porque mantiene desvíos conocidos
-(eje del gráfico derivado de los datos, íconos dibujados con formas del tema,
-regla de ritmo más estricta que la etiqueta del diseño).
+(eje del gráfico derivado de los datos reales,
+íconos dibujados con formas del tema y el pill de tendencia redondeado a un decimal).
 
 ## Agregar una pantalla
 

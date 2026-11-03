@@ -408,7 +408,7 @@ export function calcularTendencia(puntos: PuntoPeso[]): TendenciaPeso {
 
 /**
  * Combina la primera medición histórica con la ventana del gráfico.
- * El objetivo y el ritmo necesitan la referencia inicial aunque haya quedado
+ * El objetivo y el avance necesitan la referencia inicial aunque haya quedado
  * fuera de la ventana semestral; la medición repetida no se duplica.
  */
 export function combinarPuntosHistoricos(
