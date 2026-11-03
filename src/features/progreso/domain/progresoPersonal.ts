@@ -63,6 +63,7 @@ const MENSAJE_SIN_PESO = 'Todavía no registraste tu peso.';
 const MENSAJE_PESO_UNICO = 'Con una sola medición todavía no se puede mostrar una tendencia.';
 const MENSAJE_SIN_META_PESO = 'Todavía no definiste tu meta de peso.';
 const MENSAJE_SIN_META_SEMANAL = 'Todavía no definiste tu meta semanal.';
+const MENSAJE_RITMO_SIN_META = 'Sin meta de peso definida.';
 const MENSAJE_SIN_OBJETIVO = 'Tu meta de esta semana es de 0 sesiones.';
 const MENSAJE_SIN_REGISTROS_SEMANA = 'Todavía no completaste sesiones esta semana.';
 const MENSAJE_SIN_TIEMPO = 'Todavía no hay sesiones completadas para calcular tu tiempo.';
@@ -297,4 +298,273 @@ export function calcularTiempoEntrenando(sesiones: SesionCompletada[]): TiempoEn
   const redondeado = Math.round(minutos);
 
   return { estado: 'con-registros', minutos: redondeado, detalle: formatearMinutos(redondeado) };
+}
+
+/** Un semestre de referencia para la recta de ritmo recomendado. */
+const HORIZONTE_SEMESTRE_MS = 182 * 24 * 60 * 60 * 1000;
+
+/** Días de referencia para convertir antigüedad en meses. */
+const DIAS_POR_MES = 30;
+
+/** Marcas del eje vertical de peso. */
+const TICKS_EJE = 4;
+
+const MESES_CORTOS = [
+  'ENE',
+  'FEB',
+  'MAR',
+  'ABR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AGO',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DIC',
+];
+
+/** Tendencia porcentual del peso dentro de la ventana mostrada. */
+export type TendenciaPeso = {
+  porcentaje: number | null;
+  direccion: 'baja' | 'sube' | 'igual';
+  etiqueta: string | null;
+};
+
+/** Evaluación del ritmo de peso contra la recta que va de la primera medición a la meta. */
+export type RitmoPeso = {
+  estado: 'sin-meta' | 'sin-mediciones' | 'en-camino' | 'a-revisar';
+  detalle: string;
+  etiqueta: string | null;
+};
+
+/** Antigüedad del socio y su nivel de constancia derivado. */
+export type AntiguedadEntrenando = {
+  meses: number;
+  etiqueta: string;
+  nivel: 'Pro' | 'Medio' | 'Inicial';
+  nivelEtiqueta: string;
+};
+
+/** Avance del peso hacia la meta declarada. */
+export type ObjetivoPeso = {
+  estado: 'sin-meta' | 'sin-mediciones' | 'en-meta' | 'en-progreso';
+  recorridoKg: number | null;
+  objetivoKg: number | null;
+  progreso: number;
+  etiquetaRecorrido: string | null;
+  etiquetaMeta: string | null;
+};
+
+/** Marcas del eje de peso para la gráfica. */
+export type EscalaPeso = {
+  minimo: number;
+  maximo: number;
+  ticks: number[];
+};
+
+/**
+ * Primer día de la ventana semestral en America/Lima: seis meses contando el actual.
+ * La ventana y las etiquetas del eje salen de la misma regla.
+ */
+export function inicioVentanaSemestral(ahora: Date = new Date()): string {
+  const enLima = new Date(ahora.getTime() - DESFASE_LIMA_MS);
+
+  return new Date(Date.UTC(enLima.getUTCFullYear(), enLima.getUTCMonth() - 5, 1, 5)).toISOString();
+}
+
+/** Etiquetas de mes de la ventana semestral, de la más antigua a la actual. */
+export function mesesDeVentana(ahora: Date = new Date()): string[] {
+  const enLima = new Date(ahora.getTime() - DESFASE_LIMA_MS);
+  const meses: string[] = [];
+
+  for (let retroceso = 5; retroceso >= 0; retroceso -= 1) {
+    const fecha = new Date(Date.UTC(enLima.getUTCFullYear(), enLima.getUTCMonth() - retroceso, 1));
+    meses.push(MESES_CORTOS[fecha.getUTCMonth()]);
+  }
+
+  return meses;
+}
+
+/**
+ * Tendencia porcentual entre el extremo inicial y el final de la serie.
+ * Con menos de dos mediciones no hay tendencia y se devuelve sin etiqueta.
+ */
+export function calcularTendencia(puntos: PuntoPeso[]): TendenciaPeso {
+  if (puntos.length < 2) {
+    return { porcentaje: null, direccion: 'igual', etiqueta: null };
+  }
+
+  const inicial = puntos[0].pesoKg;
+  const final = puntos[puntos.length - 1].pesoKg;
+  const porcentaje = redondearUnDecimal(((final - inicial) / inicial) * 100);
+  const direccion = porcentaje < 0 ? 'baja' : porcentaje > 0 ? 'sube' : 'igual';
+  const signo = porcentaje > 0 ? '+' : '';
+
+  return {
+    porcentaje,
+    direccion,
+    etiqueta: `${signo}${porcentaje.toFixed(1).replace('.', ',')} %`,
+  };
+}
+
+/** Marcas del eje de peso: piso en la meta cuando existe y cuatro marcas parejas. */
+export function calcularEscalaPeso(valores: number[], metaPesoKg: number | null): EscalaPeso {
+  const referencias = metaPesoKg === null ? valores : [...valores, metaPesoKg];
+  const minimo = Math.floor(Math.min(...referencias));
+  const maximo = Math.ceil(Math.max(...referencias));
+
+  if (maximo === minimo) {
+    return { minimo, maximo, ticks: [minimo] };
+  }
+
+  const paso = (maximo - minimo) / (TICKS_EJE - 1);
+  const ticks = Array.from({ length: TICKS_EJE }, (_, indice) =>
+    Math.round(minimo + paso * indice),
+  );
+
+  return { minimo, maximo, ticks: [...new Set(ticks)] };
+}
+
+/**
+ * Compara el peso actual con la recta que va de la primera medición a la meta
+ * repartida en un semestre. Sin meta o sin mediciones no se afirma ritmo alguno.
+ */
+export function evaluarRitmo(params: {
+  puntos: PuntoPeso[];
+  metaPesoKg: number | null;
+  ahora: Date;
+}): RitmoPeso {
+  const { puntos, metaPesoKg, ahora } = params;
+
+  if (metaPesoKg === null) {
+    return { estado: 'sin-meta', detalle: MENSAJE_RITMO_SIN_META, etiqueta: null };
+  }
+
+  const inicial = puntos[0];
+
+  if (!inicial) {
+    return {
+      estado: 'sin-mediciones',
+      detalle: 'Todavía no hay mediciones para comparar tu ritmo.',
+      etiqueta: null,
+    };
+  }
+
+  const actual = puntos[puntos.length - 1].pesoKg;
+  const objetivo = metaPesoKg - inicial.pesoKg;
+
+  if (objetivo === 0) {
+    return { estado: 'en-camino', detalle: 'Ya estás en tu meta de peso.', etiqueta: 'EN CAMINO' };
+  }
+
+  const desdeMs = Date.parse(inicial.fecha);
+  const fraccion = Math.min(Math.max((ahora.getTime() - desdeMs) / HORIZONTE_SEMESTRE_MS, 0), 1);
+  const esperado = inicial.pesoKg + objetivo * fraccion;
+  const alcanzado = objetivo < 0 ? actual <= esperado : actual >= esperado;
+
+  if (alcanzado) {
+    return { estado: 'en-camino', detalle: 'Ritmo recomendado alcanzado', etiqueta: 'EN CAMINO' };
+  }
+
+  return {
+    estado: 'a-revisar',
+    detalle: objetivo < 0 ? 'Por encima del ritmo recomendado' : 'Por debajo del ritmo recomendado',
+    etiqueta: 'A REVISAR',
+  };
+}
+
+/** Antigüedad desde el alta del socio, con el nivel de constancia asociado. */
+export function calcularAntiguedad(
+  creadoEn: string | null,
+  ahora: Date = new Date(),
+): AntiguedadEntrenando {
+  if (creadoEn === null) {
+    return {
+      meses: 0,
+      etiqueta: 'SIN REGISTRO',
+      nivel: 'Inicial',
+      nivelEtiqueta: 'Constancia nivel Inicial',
+    };
+  }
+
+  const dias = Math.max(
+    Math.floor((ahora.getTime() - Date.parse(creadoEn)) / (24 * 60 * 60 * 1000)),
+    0,
+  );
+  const meses = Math.floor(dias / DIAS_POR_MES);
+  const etiqueta =
+    meses >= 1
+      ? `${meses} ${meses === 1 ? 'MES' : 'MESES'}`
+      : `${dias} ${dias === 1 ? 'DÍA' : 'DÍAS'}`;
+  const nivel = meses >= 6 ? 'Pro' : meses >= 3 ? 'Medio' : 'Inicial';
+
+  return { meses, etiqueta, nivel, nivelEtiqueta: `Constancia nivel ${nivel}` };
+}
+
+/** Kilos sin decimales cuando el valor es entero, para no mostrar "8,0". */
+function formatearKilos(valor: number): string {
+  return Math.abs(valor).toFixed(1).replace('.', ',').replace(',0', '');
+}
+
+/** Recorrido de peso y avance hacia la meta declarada. */
+export function calcularObjetivoPeso(params: {
+  puntos: PuntoPeso[];
+  metaPesoKg: number | null;
+}): ObjetivoPeso {
+  const { puntos, metaPesoKg } = params;
+
+  if (metaPesoKg === null) {
+    return {
+      estado: 'sin-meta',
+      recorridoKg: null,
+      objetivoKg: null,
+      progreso: 0,
+      etiquetaRecorrido: null,
+      etiquetaMeta: null,
+    };
+  }
+
+  const objetivoDeclarado = `META ${metaPesoKg > 0 ? '−' : '+'}${formatearKilos(metaPesoKg)} KG`;
+  const inicial = puntos[0];
+
+  if (!inicial) {
+    return {
+      estado: 'sin-mediciones',
+      recorridoKg: null,
+      objetivoKg: null,
+      progreso: 0,
+      etiquetaRecorrido: null,
+      etiquetaMeta: objetivoDeclarado,
+    };
+  }
+
+  const actual = puntos[puntos.length - 1].pesoKg;
+  const recorridoKg = redondearUnDecimal(inicial.pesoKg - actual);
+  const objetivoKg = redondearUnDecimal(inicial.pesoKg - metaPesoKg);
+  const etiquetaMeta = `META ${objetivoKg > 0 ? '−' : objetivoKg < 0 ? '+' : '±'}${formatearKilos(objetivoKg)} KG`;
+
+  if (objetivoKg === 0) {
+    return {
+      estado: 'en-meta',
+      recorridoKg,
+      objetivoKg,
+      progreso: 1,
+      etiquetaRecorrido: '0',
+      etiquetaMeta,
+    };
+  }
+
+  const progreso = Math.min(Math.max(recorridoKg / objetivoKg, 0), 1);
+  const etiquetaRecorrido =
+    recorridoKg === 0 ? '0' : `${recorridoKg > 0 ? '−' : '+'}${formatearKilos(recorridoKg)}`;
+
+  return {
+    estado: progreso >= 1 ? 'en-meta' : 'en-progreso',
+    recorridoKg,
+    objetivoKg,
+    progreso,
+    etiquetaRecorrido,
+    etiquetaMeta,
+  };
 }
