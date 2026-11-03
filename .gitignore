@@ -42,3 +42,11 @@ yarn-error.*
 # Carpetas nativas generadas
 /ios
 /android
+
+# Verificación visual: bundle y artefactos generados (la referencia de Figma sí se versiona)
+/.visual
+design/verificacion/*/captura.png
+design/verificacion/*/captura-recortada.png
+design/verificacion/*/referencia-recortada.png
+design/verificacion/*/diferencia.png
+design/verificacion/*/montaje.png

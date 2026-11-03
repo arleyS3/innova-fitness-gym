@@ -7,7 +7,7 @@ module.exports = defineConfig([
   configuracionExpo,
   configuracionPrettier,
   {
-    ignores: ['.expo/**', 'dist/**', 'node_modules/**'],
+    ignores: ['.expo/**', '.visual/**', 'dist/**', 'node_modules/**'],
   },
   {
     files: ['**/*.{ts,tsx}'],
