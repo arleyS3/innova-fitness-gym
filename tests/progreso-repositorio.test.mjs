@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+  ProgresoSinSesionError,
+  SupabaseProgresoRepository,
+} from '../src/features/progreso/data/SupabaseProgresoRepository.ts';
+
+/** Cliente falso encadenable: cualquier método de la cadena devuelve la misma promesa. */
+function crearClienteFalso({ usuario = { id: 'usuario-1' }, rpc, tablas = {} }) {
+  const registro = [];
+
+  function construirCadena(tabla) {
+    const resultado = tablas[tabla] ?? { data: [], error: null };
+    const cadena = {};
+
+    for (const metodo of ['select', 'eq', 'neq', 'gte', 'lt', 'lte', 'order', 'limit']) {
+      cadena[metodo] = (...args) => {
+        registro.push({ tabla, metodo, campo: args[0], valor: args[1] });
+        return cadena;
+      };
+    }
+
+    cadena.then = (resolver, rechazar) => Promise.resolve(resultado).then(resolver, rechazar);
+
+    return cadena;
+  }
+
+  return {
+    registro,
+    auth: { getUser: async () => ({ data: { user: usuario } }) },
+    rpc: async (nombre) => {
+      registro.push({ tabla: 'rpc', metodo: nombre });
+      return rpc ?? { data: [], error: null };
+    },
+    from: (tabla) => construirCadena(tabla),
+  };
+}
+
+const RESUMEN_RPC = {
+  data: [
+    {
+      peso_actual_kg: '72.40',
+      meta_peso_kg: null,
+      clases_objetivo_semanal: 3,
+      meta_semanal_desde: '2026-11-02',
+      asistencia_porcentaje: '0.00',
+    },
+  ],
+  error: null,
+};
+
+/** Lunes 00:00 de America/Lima que el dominio entrega a la consulta. */
+const INICIO_SEMANA = '2026-11-02T05:00:00.000Z';
+
+test('mapea el resumen del titular y ordena las mediciones de peso de la más antigua a la más reciente', async () => {
+  const cliente = crearClienteFalso({
+    rpc: RESUMEN_RPC,
+    tablas: {
+      mediciones_peso: {
+        data: [
+          { peso_kg: '72.40', medido_en: '2026-11-05T13:00:00Z' },
+          { peso_kg: '74.80', medido_en: '2026-10-20T13:00:00Z' },
+        ],
+        error: null,
+      },
+    },
+  });
+
+  const progreso = await new SupabaseProgresoRepository(cliente).obtenerProgresoPersonal(
+    INICIO_SEMANA,
+  );
+
+  assert.deepEqual(progreso.medicionesPeso, [
+    { pesoKg: 74.8, medidoEn: '2026-10-20T13:00:00Z' },
+    { pesoKg: 72.4, medidoEn: '2026-11-05T13:00:00Z' },
+  ]);
+  assert.equal(progreso.metaPesoKg, null);
+  assert.equal(progreso.objetivoSemanal, 3);
+  assert.equal(progreso.metaSemanalDesde, '2026-11-02');
+});
+
+test('acota la semana consultada con el inicio de semana recibido y su límite superior', async () => {
+  const cliente = crearClienteFalso({ rpc: RESUMEN_RPC });
+
+  await new SupabaseProgresoRepository(cliente).obtenerProgresoPersonal(INICIO_SEMANA);
+
+  const desde = cliente.registro.find(
+    (llamada) => llamada.metodo === 'gte' && llamada.campo === 'sesiones_clase.inicio',
+  );
+  const hasta = cliente.registro.find(
+    (llamada) => llamada.metodo === 'lt' && llamada.campo === 'sesiones_clase.inicio',
+  );
+
+  assert.equal(desde?.valor, INICIO_SEMANA);
+  assert.equal(hasta?.valor, '2026-11-09T05:00:00.000Z');
+});
+
+test('marca la asistencia de cada reserva de la semana y descarta reservas sin sesión', async () => {
+  const cliente = crearClienteFalso({
+    rpc: RESUMEN_RPC,
+    tablas: {
+      reservas_clase: {
+        data: [
+          {
+            id: 'reserva-1',
+            estado: 'confirmada',
+            sesiones_clase: { inicio: '2026-11-02T22:00:00Z', fin: '2026-11-02T22:45:00Z' },
+            asistencias_clase: [{ id: 'asistencia-1' }],
+          },
+          {
+            id: 'reserva-2',
+            estado: 'confirmada',
+            sesiones_clase: { inicio: '2026-11-04T22:00:00Z', fin: '2026-11-04T22:45:00Z' },
+            asistencias_clase: [],
+          },
+          { id: 'reserva-3', estado: 'confirmada', sesiones_clase: null, asistencias_clase: [] },
+        ],
+        error: null,
+      },
+    },
+  });
+
+  const progreso = await new SupabaseProgresoRepository(cliente).obtenerProgresoPersonal(
+    INICIO_SEMANA,
+  );
+
+  assert.deepEqual(progreso.sesionesSemana, [
+    { inicio: '2026-11-02T22:00:00Z', fin: '2026-11-02T22:45:00Z', asistio: true },
+    { inicio: '2026-11-04T22:00:00Z', fin: '2026-11-04T22:45:00Z', asistio: false },
+  ]);
+});
+
+test('sin sesión iniciada rechaza la consulta en lugar de devolver datos faltantes falsos', async () => {
+  const cliente = crearClienteFalso({ usuario: null });
+
+  await assert.rejects(
+    () => new SupabaseProgresoRepository(cliente).obtenerProgresoPersonal(INICIO_SEMANA),
+    (error) => error instanceof ProgresoSinSesionError,
+  );
+  assert.equal(
+    cliente.registro.filter((llamada) => llamada.tabla === 'rpc').length,
+    0,
+    'sin sesión no se consulta el progreso del titular',
+  );
+});
+
+test('propaga el error de Supabase en lugar de mostrar datos inventados', async () => {
+  const cliente = crearClienteFalso({
+    rpc: { data: null, error: { message: 'permiso denegado' } },
+  });
+
+  await assert.rejects(
+    () => new SupabaseProgresoRepository(cliente).obtenerProgresoPersonal(INICIO_SEMANA),
+    /permiso denegado/,
+  );
+});
