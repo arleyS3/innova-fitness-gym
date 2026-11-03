@@ -1,5 +1,6 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
@@ -72,6 +73,24 @@ export function PantallaPerfil() {
                 style={estilos.iconoAvatar}
               />
             )}
+            <View accessible={false} style={estilos.botonCamara}>
+              <Svg height={16} viewBox="0 0 24 24" width={16}>
+                <Path
+                  d="M4 8h3l2-2h6l2 2h3v11H4z"
+                  fill="none"
+                  stroke={colors.text}
+                  strokeWidth={1.8}
+                />
+                <Circle
+                  cx={12}
+                  cy={13}
+                  fill="none"
+                  r={3.2}
+                  stroke={colors.text}
+                  strokeWidth={1.8}
+                />
+              </Svg>
+            </View>
           </Pressable>
 
           {cambiarAvatar.isError ? (
@@ -101,12 +120,14 @@ export function PantallaPerfil() {
               style={({ pressed }) => [estilos.opcion, pressed && estilos.presionado]}
             >
               <View style={estilos.izquierda}>
-                <Image
-                  accessible={false}
-                  resizeMode="contain"
-                  source={require('../../../../assets/icons/perfil/credencial.png')}
-                  style={estilos.iconoFila}
-                />
+                <View style={estilos.cajaIcono}>
+                  <Image
+                    accessible={false}
+                    resizeMode="contain"
+                    source={require('../../../../assets/icons/perfil/credencial.png')}
+                    style={estilos.iconoFila}
+                  />
+                </View>
                 <Text style={estilos.etiquetaOpcion}>MI MEMBRESÍA</Text>
                 {estadoMembresia ? (
                   <View
@@ -136,12 +157,14 @@ export function PantallaPerfil() {
               style={({ pressed }) => [estilos.opcion, pressed && estilos.presionado]}
             >
               <View style={estilos.izquierda}>
-                <Image
-                  accessible={false}
-                  resizeMode="contain"
-                  source={require('../../../../assets/icons/perfil/campana.png')}
-                  style={estilos.iconoFila}
-                />
+                <View style={estilos.cajaIcono}>
+                  <Image
+                    accessible={false}
+                    resizeMode="contain"
+                    source={require('../../../../assets/icons/perfil/campana.png')}
+                    style={estilos.iconoFila}
+                  />
+                </View>
                 <Text style={estilos.etiquetaOpcion}>NOTIFICACIONES</Text>
               </View>
               <Image
@@ -218,9 +241,9 @@ const estilos = StyleSheet.create({
   },
   tituloPantalla: {
     color: colors.text,
-    fontFamily: 'Outfit_600SemiBold',
-    fontSize: 16,
-    letterSpacing: 1.6,
+    fontFamily: 'Outfit_700Bold',
+    fontSize: 32,
+    letterSpacing: -0.4,
   },
   seccionUsuario: {
     alignItems: 'center',
@@ -269,6 +292,27 @@ const estilos = StyleSheet.create({
     fontSize: 12,
     maxWidth: 280,
     textAlign: 'center',
+  },
+  botonCamara: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(11, 13, 29, 0.9)',
+    borderColor: colors.action,
+    borderRadius: 18,
+    borderWidth: 2,
+    bottom: 2,
+    height: 36,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: 2,
+    width: 36,
+  },
+  cajaIcono: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    borderRadius: 12,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
   },
   iconoAvatar: {
     height: 34,

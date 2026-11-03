@@ -57,22 +57,30 @@ export async function subirAvatar(
   usuarioId: string,
   uri: string,
 ): Promise<string> {
-  const respuesta = await fetch(uri);
-  const archivo = await respuesta.arrayBuffer();
+  // En React Native el archivo se sube con FormData; `arrayBuffer` no siempre
+  // devuelve los bytes reales de una URI local.
+  const formulario = new FormData();
+  formulario.append('file', {
+    name: 'avatar.jpg',
+    type: 'image/jpeg',
+    uri,
+  } as unknown as Blob);
+
   const ruta = `${usuarioId}/avatar.jpg`;
 
   const { error: errorSubida } = await cliente.storage
     .from(BUCKET_AVATARES)
-    .upload(ruta, archivo, { contentType: 'image/jpeg', upsert: true });
+    .upload(ruta, formulario, { contentType: 'image/jpeg', upsert: true });
 
   if (errorSubida) {
     throw new Error(errorSubida.message);
   }
 
+  // `upsert` cubre el caso de un usuario que todavía no tenía fila en profiles,
+  // donde un `update` no habría fallado pero no habría guardado nada.
   const { error: errorPerfil } = await cliente
     .from('profiles')
-    .update({ avatar_path: ruta })
-    .eq('user_id', usuarioId);
+    .upsert({ avatar_path: ruta, user_id: usuarioId }, { onConflict: 'user_id' });
 
   if (errorPerfil) {
     throw new Error(errorPerfil.message);
