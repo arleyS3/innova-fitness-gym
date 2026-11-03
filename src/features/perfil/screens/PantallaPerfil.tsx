@@ -141,12 +141,14 @@ export function PantallaPerfil() {
                   </View>
                 ) : null}
               </View>
-              <Image
-                accessible={false}
-                resizeMode="contain"
-                source={require('../../../../assets/icons/inicio/chevron.png')}
-                style={estilos.chevron}
-              />
+              <View style={estilos.contenedorChevron}>
+                <Image
+                  accessible={false}
+                  resizeMode="contain"
+                  source={require('../../../../assets/icons/inicio/chevron.png')}
+                  style={estilos.chevron}
+                />
+              </View>
             </Pressable>
           </Link>
 
@@ -167,12 +169,14 @@ export function PantallaPerfil() {
                 </View>
                 <Text style={estilos.etiquetaOpcion}>NOTIFICACIONES</Text>
               </View>
-              <Image
-                accessible={false}
-                resizeMode="contain"
-                source={require('../../../../assets/icons/inicio/chevron.png')}
-                style={estilos.chevron}
-              />
+              <View style={estilos.contenedorChevron}>
+                <Image
+                  accessible={false}
+                  resizeMode="contain"
+                  source={require('../../../../assets/icons/inicio/chevron.png')}
+                  style={estilos.chevron}
+                />
+              </View>
             </Pressable>
           </Link>
         </View>
@@ -381,6 +385,7 @@ const estilos = StyleSheet.create({
   },
   etiquetaOpcion: {
     color: colors.text,
+    flexShrink: 1,
     fontFamily: 'Outfit_600SemiBold',
     fontSize: 12,
     letterSpacing: 1.2,
@@ -393,7 +398,9 @@ const estilos = StyleSheet.create({
   izquierda: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexShrink: 1,
     gap: 10,
+    minWidth: 0,
   },
   iconoFila: {
     height: 19,
@@ -401,6 +408,7 @@ const estilos = StyleSheet.create({
   },
   insignia: {
     borderRadius: 999,
+    flexShrink: 0,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
@@ -408,6 +416,13 @@ const estilos = StyleSheet.create({
     fontFamily: 'Outfit_600SemiBold',
     fontSize: 10,
     letterSpacing: 0.4,
+  },
+  contenedorChevron: {
+    alignItems: 'center',
+    height: 48,
+    justifyContent: 'center',
+    marginRight: -12,
+    width: 32,
   },
   chevron: {
     height: 12,
