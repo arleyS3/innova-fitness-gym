@@ -16,6 +16,7 @@ import {
   calcularCumplimientoSemanal,
   calcularObjetivoPeso,
   calcularTendencia,
+  combinarPuntosHistoricos,
   construirSeriePeso,
   evaluarRitmo,
   mesesDeVentana,
@@ -44,9 +45,14 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
   const ahora = new Date();
   const serie = construirSeriePeso(progreso.medicionesPeso, progreso.metaPesoKg);
   const tendencia = calcularTendencia(serie.puntos);
-  const ritmo = evaluarRitmo({ puntos: serie.puntos, metaPesoKg: progreso.metaPesoKg, ahora });
+  const primera = progreso.primeraMedicionPeso;
+  const puntosBase = combinarPuntosHistoricos(
+    primera === null ? null : { fecha: primera.medidoEn, pesoKg: primera.pesoKg },
+    serie.puntos,
+  );
+  const ritmo = evaluarRitmo({ puntos: puntosBase, metaPesoKg: progreso.metaPesoKg, ahora });
   const objetivo = calcularObjetivoPeso({
-    puntos: serie.puntos,
+    puntos: puntosBase,
     metaPesoKg: progreso.metaPesoKg,
   });
   const antiguedad = calcularAntiguedad(progreso.perfilCreadoEn, ahora);

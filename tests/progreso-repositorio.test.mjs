@@ -78,6 +78,10 @@ test('mapea el resumen del titular, la antigüedad y las mediciones de la ventan
     { pesoKg: 72.4, medidoEn: '2026-11-05T13:00:00Z' },
   ]);
   assert.equal(progreso.metaPesoKg, 69);
+  assert.deepEqual(progreso.primeraMedicionPeso, {
+    pesoKg: 80,
+    medidoEn: '2026-05-02T13:00:00Z',
+  });
   assert.equal(progreso.perfilCreadoEn, '2026-03-01T13:00:00Z');
   assert.equal(progreso.objetivoSemanal, 3);
   assert.equal(progreso.metaSemanalDesde, '2026-11-02');
@@ -91,12 +95,16 @@ test('la serie de peso se acota a la ventana semestral y no a una cantidad fija 
   const desdeVentana = cliente.registro.find(
     (llamada) => llamada.metodo === 'gte' && llamada.campo === 'medido_en',
   );
-  const limiteMediciones = cliente.registro.find(
+  const limites = cliente.registro.filter(
     (llamada) => llamada.tabla === 'mediciones_peso' && llamada.metodo === 'limit',
   );
 
   assert.equal(desdeVentana?.valor, VENTANAS.inicioVentana);
-  assert.equal(limiteMediciones, undefined, 'la ventana reemplaza al límite de 20 mediciones');
+  assert.deepEqual(
+    limites.map((llamada) => llamada.campo),
+    [1],
+    'sólo se limita la primera medición histórica, no la ventana',
+  );
 });
 
 test('acota la semana consultada con el inicio de semana recibido y su límite superior', async () => {

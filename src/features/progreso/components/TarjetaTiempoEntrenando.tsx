@@ -24,8 +24,8 @@ function IconoMancuerna() {
  * Sin fecha de alta se informa la ausencia de registro.
  */
 export function TarjetaTiempoEntrenando({ antiguedad }: TarjetaTiempoEntrenandoProps) {
-  const tieneRegistro = antiguedad.etiqueta !== 'SIN REGISTRO';
-  const [cantidad, ...resto] = antiguedad.etiqueta.split(' ');
+  const tieneRegistro = antiguedad.tieneRegistro;
+  const [cantidad, ...resto] = tieneRegistro ? antiguedad.etiqueta.split(' ') : [];
 
   return (
     <View style={estilos.tarjeta}>

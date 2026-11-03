@@ -16,6 +16,23 @@ function IconoCheck() {
   return <View style={estilos.check} />;
 }
 
+/** Detalle del resumen semanal según el estado del cálculo. */
+function detalleSemanal(cumplimiento: CumplimientoSemanal, porcentaje: number | null): string {
+  if (porcentaje !== null) {
+    return `Meta semanal completada al ${porcentaje}%`;
+  }
+
+  if (cumplimiento.estado === 'sin-registros') {
+    return `Meta semanal de ${cumplimiento.objetivo} sesiones`;
+  }
+
+  if (cumplimiento.estado === 'sin-objetivo') {
+    return 'Meta de 0 sesiones esta semana';
+  }
+
+  return 'Sin meta semanal definida';
+}
+
 /**
  * Resumen horizontal de la meta semanal con segmentos por sesión.
  * Sin meta o sin sesiones completadas se informa el dato faltante, sin barra.
@@ -38,11 +55,7 @@ export function TarjetaMetaSemanal({ cumplimiento }: TarjetaMetaSemanalProps) {
             ? cumplimiento.detalle
             : `${cumplimiento.cumplidas} de ${objetivo} sesiones`}
         </Text>
-        <Text style={estilos.detalle}>
-          {porcentaje === null
-            ? 'Sin meta semanal medida'
-            : `Meta semanal completada al ${porcentaje}%`}
-        </Text>
+        <Text style={estilos.detalle}>{detalleSemanal(cumplimiento, porcentaje)}</Text>
       </View>
 
       {segmentos > 0 && porcentaje !== null ? (

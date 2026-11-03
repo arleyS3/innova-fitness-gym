@@ -344,6 +344,7 @@ export type AntiguedadEntrenando = {
   etiqueta: string;
   nivel: 'Pro' | 'Medio' | 'Inicial';
   nivelEtiqueta: string;
+  tieneRegistro: boolean;
 };
 
 /** Avance del peso hacia la meta declarada. */
@@ -408,6 +409,26 @@ export function calcularTendencia(puntos: PuntoPeso[]): TendenciaPeso {
   };
 }
 
+/**
+ * Combina la primera medición histórica con la ventana del gráfico.
+ * El objetivo y el ritmo necesitan la referencia inicial aunque haya quedado
+ * fuera de la ventana semestral; la medición repetida no se duplica.
+ */
+export function combinarPuntosHistoricos(
+  primera: PuntoPeso | null,
+  ventana: PuntoPeso[],
+): PuntoPeso[] {
+  if (primera === null) {
+    return ventana;
+  }
+
+  if (ventana.some((punto) => punto.fecha === primera.fecha)) {
+    return ventana;
+  }
+
+  return [primera, ...ventana];
+}
+
 /** Marcas del eje de peso: piso en la meta cuando existe y cuatro marcas parejas. */
 export function calcularEscalaPeso(valores: number[], metaPesoKg: number | null): EscalaPeso {
   const referencias = metaPesoKg === null ? valores : [...valores, metaPesoKg];
@@ -455,7 +476,11 @@ export function evaluarRitmo(params: {
   const objetivo = metaPesoKg - inicial.pesoKg;
 
   if (objetivo === 0) {
-    return { estado: 'en-camino', detalle: 'Ya estás en tu meta de peso.', etiqueta: 'EN CAMINO' };
+    const enMeta = redondearUnDecimal(actual) === redondearUnDecimal(metaPesoKg);
+
+    return enMeta
+      ? { estado: 'en-camino', detalle: 'Ya estás en tu meta de peso.', etiqueta: 'EN CAMINO' }
+      : { estado: 'a-revisar', detalle: 'Tu peso se alejó de la meta.', etiqueta: 'A REVISAR' };
   }
 
   const desdeMs = Date.parse(inicial.fecha);
@@ -484,7 +509,8 @@ export function calcularAntiguedad(
       meses: 0,
       etiqueta: 'SIN REGISTRO',
       nivel: 'Inicial',
-      nivelEtiqueta: 'Constancia nivel Inicial',
+      nivelEtiqueta: 'Sin registro de alta',
+      tieneRegistro: false,
     };
   }
 
@@ -499,7 +525,13 @@ export function calcularAntiguedad(
       : `${dias} ${dias === 1 ? 'DÍA' : 'DÍAS'}`;
   const nivel = meses >= 6 ? 'Pro' : meses >= 3 ? 'Medio' : 'Inicial';
 
-  return { meses, etiqueta, nivel, nivelEtiqueta: `Constancia nivel ${nivel}` };
+  return {
+    meses,
+    etiqueta,
+    nivel,
+    nivelEtiqueta: `Constancia nivel ${nivel}`,
+    tieneRegistro: true,
+  };
 }
 
 /** Kilos sin decimales cuando el valor es entero, para no mostrar "8,0". */
@@ -525,7 +557,7 @@ export function calcularObjetivoPeso(params: {
     };
   }
 
-  const objetivoDeclarado = `META ${metaPesoKg > 0 ? '−' : '+'}${formatearKilos(metaPesoKg)} KG`;
+  const objetivoAbsoluto = `META ${formatearKilos(metaPesoKg)} KG`;
   const inicial = puntos[0];
 
   if (!inicial) {
@@ -535,7 +567,7 @@ export function calcularObjetivoPeso(params: {
       objetivoKg: null,
       progreso: 0,
       etiquetaRecorrido: null,
-      etiquetaMeta: objetivoDeclarado,
+      etiquetaMeta: objetivoAbsoluto,
     };
   }
 
@@ -545,11 +577,13 @@ export function calcularObjetivoPeso(params: {
   const etiquetaMeta = `META ${objetivoKg > 0 ? '−' : objetivoKg < 0 ? '+' : '±'}${formatearKilos(objetivoKg)} KG`;
 
   if (objetivoKg === 0) {
+    const sinMovimiento = redondearUnDecimal(recorridoKg) === 0;
+
     return {
-      estado: 'en-meta',
+      estado: sinMovimiento ? 'en-meta' : 'en-progreso',
       recorridoKg,
       objetivoKg,
-      progreso: 1,
+      progreso: sinMovimiento ? 1 : 0,
       etiquetaRecorrido: '0',
       etiquetaMeta,
     };

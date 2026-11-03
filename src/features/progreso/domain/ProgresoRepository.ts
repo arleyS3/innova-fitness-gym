@@ -11,6 +11,7 @@ export type VentanasProgreso = {
 /** Datos personales de progreso del titular autenticado, sin valores de ejemplo. */
 export type ProgresoPersonal = {
   medicionesPeso: MedicionPeso[];
+  primeraMedicionPeso: MedicionPeso | null;
   metaPesoKg: number | null;
   perfilCreadoEn: string | null;
   objetivoSemanal: number | null;

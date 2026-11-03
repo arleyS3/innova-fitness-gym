@@ -92,7 +92,7 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
       Date.parse(ventanas.inicioSemana) + DURACION_SEMANA_MS,
     ).toISOString();
 
-    const [resumen, mediciones, perfil, reservas] = await Promise.all([
+    const [resumen, mediciones, primera, perfil, reservas] = await Promise.all([
       this.cliente.rpc('obtener_progreso_personal'),
       this.cliente
         .from('mediciones_peso')
@@ -100,6 +100,12 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
         .eq('user_id', usuarioId)
         .gte('medido_en', ventanas.inicioVentana)
         .order('medido_en', { ascending: true }),
+      this.cliente
+        .from('mediciones_peso')
+        .select('peso_kg, medido_en')
+        .eq('user_id', usuarioId)
+        .order('medido_en', { ascending: true })
+        .limit(1),
       this.cliente.from('profiles').select('created_at').eq('user_id', usuarioId).limit(1),
       this.cliente
         .from('reservas_clase')
@@ -110,7 +116,8 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
         .lt('sesiones_clase.inicio', finSemana),
     ]);
 
-    const error = resumen.error ?? mediciones.error ?? perfil.error ?? reservas.error;
+    const error =
+      resumen.error ?? mediciones.error ?? primera.error ?? perfil.error ?? reservas.error;
 
     if (error) {
       throw new Error(error.message);
@@ -125,6 +132,11 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
         medidoEn: fila.medido_en,
       }),
     );
+
+    const filaPrimera = ((primera.data ?? []) as FilaMedicion[])[0] ?? null;
+    const primeraMedicionPeso: MedicionPeso | null = filaPrimera
+      ? { pesoKg: Number(filaPrimera.peso_kg), medidoEn: filaPrimera.medido_en }
+      : null;
 
     const sesionesSemana = ((reservas.data ?? []) as FilaReservaSemana[]).flatMap<SesionSemana>(
       (fila) => {
@@ -146,6 +158,7 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
 
     return {
       medicionesPeso,
+      primeraMedicionPeso,
       metaPesoKg: numeroONulo(filaResumen?.meta_peso_kg),
       perfilCreadoEn: filaPerfil?.created_at ?? null,
       objetivoSemanal: numeroONulo(filaResumen?.clases_objetivo_semanal),

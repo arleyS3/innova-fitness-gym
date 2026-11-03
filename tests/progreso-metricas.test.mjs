@@ -6,6 +6,7 @@ import {
   calcularEscalaPeso,
   calcularObjetivoPeso,
   calcularTendencia,
+  combinarPuntosHistoricos,
   evaluarRitmo,
   inicioVentanaSemestral,
   mesesDeVentana,
@@ -224,4 +225,88 @@ test('la ventana semestral empieza el primer día del sexto mes contando el actu
     inicioVentanaSemestral(new Date('2026-01-31T03:00:00Z')),
     '2025-08-01T05:00:00.000Z',
   );
+});
+
+test('sin mediciones la meta se informa como peso objetivo absoluto, no como diferencia', () => {
+  const objetivo = calcularObjetivoPeso({ puntos: [], metaPesoKg: 75 });
+
+  assert.equal(objetivo.estado, 'sin-mediciones');
+  assert.equal(objetivo.etiquetaMeta, 'META 75 KG');
+  assert.equal(objetivo.recorridoKg, null);
+  assert.equal(objetivo.progreso, 0);
+});
+
+test('si el peso inicial ya es la meta, el anillo sólo se llena sin movimiento', () => {
+  const quieto = calcularObjetivoPeso({
+    puntos: [
+      { fecha: '2026-05-01T12:00:00Z', pesoKg: 69 },
+      { fecha: '2026-08-01T12:00:00Z', pesoKg: 69 },
+    ],
+    metaPesoKg: 69,
+  });
+  const alejado = calcularObjetivoPeso({
+    puntos: [
+      { fecha: '2026-05-01T12:00:00Z', pesoKg: 69 },
+      { fecha: '2026-08-01T12:00:00Z', pesoKg: 71 },
+    ],
+    metaPesoKg: 69,
+  });
+
+  assert.equal(quieto.progreso, 1);
+  assert.equal(quieto.estado, 'en-meta');
+  assert.equal(alejado.progreso, 0);
+  assert.equal(alejado.estado, 'en-progreso');
+});
+
+test('con el peso inicial en la meta, el ritmo depende del peso actual', () => {
+  const base = { fecha: '2026-05-01T12:00:00Z', pesoKg: 69 };
+  const ahora = new Date('2026-08-01T12:00:00Z');
+
+  const enMeta = evaluarRitmo({
+    puntos: [base, { fecha: '2026-08-01T12:00:00Z', pesoKg: 69 }],
+    metaPesoKg: 69,
+    ahora,
+  });
+  const alejado = evaluarRitmo({
+    puntos: [base, { fecha: '2026-08-01T12:00:00Z', pesoKg: 71 }],
+    metaPesoKg: 69,
+    ahora,
+  });
+
+  assert.equal(enMeta.estado, 'en-camino');
+  assert.equal(alejado.estado, 'a-revisar');
+  assert.equal(alejado.detalle, 'Tu peso se alejó de la meta.');
+});
+
+test('sin fecha de alta no se afirma un nivel de constancia', () => {
+  const sinAlta = calcularAntiguedad(null, new Date('2026-08-01T12:00:00Z'));
+
+  assert.equal(sinAlta.tieneRegistro, false);
+  assert.equal(sinAlta.nivelEtiqueta, 'Sin registro de alta');
+});
+
+test('con fecha de alta la antigüedad se marca como registrada', () => {
+  const conAlta = calcularAntiguedad('2025-12-01T12:00:00Z', new Date('2026-08-05T12:00:00Z'));
+
+  assert.equal(conAlta.tieneRegistro, true);
+});
+
+test('la serie base combina la primera medición histórica con la ventana sin repetirla', () => {
+  const ventana = [
+    { fecha: '2026-05-02T12:00:00Z', pesoKg: 80 },
+    { fecha: '2026-08-01T12:00:00Z', pesoKg: 72 },
+  ];
+
+  assert.deepEqual(
+    combinarPuntosHistoricos({ fecha: '2025-09-01T12:00:00Z', pesoKg: 84 }, ventana).map(
+      (punto) => punto.pesoKg,
+    ),
+    [84, 80, 72],
+  );
+  assert.equal(
+    combinarPuntosHistoricos({ fecha: '2026-05-02T12:00:00Z', pesoKg: 80 }, ventana).length,
+    2,
+    'una primera medición dentro de la ventana no se duplica',
+  );
+  assert.deepEqual(combinarPuntosHistoricos(null, ventana), ventana);
 });
