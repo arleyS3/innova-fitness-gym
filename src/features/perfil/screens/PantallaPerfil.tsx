@@ -6,6 +6,9 @@ import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
 import { useMembresiaActual } from '@/features/membresia';
 import { colors } from '@/theme';
 
+import { useAvatarPerfil } from '../hooks/useAvatarPerfil';
+import { useCambiarAvatar } from '../hooks/useCambiarAvatar';
+
 /** Micro-estadísticas del titular; sin fuente de datos se muestran como no disponibles. */
 const MICRO_ESTADISTICAS = [
   { etiqueta: 'Días Racha', valor: '—' },
@@ -23,6 +26,9 @@ export function PantallaPerfil() {
   const usuarioQuery = useUsuarioActual();
   const membresiaQuery = useMembresiaActual();
   const cerrarSesion = useCerrarSesion();
+  const usuarioId = usuarioQuery.data?.identificador;
+  const avatarQuery = useAvatarPerfil(usuarioId);
+  const cambiarAvatar = useCambiarAvatar(usuarioId);
 
   const nombre = usuarioQuery.data?.nombreVisible?.trim();
   const iniciales = obtenerIniciales(nombre);
@@ -42,8 +48,21 @@ export function PantallaPerfil() {
         <View style={estilos.seccionUsuario}>
           <View accessible={false} style={estilos.resplandor} />
 
-          <View style={estilos.avatar}>
-            {iniciales ? (
+          <Pressable
+            accessibilityLabel="Cambiar foto de perfil"
+            accessibilityRole="button"
+            accessibilityState={{ busy: cambiarAvatar.isPending }}
+            disabled={cambiarAvatar.isPending}
+            onPress={() => cambiarAvatar.mutate()}
+            style={({ pressed }) => [estilos.avatar, pressed && estilos.avatarPresionado]}
+          >
+            {avatarQuery.data ? (
+              <Image
+                accessibilityLabel="Foto de perfil"
+                source={{ uri: avatarQuery.data }}
+                style={estilos.fotoAvatar}
+              />
+            ) : iniciales ? (
               <Text style={estilos.iniciales}>{iniciales}</Text>
             ) : (
               <Image
@@ -53,7 +72,13 @@ export function PantallaPerfil() {
                 style={estilos.iconoAvatar}
               />
             )}
-          </View>
+          </Pressable>
+
+          {cambiarAvatar.isError ? (
+            <Text accessibilityLiveRegion="polite" style={estilos.errorAvatar}>
+              {cambiarAvatar.error.message}
+            </Text>
+          ) : null}
 
           <Text style={estilos.nombre}>{nombre ?? 'Tu perfil'}</Text>
           <Text style={estilos.subtitulo}>{subtitulo}</Text>
@@ -205,6 +230,21 @@ const estilos = StyleSheet.create({
     fontFamily: 'Outfit_600SemiBold',
     fontSize: 34,
   },
+  avatarPresionado: {
+    opacity: 0.75,
+  },
+  fotoAvatar: {
+    borderRadius: 53,
+    height: 106,
+    width: 106,
+  },
+  errorAvatar: {
+    color: colors.danger,
+    fontFamily: 'PlusJakartaSans_400Regular',
+    fontSize: 12,
+    maxWidth: 280,
+    textAlign: 'center',
+  },
   iconoAvatar: {
     height: 34,
     tintColor: colors.text,
@@ -256,6 +296,7 @@ const estilos = StyleSheet.create({
   },
   opciones: {
     backgroundColor: 'rgba(19, 24, 54, 0.75)',
+    marginTop: 8,
     borderColor: colors.divider,
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
