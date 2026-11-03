@@ -52,3 +52,11 @@ design/verificacion/*/diferencia.png
 design/verificacion/*/montaje.png
 # Documentos de trabajo ODD; no se versionan
 odd/
+
+# Artefactos locales que no se versionan
+phanes.db
+phanes.db-shm
+phanes.db-wal
+/.figma
+supabase/.temp
+supabase/supabase/.temp
