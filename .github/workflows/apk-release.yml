@@ -126,10 +126,21 @@ jobs:
             exit 1
           fi
           "$apksigner" verify --print-certs "$apk" > "${RUNNER_TEMP}/firma.txt"
-          huella=$(grep -m1 'SHA-256 digest' "${RUNNER_TEMP}/firma.txt" \
-            | cut -d: -f2- | tr -d ' :' | tr 'A-F' 'a-f')
+          # apksigner imprime "V2 Signer: certificate SHA-256 digest: <hex>":
+          # se corta desde la etiqueta y no desde el primer dos puntos.
+          huella=$(sed -n 's/.*SHA-256 digest:[[:space:]]*//p' \
+            "${RUNNER_TEMP}/firma.txt" | head -1 | tr -d ' :' \
+            | tr 'A-F' 'a-f')
           esperada=$(printf '%s' "${ANDROID_CERT_SHA256}" \
             | tr -d ' :' | tr 'A-F' 'a-f')
+          if ! printf '%s' "$esperada" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "::error::ANDROID_CERT_SHA256 tiene ${#esperada} caracteres"
+            echo "hexadecimales; se esperan 64. Volvé a cargarlo sin cortarlo:"
+            echo "keytool -list -v -keystore release.keystore -alias innova \\"
+            echo "  | grep SHA256 | tr -d ' :' | tr 'A-F' 'a-f' \\"
+            echo "  | gh secret set ANDROID_CERT_SHA256 -R <owner>/<repo>"
+            exit 1
+          fi
           if [ "$huella" != "$esperada" ]; then
             echo "::error::El APK no está firmado con la clave de release."
             echo "Esperada: ${esperada}"
