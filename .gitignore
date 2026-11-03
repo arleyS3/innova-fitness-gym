@@ -42,3 +42,6 @@ yarn-error.*
 # Carpetas nativas generadas
 /ios
 /android
+
+# Documentos de trabajo ODD; no se versionan
+odd/
