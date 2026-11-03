@@ -5,118 +5,115 @@ import { Boton } from '@/components/atoms/Boton';
 import { colors, fontFamily, spacing, typography } from '@/theme';
 
 import { GraficaPeso } from '../components/GraficaPeso';
-import { TarjetaResumenSemanal } from '../components/TarjetaResumenSemanal';
+import { PillTendencia } from '../components/PillTendencia';
+import { TarjetaMetaSemanal } from '../components/TarjetaMetaSemanal';
+import { TarjetaObjetivo } from '../components/TarjetaObjetivo';
+import { TarjetaTiempoEntrenando } from '../components/TarjetaTiempoEntrenando';
 import { ProgresoSinSesionError } from '../data/SupabaseProgresoRepository';
 import type { ProgresoPersonal } from '../domain/ProgresoRepository';
 import {
+  calcularAntiguedad,
   calcularCumplimientoSemanal,
-  calcularTiempoEntrenando,
+  calcularObjetivoPeso,
+  calcularTendencia,
   construirSeriePeso,
-  formatearFechaCorta,
-  formatearPesoKg,
+  evaluarRitmo,
+  mesesDeVentana,
   resumirSemana,
-  sesionesCompletadas,
-  type SeriePeso,
 } from '../domain/progresoPersonal';
 import { useProgresoPersonal } from '../hooks/useProgresoPersonal';
 
-/**
- * Describe la variación en palabras para no depender del color ni del signo.
- * Nombra la fecha de la medición base: la serie puede estar acotada y la primera
- * medición disponible no siempre es la primera de la historia de la persona.
- */
-function describirVariacion(variacion: number | null, fechaBase: string): string | null {
-  if (variacion === null) {
-    return null;
-  }
-
-  const desde = formatearFechaCorta(fechaBase);
-
-  if (variacion === 0) {
-    return `Te mantuviste en el mismo peso desde el ${desde}.`;
-  }
-
-  const magnitud = formatearPesoKg(Math.abs(variacion));
-
-  return variacion < 0
-    ? `Bajaste ${magnitud} desde el ${desde}.`
-    : `Subiste ${magnitud} desde el ${desde}.`;
-}
-
-/** Tarjeta de peso con la serie, la meta o el dato faltante explícito. */
-function TarjetaPeso({ serie }: { serie: SeriePeso }) {
-  const primeraMedicion = serie.puntos[0];
-  const variacion =
-    serie.variacionKg === null || primeraMedicion === undefined
-      ? null
-      : describirVariacion(serie.variacionKg, primeraMedicion.fecha);
-
+/** Leyenda del gráfico: punto relleno para lo real y guion para la meta. */
+function Leyenda() {
   return (
-    <View style={estilos.tarjeta}>
-      <Text style={estilos.etiqueta}>PESO</Text>
-
-      {serie.pesoActualKg === null ? (
-        <>
-          <Text style={estilos.mensajeFaltante}>{serie.mensaje}</Text>
-          {serie.mensajeMeta === null ? null : (
-            <Text style={estilos.mensajeFaltante}>{serie.mensajeMeta}</Text>
-          )}
-        </>
-      ) : (
-        <>
-          <View style={estilos.filaPeso}>
-            <Text style={estilos.pesoActual}>{formatearPesoKg(serie.pesoActualKg)}</Text>
-            <Text style={estilos.pesoMeta}>
-              {serie.metaPesoKg === null ? '' : `Meta ${formatearPesoKg(serie.metaPesoKg)}`}
-            </Text>
-          </View>
-
-          {serie.estado === 'con-evolucion' ? (
-            <GraficaPeso metaPesoKg={serie.metaPesoKg} puntos={serie.puntos} />
-          ) : null}
-
-          {variacion === null ? null : <Text style={estilos.variacion}>{variacion}</Text>}
-          {serie.mensaje === null ? null : (
-            <Text style={estilos.mensajeFaltante}>{serie.mensaje}</Text>
-          )}
-          {serie.mensajeMeta === null ? null : (
-            <Text style={estilos.mensajeFaltante}>{serie.mensajeMeta}</Text>
-          )}
-        </>
-      )}
+    <View style={estilos.leyenda}>
+      <View style={estilos.leyendaPar}>
+        <View style={estilos.puntoLeyenda} />
+        <Text style={estilos.textoLeyenda}>REAL</Text>
+      </View>
+      <View style={estilos.leyendaPar}>
+        <View style={estilos.guionLeyenda} />
+        <Text style={estilos.textoLeyenda}>META</Text>
+      </View>
     </View>
   );
 }
 
 /** Contenido con datos reales del titular. */
 function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
+  const ahora = new Date();
   const serie = construirSeriePeso(progreso.medicionesPeso, progreso.metaPesoKg);
+  const tendencia = calcularTendencia(serie.puntos);
+  const ritmo = evaluarRitmo({ puntos: serie.puntos, metaPesoKg: progreso.metaPesoKg, ahora });
+  const objetivo = calcularObjetivoPeso({
+    puntos: serie.puntos,
+    metaPesoKg: progreso.metaPesoKg,
+  });
+  const antiguedad = calcularAntiguedad(progreso.perfilCreadoEn, ahora);
   const cumplimiento = calcularCumplimientoSemanal(
-    resumirSemana(progreso.objetivoSemanal, progreso.sesionesSemana),
+    resumirSemana(progreso.objetivoSemanal, progreso.sesionesSemana, ahora),
   );
-  const tiempo = calcularTiempoEntrenando(sesionesCompletadas(progreso.sesionesSemana));
 
   return (
     <View style={estilos.secciones}>
-      <TarjetaPeso serie={serie} />
-      <TarjetaResumenSemanal cumplimiento={cumplimiento} tiempo={tiempo} />
+      <View style={estilos.cabecera}>
+        <Text style={estilos.titular}>EVOLUCIÓN DE PESO</Text>
+        <PillTendencia tendencia={tendencia} />
+      </View>
+
+      <View style={estilos.tarjeta}>
+        <View style={estilos.cabeceraTarjeta}>
+          <Text style={estilos.tituloTarjeta}>Historial Semestral</Text>
+          <Leyenda />
+        </View>
+
+        {serie.estado === 'con-evolucion' ? (
+          <GraficaPeso
+            metaPesoKg={serie.metaPesoKg}
+            meses={mesesDeVentana(ahora)}
+            puntos={serie.puntos}
+          />
+        ) : (
+          <Text style={estilos.mensajeFaltante}>
+            {serie.mensaje ?? 'Todavía no hay mediciones suficientes.'}
+          </Text>
+        )}
+
+        <View style={estilos.divisor} />
+
+        <View style={estilos.pieTarjeta}>
+          <View style={estilos.ritmo}>
+            <View
+              style={[
+                estilos.puntoEstado,
+                ritmo.estado === 'a-revisar' ? estilos.puntoAviso : null,
+              ]}
+            />
+            <Text style={estilos.textoRitmo}>{ritmo.detalle}</Text>
+          </View>
+          {ritmo.etiqueta === null ? null : (
+            <Text style={estilos.etiquetaRitmo}>{ritmo.etiqueta}</Text>
+          )}
+        </View>
+      </View>
+
+      <View style={estilos.filaTarjetas}>
+        <TarjetaObjetivo objetivo={objetivo} />
+        <TarjetaTiempoEntrenando antiguedad={antiguedad} />
+      </View>
+
+      <TarjetaMetaSemanal cumplimiento={cumplimiento} />
     </View>
   );
 }
 
-/** Pantalla de progreso del socio: peso, meta semanal y tiempo entrenando. */
+/** Pantalla de progreso del socio, según el diseño de Figma. */
 export function PantallaProgreso() {
   const progresoQuery = useProgresoPersonal();
 
   return (
     <SafeAreaView edges={['top']} style={estilos.areaSegura}>
       <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
-        <Text style={estilos.etiqueta}>INNOVA FITNESS</Text>
-        <Text style={estilos.titulo}>Tu progreso</Text>
-        <Text style={estilos.descripcion}>
-          Evolución de tu peso, tu meta semanal de sesiones y el tiempo que entrenaste.
-        </Text>
-
         {progresoQuery.isPending ? (
           <View
             accessibilityLiveRegion="polite"
@@ -166,15 +163,26 @@ const estilos = StyleSheet.create({
     backgroundColor: colors.background,
     flex: 1,
   },
+  cabecera: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    justifyContent: 'space-between',
+  },
+  cabeceraTarjeta: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
   contenido: {
     paddingBottom: spacing.xxl,
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
+    paddingTop: spacing.lg,
   },
-  descripcion: {
-    ...typography.body,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
+  divisor: {
+    backgroundColor: colors.divider,
+    height: 1,
+    marginVertical: spacing.smPlus,
   },
   estado: {
     alignItems: 'center',
@@ -183,40 +191,68 @@ const estilos = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     gap: spacing.sm,
-    marginTop: spacing.lg,
     padding: spacing.lg,
   },
-  etiqueta: {
-    ...typography.label,
-    color: colors.supportViolet,
-    letterSpacing: 1.5,
+  etiquetaRitmo: {
+    color: colors.text,
+    fontFamily: fontFamily.plusJakartaSans.bold,
+    fontSize: 10,
+    letterSpacing: 0.6,
   },
-  filaPeso: {
-    alignItems: 'baseline',
+  filaTarjetas: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
+    gap: spacing.smPlus,
+  },
+  guionLeyenda: {
+    borderTopColor: colors.textMuted,
+    borderTopWidth: 1.5,
+    height: 1,
+    width: 12,
+  },
+  leyenda: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.smPlus,
+  },
+  leyendaPar: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 4,
   },
   mensajeFaltante: {
     color: colors.textMuted,
     fontFamily: fontFamily.plusJakartaSans.regular,
     fontSize: 13,
     lineHeight: 19,
-    marginTop: spacing.sm,
+    marginTop: spacing.md,
   },
-  pesoActual: {
-    color: colors.text,
-    fontFamily: fontFamily.outfit.bold,
-    fontSize: 32,
+  pieTarjeta: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
-  pesoMeta: {
-    color: colors.supportViolet,
-    fontFamily: fontFamily.plusJakartaSans.medium,
-    fontSize: 13,
+  puntoAviso: {
+    backgroundColor: colors.danger,
+  },
+  puntoEstado: {
+    borderRadius: 3,
+    height: 6,
+    width: 6,
+  },
+  puntoLeyenda: {
+    backgroundColor: colors.supportViolet,
+    borderRadius: 4,
+    height: 8,
+    width: 8,
+  },
+  ritmo: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    flexShrink: 1,
   },
   secciones: {
     gap: spacing.md,
-    marginTop: spacing.lg,
   },
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
@@ -232,10 +268,17 @@ const estilos = StyleSheet.create({
     lineHeight: 19,
     textAlign: 'center',
   },
-  titulo: {
-    ...typography.title,
-    color: colors.text,
-    marginTop: spacing.xs,
+  textoLeyenda: {
+    color: colors.textMuted,
+    fontFamily: fontFamily.plusJakartaSans.medium,
+    fontSize: 9,
+    letterSpacing: 0.6,
+  },
+  textoRitmo: {
+    color: colors.textSecondary,
+    fontFamily: fontFamily.plusJakartaSans.regular,
+    fontSize: 12,
+    flexShrink: 1,
   },
   tituloEstado: {
     color: colors.text,
@@ -243,10 +286,18 @@ const estilos = StyleSheet.create({
     fontSize: 18,
     textAlign: 'center',
   },
-  variacion: {
-    color: colors.textSecondary,
-    fontFamily: fontFamily.plusJakartaSans.medium,
-    fontSize: 13,
-    marginTop: spacing.sm,
+  tituloTarjeta: {
+    color: colors.text,
+    fontFamily: fontFamily.outfit.semiBold,
+    fontSize: 15,
+  },
+  titular: {
+    ...typography.title,
+    color: colors.text,
+    flexShrink: 1,
+    fontSize: 23,
+    letterSpacing: 0.6,
+    lineHeight: 30,
+    textTransform: 'uppercase',
   },
 });
