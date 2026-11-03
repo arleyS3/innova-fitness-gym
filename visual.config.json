@@ -9,7 +9,7 @@
     "esperaTexto": "Historial Semestral",
     "esperaHidratacion": "ENE",
     "recorteReferencia": { "x": 0, "y": 222, "ancho": 780, "alto": 1266 },
-    "recorteCaptura": { "x": 0, "y": 0, "ancho": 780, "alto": 1266 },
+    "recorteCaptura": { "x": 0, "y": 128, "ancho": 780, "alto": 1266 },
     "umbralRmse": 0.18
   }
 }

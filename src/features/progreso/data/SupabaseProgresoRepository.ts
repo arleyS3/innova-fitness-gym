@@ -47,7 +47,7 @@ type FilaReservaSemana = {
   id: string;
   estado: string;
   sesiones_clase: SesionRemota | SesionRemota[] | null;
-  asistencias_clase: { id: string }[] | null;
+  asistencias_clase: { reserva_id: string }[] | null;
 };
 
 /** Convierte valores numéricos de PostgREST, que llegan como texto en `numeric`. */
@@ -109,7 +109,7 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
       this.cliente.from('profiles').select('created_at').eq('user_id', usuarioId).limit(1),
       this.cliente
         .from('reservas_clase')
-        .select('id, estado, sesiones_clase!inner(inicio, fin), asistencias_clase(id)')
+        .select('id, estado, sesiones_clase!inner(inicio, fin), asistencias_clase(reserva_id)')
         .eq('user_id', usuarioId)
         .neq('estado', 'cancelada_temprana')
         .gte('sesiones_clase.inicio', ventanas.inicioSemana)
