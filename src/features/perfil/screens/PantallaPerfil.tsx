@@ -1,6 +1,320 @@
-import { PantallaPlaceholder } from '@/components/PantallaPlaceholder';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Link } from 'expo-router';
 
-/** Muestra el marcador temporal de la pantalla de perfil. */
+import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
+import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
+import { useMembresiaActual } from '@/features/membresia';
+import { colors } from '@/theme';
+
+/** Micro-estadísticas del titular; sin fuente de datos se muestran como no disponibles. */
+const MICRO_ESTADISTICAS = [
+  { etiqueta: 'Días Racha', valor: '—' },
+  { etiqueta: 'Asistencia', valor: '—' },
+  { etiqueta: 'Nivel Tier', valor: '—' },
+];
+
+/**
+ * Pantalla de perfil del socio, según el diseño de Figma.
+ *
+ * La racha, el porcentaje de asistencia y el nivel todavía no tienen origen de
+ * datos, así que se muestran como no disponibles en lugar de estimarlos.
+ */
 export function PantallaPerfil() {
-  return <PantallaPlaceholder nombre="Perfil" />;
+  const usuarioQuery = useUsuarioActual();
+  const membresiaQuery = useMembresiaActual();
+  const cerrarSesion = useCerrarSesion();
+
+  const nombre = usuarioQuery.data?.nombreVisible?.trim();
+  const iniciales = obtenerIniciales(nombre);
+  const plan = membresiaQuery.data?.condiciones.nombre;
+  const estadoMembresia = membresiaQuery.data?.estado;
+  const subtitulo = plan ? `Socio ${plan} • Sede Central` : 'Socio Innova Fitness';
+
+  return (
+    <View style={estilos.pantalla}>
+      <EncabezadoPrincipal cargandoPerfil={usuarioQuery.isPending} nombre={nombre} />
+
+      <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
+        <Text accessibilityRole="header" style={estilos.tituloPantalla}>
+          PERFIL
+        </Text>
+
+        <View style={estilos.seccionUsuario}>
+          <View accessible={false} style={estilos.resplandor} />
+
+          <View style={estilos.avatar}>
+            {iniciales ? (
+              <Text style={estilos.iniciales}>{iniciales}</Text>
+            ) : (
+              <Image
+                accessible={false}
+                resizeMode="contain"
+                source={require('../../../../assets/icons/tab-perfil.png')}
+                style={estilos.iconoAvatar}
+              />
+            )}
+          </View>
+
+          <Text style={estilos.nombre}>{nombre ?? 'Tu perfil'}</Text>
+          <Text style={estilos.subtitulo}>{subtitulo}</Text>
+
+          <View style={estilos.pildoras}>
+            {MICRO_ESTADISTICAS.map((micro) => (
+              <View key={micro.etiqueta} style={estilos.pildora}>
+                <Text style={estilos.valorPildora}>{micro.valor}</Text>
+                <Text style={estilos.etiquetaPildora}>{micro.etiqueta}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View style={estilos.opciones}>
+          <Link href="/membresia" asChild>
+            <Pressable
+              accessibilityLabel="Abrir mi membresía"
+              accessibilityRole="button"
+              style={({ pressed }) => [estilos.opcion, pressed && estilos.presionado]}
+            >
+              <Text style={estilos.etiquetaOpcion}>MI MEMBRESÍA</Text>
+              <View style={estilos.grupoDerecha}>
+                {estadoMembresia ? (
+                  <View style={estilos.insignia}>
+                    <Text
+                      style={[estilos.textoInsignia, { color: colorDeEstado(estadoMembresia) }]}
+                    >
+                      {textoDeEstado(estadoMembresia)}
+                    </Text>
+                  </View>
+                ) : null}
+                <Image
+                  accessible={false}
+                  resizeMode="contain"
+                  source={require('../../../../assets/icons/inicio/chevron.png')}
+                  style={estilos.chevron}
+                />
+              </View>
+            </Pressable>
+          </Link>
+
+          <View style={estilos.separador} />
+
+          <Link href="/notificaciones" asChild>
+            <Pressable
+              accessibilityLabel="Abrir notificaciones"
+              accessibilityRole="button"
+              style={({ pressed }) => [estilos.opcion, pressed && estilos.presionado]}
+            >
+              <Text style={estilos.etiquetaOpcion}>NOTIFICACIONES</Text>
+              <Image
+                accessible={false}
+                resizeMode="contain"
+                source={require('../../../../assets/icons/inicio/chevron.png')}
+                style={estilos.chevron}
+              />
+            </Pressable>
+          </Link>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: cerrarSesion.isPending }}
+          disabled={cerrarSesion.isPending}
+          onPress={() => cerrarSesion.mutate()}
+          style={({ pressed }) => [estilos.botonCerrar, pressed && estilos.presionado]}
+        >
+          <Text style={estilos.textoCerrar}>
+            {cerrarSesion.isPending ? 'Cerrando sesión…' : 'Cerrar Sesión'}
+          </Text>
+        </Pressable>
+      </ScrollView>
+    </View>
+  );
 }
+
+/** Extrae hasta dos iniciales del nombre visible. */
+function obtenerIniciales(nombre?: string | null): string | null {
+  const palabras = nombre?.split(/\s+/).filter(Boolean) ?? [];
+
+  if (palabras.length === 0) {
+    return null;
+  }
+
+  return palabras
+    .slice(0, 2)
+    .map((palabra) => palabra.charAt(0).toLocaleUpperCase())
+    .join('');
+}
+
+/** Traduce el estado de la membresía al texto de la insignia. */
+function textoDeEstado(estado: string): string {
+  if (estado === 'activa') return 'ACTIVA';
+  if (estado === 'proxima') return 'PRÓXIMA';
+  return 'VENCIDA';
+}
+
+/** Color de la insignia según el estado de la membresía. */
+function colorDeEstado(estado: string): string {
+  if (estado === 'activa') return colors.successBright;
+  if (estado === 'proxima') return colors.supportBlue;
+  return colors.danger;
+}
+
+const estilos = StyleSheet.create({
+  pantalla: {
+    backgroundColor: colors.background,
+    flex: 1,
+  },
+  contenido: {
+    gap: 20,
+    paddingBottom: 32,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+  },
+  tituloPantalla: {
+    color: colors.text,
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 16,
+    letterSpacing: 1.6,
+  },
+  seccionUsuario: {
+    alignItems: 'center',
+    gap: 4,
+    paddingTop: 8,
+  },
+  resplandor: {
+    backgroundColor: 'rgba(26, 59, 255, 0.2)',
+    borderRadius: 999,
+    height: 176,
+    opacity: 0.85,
+    position: 'absolute',
+    top: -24,
+    width: 176,
+  },
+  avatar: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: colors.action,
+    borderRadius: 55,
+    borderWidth: 2,
+    height: 110,
+    justifyContent: 'center',
+    width: 110,
+  },
+  iniciales: {
+    color: colors.text,
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 34,
+  },
+  iconoAvatar: {
+    height: 34,
+    tintColor: colors.text,
+    width: 34,
+  },
+  nombre: {
+    color: colors.text,
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 22,
+    lineHeight: 30,
+    marginTop: 14,
+    textAlign: 'center',
+  },
+  subtitulo: {
+    color: colors.textMuted,
+    fontFamily: 'PlusJakartaSans_400Regular',
+    fontSize: 14,
+    letterSpacing: 0.35,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  pildoras: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    justifyContent: 'center',
+    marginTop: 20,
+  },
+  pildora: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(19, 24, 54, 0.75)',
+    borderColor: colors.divider,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 2,
+    padding: 12,
+    width: 104,
+  },
+  valorPildora: {
+    color: colors.text,
+    fontFamily: 'Outfit_700Bold',
+    fontSize: 20,
+  },
+  etiquetaPildora: {
+    color: colors.textMuted,
+    fontFamily: 'PlusJakartaSans_400Regular',
+    fontSize: 10,
+    textAlign: 'center',
+  },
+  opciones: {
+    backgroundColor: 'rgba(19, 24, 54, 0.75)',
+    borderColor: colors.divider,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  opcion: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    minHeight: 56,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  etiquetaOpcion: {
+    color: colors.text,
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 12,
+    letterSpacing: 1.2,
+  },
+  grupoDerecha: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+  },
+  insignia: {
+    backgroundColor: colors.surface,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  textoInsignia: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 10,
+    letterSpacing: 0.4,
+  },
+  chevron: {
+    height: 12,
+    opacity: 0.65,
+    width: 8,
+  },
+  separador: {
+    backgroundColor: colors.divider,
+    height: StyleSheet.hairlineWidth,
+    marginLeft: 16,
+  },
+  botonCerrar: {
+    alignItems: 'center',
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.divider,
+    justifyContent: 'center',
+    paddingVertical: 14,
+  },
+  textoCerrar: {
+    color: colors.danger,
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 13,
+  },
+  presionado: {
+    opacity: 0.72,
+  },
+});
