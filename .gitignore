@@ -50,3 +50,5 @@ design/verificacion/*/captura-recortada.png
 design/verificacion/*/referencia-recortada.png
 design/verificacion/*/diferencia.png
 design/verificacion/*/montaje.png
+# Documentos de trabajo ODD; no se versionan
+odd/

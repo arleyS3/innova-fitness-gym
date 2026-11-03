@@ -10,8 +10,10 @@ import {
 } from 'react-native';
 import { Link } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
+import { useMembresiaActual, type Membresia } from '@/features/membresia';
 import { colors } from '@/theme';
 
 /** Muestra el inicio con información real disponible y estados explícitos para lo pendiente. */
@@ -23,6 +25,12 @@ export function PantallaInicio() {
   const nombre = usuarioQuery.data?.nombreVisible?.trim();
   const iniciales = obtenerIniciales(nombre);
   const mostrarError = usuarioQuery.isError;
+  const membresiaQuery = useMembresiaActual();
+  const membresia = membresiaQuery.data ?? null;
+  const cargandoMembresia = membresiaQuery.isPending;
+  const nombrePlan = membresia?.condiciones.nombre.toUpperCase();
+  const vencimiento = membresia ? formatearFechaCorta(membresia.fechaFin) : undefined;
+  const insignia = obtenerInsigniaMembresia(membresia);
 
   return (
     <View style={estilos.pantalla}>
@@ -156,12 +164,18 @@ export function PantallaInicio() {
         ) : null}
 
         <View style={estilos.tarjetaMembresia}>
-          <Image
-            accessible={false}
-            resizeMode="stretch"
-            source={require('../../../../assets/icons/inicio/membership-gradient.png')}
-            style={estilos.fondoGradienteMembresia}
-          />
+          <View pointerEvents="none" style={estilos.capaGradiente}>
+            <Svg height="100%" width="100%">
+              <Defs>
+                <LinearGradient id="gradienteMembresia" x1="0" x2="0.35" y1="0" y2="1">
+                  <Stop offset="0" stopColor="#1A3BFF" />
+                  <Stop offset="0.5" stopColor="#4E22CC" />
+                  <Stop offset="1" stopColor="#6D11AD" />
+                </LinearGradient>
+              </Defs>
+              <Rect fill="url(#gradienteMembresia)" height="100%" rx={16} ry={16} width="100%" />
+            </Svg>
+          </View>
           <Image
             accessible={false}
             resizeMode="stretch"
@@ -170,13 +184,28 @@ export function PantallaInicio() {
           />
           <View style={estilos.cabeceraMembresia}>
             <Text style={estilos.etiquetaMembresia}>MEMBRESÍA</Text>
-            <View style={estilos.insigniaPendiente}>
-              <Text style={estilos.textoInsignia}>INFORMACIÓN PENDIENTE</Text>
-            </View>
+            {insignia ? (
+              <View style={estilos.insigniaEstado}>
+                <View style={[estilos.puntoInsignia, { backgroundColor: insignia.color }]} />
+                <Text style={[estilos.textoInsignia, { color: insignia.color }]}>
+                  {insignia.texto}
+                </Text>
+              </View>
+            ) : null}
           </View>
-          <View style={estilos.detalleMembresia}>
-            <Text style={estilos.tituloMembresia}>Tu plan</Text>
-            <Text style={estilos.descripcionMembresia}>Datos de membresía pendientes.</Text>
+          <View
+            accessibilityLiveRegion="polite"
+            accessibilityState={{ busy: cargandoMembresia }}
+            style={estilos.detalleMembresia}
+          >
+            <Text style={estilos.tituloMembresia}>{nombrePlan ?? 'Tu plan'}</Text>
+            <Text style={estilos.descripcionMembresia}>
+              {vencimiento
+                ? `Vence ${vencimiento}`
+                : cargandoMembresia
+                  ? 'Consultando tu membresía…'
+                  : 'Datos de membresía pendientes.'}
+            </Text>
           </View>
           <View style={estilos.divisorMembresia} />
           <Link href="/membresia" asChild>
@@ -469,21 +498,20 @@ const estilos = StyleSheet.create({
     overflow: 'hidden',
     padding: 20,
   },
-  fondoGradienteMembresia: {
-    borderRadius: 16,
-    height: '100%',
+  capaGradiente: {
+    bottom: 0,
     left: 0,
-    position: 'absolute',
-    top: 0,
-    width: '100%',
-  },
-  ondaMembresia: {
-    borderRadius: 16,
-    height: '100%',
     position: 'absolute',
     right: 0,
     top: 0,
-    width: '100%',
+  },
+  ondaMembresia: {
+    bottom: 0,
+    left: 0,
+    opacity: 0.15,
+    position: 'absolute',
+    right: 0,
+    top: 0,
   },
   cabeceraMembresia: {
     alignItems: 'center',
@@ -492,38 +520,47 @@ const estilos = StyleSheet.create({
     minHeight: 28,
   },
   etiquetaMembresia: {
-    color: colors.textSecondary,
-    fontFamily: 'Outfit_600SemiBold',
-    fontSize: 12,
-    letterSpacing: 1.2,
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontFamily: 'PlusJakartaSans_500Medium',
+    fontSize: 13,
+    letterSpacing: 0.65,
+    lineHeight: 20,
   },
-  insigniaPendiente: {
-    backgroundColor: colors.surface,
+  insigniaEstado: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(11, 13, 29, 0.85)',
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  puntoInsignia: {
+    borderRadius: 999,
+    height: 7,
+    width: 7,
   },
   textoInsignia: {
-    color: colors.textSecondary,
     fontFamily: 'Outfit_600SemiBold',
-    fontSize: 9,
-    letterSpacing: 0.4,
+    fontSize: 12,
+    letterSpacing: 0.3,
+    lineHeight: 16,
   },
   detalleMembresia: {
     gap: 4,
   },
   tituloMembresia: {
-    color: colors.text,
+    color: colors.surfaceLight,
     fontFamily: 'Outfit_700Bold',
-    fontSize: 28,
-    letterSpacing: -0.5,
-    lineHeight: 34,
+    fontSize: 30,
+    letterSpacing: -0.75,
+    lineHeight: 37.5,
   },
   descripcionMembresia: {
-    color: colors.textSecondary,
+    color: 'rgba(255, 255, 255, 0.85)',
     fontFamily: 'PlusJakartaSans_400Regular',
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 20,
     maxWidth: 280,
   },
   divisorMembresia: {
@@ -681,6 +718,26 @@ const estilos = StyleSheet.create({
     width: 8,
   },
 });
+
+/** Formatea una fecha ISO como DD/MM/AAAA sin depender de la zona horaria. */
+function formatearFechaCorta(fecha: string): string {
+  const [anio, mes, dia] = fecha.slice(0, 10).split('-');
+  return `${dia}/${mes}/${anio}`;
+}
+
+/** Traduce el estado de la membresía a la insignia que muestra la tarjeta. */
+function obtenerInsigniaMembresia(membresia: Membresia | null) {
+  if (!membresia) {
+    return null;
+  }
+  if (membresia.estado === 'activa') {
+    return { color: colors.successBright, texto: 'ACTIVA' };
+  }
+  if (membresia.estado === 'proxima') {
+    return { color: colors.supportBlue, texto: 'PRÓXIMA' };
+  }
+  return { color: colors.danger, texto: 'VENCIDA' };
+}
 
 function obtenerIniciales(nombre?: string): string | null {
   const palabras = nombre?.split(/\s+/).filter(Boolean) ?? [];
