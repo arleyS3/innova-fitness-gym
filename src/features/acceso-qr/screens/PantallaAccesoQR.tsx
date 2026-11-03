@@ -1,12 +1,4 @@
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,10 +33,11 @@ function CodigoPase({ token, mensajeError, alReintentar }: PropiedadesCodigoPase
       return (
         <View
           accessibilityLabel="Generando el código de acceso"
-          accessibilityRole="progressbar"
+          accessibilityLiveRegion="polite"
+          accessibilityState={{ busy: true }}
           style={estilos.estadoCodigo}
         >
-          <ActivityIndicator color={colors.action} size="large" />
+          <View accessible={false} style={estilos.hueso} />
         </View>
       );
     }
@@ -249,6 +242,14 @@ const estilos = StyleSheet.create({
     aspectRatio: 1,
     gap: 16,
     justifyContent: 'center',
+    width: '100%',
+  },
+  // Hueso de carga: conserva el hueco del código con la superficie del tema, sin brillo.
+  hueso: {
+    backgroundColor: colors.background,
+    borderRadius: 8,
+    flex: 1,
+    opacity: 0.08,
     width: '100%',
   },
   mensajeError: {
