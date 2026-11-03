@@ -27,6 +27,11 @@ export const colors = {
   border: '#1C1E2F',
   // Figma divider: use for decorative separators, not as the only control boundary.
   divider: '#27293A',
+  // Veladuras del frame 28:1131: superficie 03 al 70 % y superficie 02 al 75 %.
+  surfaceGlass: 'rgba(28, 30, 47, 0.7)',
+  surfaceBar: 'rgba(19, 24, 54, 0.75)',
+  // Relleno de la insignia de estado: éxito profundo al 60 %.
+  successChip: 'rgba(0, 106, 52, 0.6)',
   // Error text on dark surfaces; this is an implementation extension to Figma's palette.
   danger: '#FF6B6B',
 } as const;

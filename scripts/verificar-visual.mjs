@@ -37,6 +37,26 @@ const FUENTES = [
   ['plus-jakarta-sans', 'PlusJakartaSans_700Bold'],
 ];
 
+/**
+ * Implementaciones vacías de los módulos que sólo existen en el dispositivo.
+ *
+ * El harness corre en un navegador y no ejecuta cámara ni sistema de archivos,
+ * pero sí resuelve los imports: sin estos stubs esbuild intenta bundlear
+ * `expo-modules-core` y falla con sus archivos de declaraciones.
+ */
+const SIN_ENTORNO = {
+  assets: 'export function getAssetByID() { return undefined; }',
+  async_hooks:
+    'export class AsyncLocalStorage { getStore() { return undefined; } run(_almacen, tarea) { return tarea(); } }',
+  'expo-modules-core': '',
+  'expo-router':
+    'export const Link = ({ children }) => children; export const useRouter = () => ({ back() {}, canGoBack() { return false; }, push() {}, replace() {} }); export const useLocalSearchParams = () => ({}); export const Redirect = () => null;',
+  'expo-file-system':
+    'export class File { constructor() {} async arrayBuffer() { return new ArrayBuffer(0); } }',
+  'expo-image-picker':
+    'export async function requestMediaLibraryPermissionsAsync() { return { granted: false }; } export async function launchImageLibraryAsync() { return { canceled: true }; }',
+};
+
 /** Ejecuta un comando y devuelve su salida, sin lanzar por códigos de salida esperados. */
 function ejecutar(comando, argumentos) {
   return new Promise((resolver, rechazar) => {
@@ -101,7 +121,7 @@ async function bundlear() {
       entryPoints: ['visual/main.tsx'],
       format: 'iife',
       jsx: 'automatic',
-      loader: { '.ttf': 'dataurl' },
+      loader: { '.jpg': 'dataurl', '.jpeg': 'dataurl', '.png': 'dataurl', '.ttf': 'dataurl' },
       logLevel: 'warning',
       mainFields: ['react-native', 'browser', 'module', 'main'],
       outfile: path.join(SALIDA, 'app.js'),
@@ -123,12 +143,25 @@ async function bundlear() {
               namespace: 'sin-entorno',
               path: 'assets',
             }));
+            construir.onResolve({ filter: /^expo-router(\/.*)?$/ }, () => ({
+              namespace: 'sin-entorno',
+              path: 'expo-router',
+            }));
+            construir.onResolve({ filter: /^expo-modules-core(\/.*)?$/ }, () => ({
+              namespace: 'sin-entorno',
+              path: 'expo-modules-core',
+            }));
+            construir.onResolve({ filter: /^expo-file-system(\/.*)?$/ }, () => ({
+              namespace: 'sin-entorno',
+              path: 'expo-file-system',
+            }));
+            construir.onResolve({ filter: /^expo-image-picker(\/.*)?$/ }, () => ({
+              namespace: 'sin-entorno',
+              path: 'expo-image-picker',
+            }));
 
             construir.onLoad({ filter: /.*/, namespace: 'sin-entorno' }, (modulo) => ({
-              contents:
-                modulo.path === 'async_hooks'
-                  ? 'export class AsyncLocalStorage { getStore() { return undefined; } run(_almacen, tarea) { return tarea(); } }'
-                  : 'export function getAssetByID() { return undefined; }',
+              contents: SIN_ENTORNO[modulo.path] ?? 'export default {};',
               loader: 'js',
             }));
           },
