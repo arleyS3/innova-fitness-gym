@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Link } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { useMembresiaActual, type Membresia } from '@/features/membresia';
@@ -163,12 +164,18 @@ export function PantallaInicio() {
         ) : null}
 
         <View style={estilos.tarjetaMembresia}>
-          <Image
-            accessible={false}
-            resizeMode="stretch"
-            source={require('../../../../assets/icons/inicio/membership-gradient.png')}
-            style={estilos.fondoGradienteMembresia}
-          />
+          <View pointerEvents="none" style={estilos.capaGradiente}>
+            <Svg height="100%" width="100%">
+              <Defs>
+                <LinearGradient id="gradienteMembresia" x1="0" x2="0.35" y1="0" y2="1">
+                  <Stop offset="0" stopColor="#1A3BFF" />
+                  <Stop offset="0.5" stopColor="#4E22CC" />
+                  <Stop offset="1" stopColor="#6D11AD" />
+                </LinearGradient>
+              </Defs>
+              <Rect fill="url(#gradienteMembresia)" height="100%" rx={16} ry={16} width="100%" />
+            </Svg>
+          </View>
           <Image
             accessible={false}
             resizeMode="stretch"
@@ -491,21 +498,20 @@ const estilos = StyleSheet.create({
     overflow: 'hidden',
     padding: 20,
   },
-  fondoGradienteMembresia: {
-    borderRadius: 16,
-    height: '100%',
+  capaGradiente: {
+    bottom: 0,
     left: 0,
-    position: 'absolute',
-    top: 0,
-    width: '100%',
-  },
-  ondaMembresia: {
-    borderRadius: 16,
-    height: '100%',
     position: 'absolute',
     right: 0,
     top: 0,
-    width: '100%',
+  },
+  ondaMembresia: {
+    bottom: 0,
+    left: 0,
+    opacity: 0.15,
+    position: 'absolute',
+    right: 0,
+    top: 0,
   },
   cabeceraMembresia: {
     alignItems: 'center',
