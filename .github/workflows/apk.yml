@@ -1,0 +1,97 @@
+name: APK Android
+
+on:
+  pull_request:
+    branches:
+      - main
+      - test
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  EXPO_NO_GIT_STATUS: '1'
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  apk:
+    name: Compilar APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Valores públicos del cliente: viajan dentro del APK, así que se cargan
+      # como variables del repositorio y no como secretos.
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configurar el SDK de Android
+        uses: android-actions/setup-android@v3
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+      - name: Verificar la configuración pública de Supabase
+        run: |
+          faltantes=''
+          for nombre in EXPO_PUBLIC_SUPABASE_URL \
+            EXPO_PUBLIC_SUPABASE_ANON_KEY; do
+            if [ -z "${!nombre}" ]; then faltantes="$faltantes $nombre"; fi
+          done
+          if [ -n "$faltantes" ]; then
+            echo "::error::Faltan variables del repositorio:$faltantes"
+            echo "Cargalas en Settings → Secrets and variables → Actions"
+            echo "→ Variables. Sin ellas la app no arranca."
+            exit 1
+          fi
+      - name: Generar el proyecto nativo
+        run: pnpm exec expo prebuild --platform android --no-install
+      - name: Configurar la caché de Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Compilar el APK de release
+        run: ./gradlew :app:assembleRelease --no-daemon
+        working-directory: android
+      - name: Preparar el artefacto
+        run: |
+          version=$(node -p "require('./app.json').expo.version")
+          apk="innova-fitness-gym-${version}-${GITHUB_SHA::7}.apk"
+          origen=android/app/build/outputs/apk/release/app-release.apk
+          mkdir -p artefactos
+          cp "$origen" "artefactos/${apk}"
+          (cd artefactos && sha256sum "$apk" > SHA256SUMS)
+          echo "APK firmado con la clave de depuración: solo para" \
+            >> "$GITHUB_STEP_SUMMARY"
+          echo "probar en dispositivos, no para distribuir." \
+            >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat artefactos/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar el APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-android
+          path: artefactos/*
+          if-no-files-found: error
+          retention-days: 14
