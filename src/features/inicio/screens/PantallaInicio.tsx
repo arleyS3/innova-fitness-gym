@@ -130,12 +130,20 @@ export function PantallaInicio() {
         </View>
 
         <View style={estilos.seccionMetricas}>
-          <TarjetaMetrica
-            etiqueta="ASISTENCIAS"
-            icono={require('../../../../assets/icons/inicio/attendance.png')}
-            periodo="MES"
-            subtitulo="El resumen se mostrará aquí"
-          />
+          <Link href="/asistencias" asChild>
+            <Pressable
+              accessibilityLabel="Ver historial de asistencias"
+              accessibilityRole="link"
+              style={({ pressed }) => [estilos.enlaceTarjetaMetrica, pressed && estilos.presionado]}
+            >
+              <TarjetaMetrica
+                etiqueta="ASISTENCIAS"
+                icono={require('../../../../assets/icons/inicio/attendance.png')}
+                periodo="HISTORIAL"
+                subtitulo="Ver tus clases asistidas"
+              />
+            </Pressable>
+          </Link>
           <TarjetaMetrica
             etiqueta="CLASES"
             icono={require('../../../../assets/icons/inicio/reserved-classes.png')}
@@ -376,6 +384,9 @@ const estilos = StyleSheet.create({
   seccionMetricas: {
     flexDirection: 'row',
     gap: 16,
+  },
+  enlaceTarjetaMetrica: {
+    flex: 1,
   },
   tarjetaMetrica: {
     backgroundColor: colors.surfaceRaised,

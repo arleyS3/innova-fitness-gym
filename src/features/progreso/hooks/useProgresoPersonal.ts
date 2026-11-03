@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
 
 import { SupabaseProgresoRepository } from '../data/SupabaseProgresoRepository';
@@ -10,8 +11,12 @@ export const claveConsultaProgresoPersonal = ['progreso', 'personal'] as const;
 
 /** Hook para consultar el progreso del socio en la semana y el semestre del gimnasio. */
 export function useProgresoPersonal() {
+  const usuarioId = useUsuarioActual().data?.identificador;
+
   return useQuery<ProgresoPersonal>({
-    queryKey: claveConsultaProgresoPersonal,
+    queryKey: usuarioId
+      ? [...claveConsultaProgresoPersonal, usuarioId]
+      : claveConsultaProgresoPersonal,
     queryFn: async () => {
       const repositorio = new SupabaseProgresoRepository(obtenerClienteSupabase());
 
