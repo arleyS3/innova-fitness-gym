@@ -182,7 +182,7 @@ const estilos = StyleSheet.create({
   },
   contenido: {
     paddingBottom: spacing.xxl,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.xxl,
     paddingTop: spacing.lg,
   },
   divisor: {
