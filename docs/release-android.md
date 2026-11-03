@@ -88,16 +88,19 @@ Necesitás Node.js 22, pnpm 11.9.0, JDK 17 y el SDK de Android:
 pnpm install --frozen-lockfile
 npx expo prebuild --platform android --no-install
 cd android
-./gradlew :app:assembleRelease --no-daemon
+./gradlew :app:assembleRelease --no-daemon \
+  -PreactNativeArchitectures=arm64-v8a
 ```
 
-El APK queda en `android/app/build/outputs/apk/release/app-release.apk` y, sin secretos de firma, usa la clave de depuración.
+El APK queda en `android/app/build/outputs/apk/release/app-release.apk` y, sin secretos de firma, usa la clave de depuración. Sin `-PreactNativeArchitectures` se compilan las cuatro arquitecturas de C++ y el tiempo se multiplica por cuatro.
 
 `expo prebuild` reescribe la carpeta `android/` completa y también ajusta los scripts `android` e `ios` de `package.json`: no commitees ninguno de esos cambios.
 
 ## Límites conocidos
 
-- Todavía no se genera el `.aab` que pide Play Store; cuando haga falta se agrega `bundleRelease` al workflow de release.
+- El APK se compila solo para `arm64-v8a`, que cubre los celulares Android actuales. Las otras arquitecturas de C++ multiplican por cuatro el tiempo de compilación (más de una hora en un runner de GitHub) y solo hacen falta para emuladores x86 o equipos muy viejos de 32 bits.
+- La primera compilación de una rama es la más lenta porque no hay caché de Gradle; las siguientes reutilizan los artefactos.
+- Todavía no se genera el `.aab` que pide Play Store; cuando haga falta se agrega `bundleRelease` al workflow de release, que sí compila todas las arquitecturas mediante los _splits_.
 - Las builds de release usan R8 por defecto desde SDK 58. Si una librería falla solo en release, sus reglas de ProGuard necesitan un _config plugin_, porque `android/app/proguard-rules.pro` se regenera en cada compilación.
 - La firma de release la inyecta `scripts/firmar-apk-android.mjs` sobre el `build.gradle` generado. Si Expo cambia esa plantilla, el script falla con un mensaje que indica qué revisar en lugar de compilar sin firma.
 - Si el equipo prefiere no mantener toolchain nativo en GitHub Actions, la alternativa es EAS Build de Expo, que gestiona la firma y el `versionCode` en la nube y requiere una cuenta de Expo y un token `EXPO_TOKEN`.

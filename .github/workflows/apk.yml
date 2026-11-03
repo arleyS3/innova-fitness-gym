@@ -26,7 +26,7 @@ jobs:
   apk:
     name: Compilar APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       # Valores públicos del cliente: viajan dentro del APK, así que se cargan
       # como variables del repositorio y no como secretos.
@@ -68,8 +68,13 @@ jobs:
         run: pnpm exec expo prebuild --platform android --no-install
       - name: Configurar la caché de Gradle
         uses: gradle/actions/setup-gradle@v4
+      # Compilar las cuatro arquitecturas de C++ en un runner de 4 núcleos
+      # tarda más de una hora. El APK de prueba apunta a celulares reales,
+      # que son arm64.
       - name: Compilar el APK de release
-        run: ./gradlew :app:assembleRelease --no-daemon
+        run: >-
+          ./gradlew :app:assembleRelease --no-daemon
+          -PreactNativeArchitectures=arm64-v8a
         working-directory: android
       - name: Preparar el artefacto
         run: |
