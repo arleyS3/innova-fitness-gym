@@ -1,6 +1,6 @@
 # Innova Fitness Gym
 
-App móvil multiplataforma con React Native, Expo Router y Supabase. La autenticación está implementada: inicio de sesión, registro, confirmación de correo, recuperación de contraseña y Google OAuth con PKCE. El esquema inicial de perfiles, membresías, clases, reservas y progreso está versionado en `supabase/migrations/`. La pantalla de Inicio está implementada parcialmente: falta conectar membresía, métricas y próximas clases; las demás pantallas del gimnasio siguen siendo placeholders. Para probar la autenticación en vivo hay que configurar el proyecto Supabase y sus proveedores.
+App móvil multiplataforma con React Native, Expo Router y Supabase. La autenticación está implementada: inicio de sesión, registro, confirmación de correo, recuperación de contraseña y Google OAuth con PKCE. El esquema inicial de perfiles, membresías, clases, reservas y progreso está versionado en `supabase/migrations/`. La pantalla de Inicio está implementada parcialmente: falta conectar membresía, métricas y próximas clases; El pase QR está implementado con un pase efímero emitido por Supabase; las demás pantallas del gimnasio siguen siendo placeholders. Para probar la autenticación en vivo hay que configurar el proyecto Supabase y sus proveedores.
 
 ## Tecnologías utilizadas y para qué sirven
 

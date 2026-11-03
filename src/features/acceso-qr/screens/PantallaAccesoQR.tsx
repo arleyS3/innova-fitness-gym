@@ -1,6 +1,283 @@
-import { PantallaPlaceholder } from '@/components/PantallaPlaceholder';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import QRCode from 'react-native-qrcode-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-/** Muestra el marcador temporal de la pantalla de acceso QR. */
-export function PantallaAccesoQR() {
-  return <PantallaPlaceholder nombre="Acceso QR" />;
+import { colors, typography } from '@/theme';
+
+import { MENSAJE_PASE_NO_EMITIDO } from '../data/SupabasePaseAccesoRepository';
+import { usePaseAcceso } from '../hooks/usePaseAcceso';
+
+const RECURSOS = {
+  volver: require('../../../../assets/icons/registro/back.png'),
+  resplandor: require('../../../../assets/images/login-orb.png'),
+};
+
+/** Lado del código: la tarjeta de 320 px menos su relleno horizontal de 28 px. */
+const TAMANO_CODIGO = 264;
+
+type PropiedadesCodigoPase = {
+  token?: string;
+  mensajeError?: string;
+  alReintentar: () => void;
+};
+
+/**
+ * Dibuja el código QR vigente o el estado que lo reemplaza mientras tanto.
+ *
+ * El hueco del código conserva su alto para que la tarjeta no salte entre estados.
+ */
+function CodigoPase({ token, mensajeError, alReintentar }: PropiedadesCodigoPase) {
+  if (!token) {
+    if (!mensajeError) {
+      return (
+        <View
+          accessibilityLabel="Generando el código de acceso"
+          accessibilityRole="progressbar"
+          style={estilos.estadoCodigo}
+        >
+          <ActivityIndicator color={colors.action} size="large" />
+        </View>
+      );
+    }
+
+    return (
+      <View style={estilos.estadoCodigo}>
+        <Text accessibilityLiveRegion="polite" style={estilos.mensajeError}>
+          {mensajeError}
+        </Text>
+        <Pressable
+          accessibilityLabel="Reintentar la emisión del pase"
+          accessibilityRole="button"
+          onPress={alReintentar}
+          style={({ pressed }) => [estilos.botonReintentar, pressed && estilos.botonPresionado]}
+        >
+          <Text style={estilos.textoReintentar}>Reintentar</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View accessible accessibilityLabel="Código QR de acceso al gimnasio" accessibilityRole="image">
+      <QRCode
+        backgroundColor={colors.surfaceLight}
+        color={colors.background}
+        size={TAMANO_CODIGO}
+        value={token}
+      />
+    </View>
+  );
 }
+
+/**
+ * Muestra el pase QR de acceso al gimnasio.
+ *
+ * El código se emite contra Supabase y se renueva solo antes de vencer; el personal
+ * lo valida en el torniquete con `validar_pase_acceso`.
+ */
+export function PantallaAccesoQR() {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const paseQuery = usePaseAcceso();
+
+  function volver() {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/(tabs)');
+  }
+
+  // Un pase vencido nunca se muestra: si la renovación falla, se muestra el motivo.
+  const token = paseQuery.isError ? undefined : paseQuery.data?.token;
+  const mensajeError = paseQuery.isError
+    ? (paseQuery.error?.message ?? MENSAJE_PASE_NO_EMITIDO)
+    : paseQuery.isPending
+      ? undefined
+      : MENSAJE_PASE_NO_EMITIDO;
+
+  return (
+    <View style={estilos.pantalla}>
+      <View style={[estilos.encabezado, { paddingTop: insets.top }]}>
+        <View style={estilos.filaEncabezado}>
+          <Pressable
+            accessibilityLabel="Volver"
+            accessibilityRole="button"
+            onPress={volver}
+            style={({ pressed }) => [estilos.botonVolver, pressed && estilos.presionado]}
+          >
+            <Image
+              accessible={false}
+              resizeMode="contain"
+              source={RECURSOS.volver}
+              style={estilos.iconoVolver}
+            />
+          </Pressable>
+
+          <Text accessibilityRole="header" style={estilos.titulo}>
+            CÓDIGO QR
+          </Text>
+
+          <View accessible={false} style={estilos.marcadorEncabezado} />
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
+        <View style={estilos.zonaPase}>
+          <View style={estilos.marcoPase}>
+            <Image
+              accessible={false}
+              pointerEvents="none"
+              source={RECURSOS.resplandor}
+              style={estilos.resplandor}
+            />
+            <View style={estilos.tarjetaPase}>
+              <CodigoPase
+                alReintentar={() => {
+                  void paseQuery.refetch();
+                }}
+                mensajeError={mensajeError}
+                token={token}
+              />
+            </View>
+          </View>
+
+          <Text style={estilos.ayuda}>
+            {'Muestra este código en el torniquete de\ningreso para acceder al gimnasio'}
+          </Text>
+        </View>
+
+        <View accessible={false} style={estilos.espacioInferior} />
+      </ScrollView>
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  pantalla: {
+    backgroundColor: colors.background,
+    flex: 1,
+  },
+  encabezado: {
+    backgroundColor: 'rgba(19, 24, 54, 0.75)',
+    borderBottomColor: colors.divider,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    elevation: 8,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+  },
+  filaEncabezado: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    height: 64,
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+  },
+  botonVolver: {
+    alignItems: 'center',
+    borderRadius: 12,
+    height: 48,
+    justifyContent: 'center',
+    width: 48,
+  },
+  presionado: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  iconoVolver: {
+    height: 20,
+    width: 12,
+  },
+  titulo: {
+    ...typography.subtitle,
+    color: colors.text,
+    letterSpacing: -0.45,
+    lineHeight: 26,
+    textAlign: 'center',
+  },
+  marcadorEncabezado: {
+    height: 48,
+    width: 48,
+  },
+  contenido: {
+    flexGrow: 1,
+    paddingBottom: 16,
+    paddingHorizontal: 16,
+  },
+  zonaPase: {
+    alignItems: 'center',
+    paddingVertical: 32,
+  },
+  marcoPase: {
+    alignItems: 'center',
+    maxWidth: 320,
+    width: '100%',
+  },
+  resplandor: {
+    height: 288,
+    left: 0,
+    opacity: 0.25,
+    position: 'absolute',
+    top: 51,
+    width: 288,
+  },
+  tarjetaPase: {
+    backgroundColor: colors.surfaceLight,
+    borderRadius: 16,
+    elevation: 16,
+    paddingBottom: 16,
+    paddingHorizontal: 28,
+    paddingTop: 28,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    width: '100%',
+  },
+  estadoCodigo: {
+    alignItems: 'center',
+    aspectRatio: 1,
+    gap: 16,
+    justifyContent: 'center',
+    width: '100%',
+  },
+  mensajeError: {
+    ...typography.body,
+    color: colors.background,
+    textAlign: 'center',
+  },
+  botonReintentar: {
+    backgroundColor: colors.action,
+    borderRadius: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  botonPresionado: {
+    opacity: 0.75,
+  },
+  textoReintentar: {
+    ...typography.button,
+    color: colors.surfaceLight,
+  },
+  ayuda: {
+    ...typography.body,
+    color: colors.textMuted,
+    lineHeight: 23,
+    marginTop: 24,
+    maxWidth: 279,
+    textAlign: 'center',
+  },
+  espacioInferior: {
+    height: 64,
+  },
+});

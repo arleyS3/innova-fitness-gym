@@ -8,6 +8,8 @@ export const colors = {
   surfaceRaised: '#131836',
   surfaceElevated: '#1C1E2F',
   surfaceOverlay: '#181A2B',
+  // Relleno global #FFFFFF de Figma: superficies claras como la tarjeta del pase QR.
+  surfaceLight: '#FFFFFF',
   action,
   selection,
   primary: action,
