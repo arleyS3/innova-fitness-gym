@@ -1,22 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { ProgresoPersonal, ProgresoRepository } from '../domain/ProgresoRepository';
+import type {
+  ProgresoPersonal,
+  ProgresoRepository,
+  VentanasProgreso,
+} from '../domain/ProgresoRepository';
 import type { MedicionPeso, SesionSemana } from '../domain/progresoPersonal';
-
-/** Cantidad de mediciones usadas por la serie: alcanza para leer la evolución reciente. */
-const LIMITE_MEDICIONES = 20;
 
 /** La semana del gimnasio dura exactamente siete días y Lima no tiene horario de verano. */
 const DURACION_SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
-
-/** Progreso vacío para una persona sin sesión iniciada; nunca datos demostrativos. */
-export const PROGRESO_VACIO: ProgresoPersonal = {
-  medicionesPeso: [],
-  metaPesoKg: null,
-  objetivoSemanal: null,
-  metaSemanalDesde: null,
-  sesionesSemana: [],
-};
 
 /**
  * Error de consulta sin sesión iniciada.
@@ -44,6 +36,10 @@ type FilaResumen = {
 type FilaMedicion = {
   peso_kg: number | string;
   medido_en: string;
+};
+
+type FilaPerfil = {
+  created_at: string | null;
 };
 
 /** PostgREST puede tipar la relación embebida como objeto o como arreglo según la cardinalidad. */
@@ -84,7 +80,7 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
     this.cliente = cliente;
   }
 
-  async obtenerProgresoPersonal(inicioSemana: string): Promise<ProgresoPersonal> {
+  async obtenerProgresoPersonal(ventanas: VentanasProgreso): Promise<ProgresoPersonal> {
     const { data: authData } = await this.cliente.auth.getUser();
     const usuarioId = authData.user?.id;
 
@@ -92,39 +88,43 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
       throw new ProgresoSinSesionError();
     }
 
-    const finSemana = new Date(Date.parse(inicioSemana) + DURACION_SEMANA_MS).toISOString();
+    const finSemana = new Date(
+      Date.parse(ventanas.inicioSemana) + DURACION_SEMANA_MS,
+    ).toISOString();
 
-    const [resumen, mediciones, reservas] = await Promise.all([
+    const [resumen, mediciones, perfil, reservas] = await Promise.all([
       this.cliente.rpc('obtener_progreso_personal'),
       this.cliente
         .from('mediciones_peso')
         .select('peso_kg, medido_en')
         .eq('user_id', usuarioId)
-        .order('medido_en', { ascending: false })
-        .limit(LIMITE_MEDICIONES),
+        .gte('medido_en', ventanas.inicioVentana)
+        .order('medido_en', { ascending: true }),
+      this.cliente.from('profiles').select('created_at').eq('user_id', usuarioId).limit(1),
       this.cliente
         .from('reservas_clase')
         .select('id, estado, sesiones_clase!inner(inicio, fin), asistencias_clase(id)')
         .eq('user_id', usuarioId)
         .neq('estado', 'cancelada_temprana')
-        .gte('sesiones_clase.inicio', inicioSemana)
+        .gte('sesiones_clase.inicio', ventanas.inicioSemana)
         .lt('sesiones_clase.inicio', finSemana),
     ]);
 
-    const error = resumen.error ?? mediciones.error ?? reservas.error;
+    const error = resumen.error ?? mediciones.error ?? perfil.error ?? reservas.error;
 
     if (error) {
       throw new Error(error.message);
     }
 
     const filaResumen = ((resumen.data ?? []) as FilaResumen[])[0] ?? null;
+    const filaPerfil = ((perfil.data ?? []) as FilaPerfil[])[0] ?? null;
 
-    const medicionesPeso = ((mediciones.data ?? []) as FilaMedicion[])
-      .map<MedicionPeso>((fila) => ({
+    const medicionesPeso = ((mediciones.data ?? []) as FilaMedicion[]).map<MedicionPeso>(
+      (fila) => ({
         pesoKg: Number(fila.peso_kg),
         medidoEn: fila.medido_en,
-      }))
-      .reverse();
+      }),
+    );
 
     const sesionesSemana = ((reservas.data ?? []) as FilaReservaSemana[]).flatMap<SesionSemana>(
       (fila) => {
@@ -147,6 +147,7 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
     return {
       medicionesPeso,
       metaPesoKg: numeroONulo(filaResumen?.meta_peso_kg),
+      perfilCreadoEn: filaPerfil?.created_at ?? null,
       objetivoSemanal: numeroONulo(filaResumen?.clases_objetivo_semanal),
       metaSemanalDesde: filaResumen?.meta_semanal_desde ?? null,
       sesionesSemana,

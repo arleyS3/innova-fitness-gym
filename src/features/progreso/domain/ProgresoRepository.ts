@@ -1,9 +1,18 @@
 import type { MedicionPeso, SesionSemana } from './progresoPersonal';
 
+/** Ventanas de tiempo que el dominio calcula y el repositorio solo aplica. */
+export type VentanasProgreso = {
+  /** Lunes 00:00 de America/Lima en ISO/UTC, para la semana del gimnasio. */
+  inicioSemana: string;
+  /** Primer día de la ventana semestral en ISO/UTC, para la serie de peso. */
+  inicioVentana: string;
+};
+
 /** Datos personales de progreso del titular autenticado, sin valores de ejemplo. */
 export type ProgresoPersonal = {
   medicionesPeso: MedicionPeso[];
   metaPesoKg: number | null;
+  perfilCreadoEn: string | null;
   objetivoSemanal: number | null;
   metaSemanalDesde: string | null;
   sesionesSemana: SesionSemana[];
@@ -11,10 +20,6 @@ export type ProgresoPersonal = {
 
 /** Contrato para consultar el progreso del titular autenticado. */
 export interface ProgresoRepository {
-  /**
-   * Obtiene peso, meta de peso, meta semanal y sesiones de la semana indicada.
-   *
-   * @param inicioSemana - Lunes 00:00 de America/Lima en ISO/UTC, calculado por el dominio.
-   */
-  obtenerProgresoPersonal(inicioSemana: string): Promise<ProgresoPersonal>;
+  /** Obtiene peso, meta de peso, antigüedad y sesiones de la semana indicada. */
+  obtenerProgresoPersonal(ventanas: VentanasProgreso): Promise<ProgresoPersonal>;
 }
