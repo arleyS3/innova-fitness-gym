@@ -1,22 +1,17 @@
-import { useRef } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
 import { colors, spacing, typography } from '@/theme';
 
-import { useCancelarReserva } from '../hooks/useCancelarReserva';
-import { useMisReservas } from '../hooks/useMisReservas';
-import { mensajeErrorReserva } from '../domain/mensajeErrorReserva';
 import type { Reserva } from '../domain/Reserva';
+import { useMisReservas } from '../hooks/useMisReservas';
 import { TarjetaReserva } from '../components/TarjetaReserva';
 
 /** Presenta las próximas reservas propias y el historial conservado por Supabase. */
 export function PantallaReservas() {
+  const router = useRouter();
   const { reservasQuery, usuarioQuery } = useMisReservas();
-  const cancelarMutation = useCancelarReserva();
-  const confirmacionAbierta = useRef(false);
-  const cancelacionEnCurso = useRef(false);
   const { proximas, historial } = separarReservas(reservasQuery.data ?? []);
   const usuarioAutenticado =
     !!usuarioQuery.data && !usuarioQuery.isError && !usuarioQuery.isFetching;
@@ -25,60 +20,8 @@ export function PantallaReservas() {
     usuarioQuery.isFetching ||
     (usuarioAutenticado && reservasQuery.isPending);
 
-  function confirmarCancelacion(reserva: Reserva) {
-    if (confirmacionAbierta.current || cancelacionEnCurso.current || cancelarMutation.isPending) {
-      return;
-    }
-
-    confirmacionAbierta.current = true;
-    const nombre = reserva.nombreClase ?? 'Clase no disponible';
-    const fecha = reserva.inicio
-      ? new Intl.DateTimeFormat('es-PE', {
-          dateStyle: 'full',
-          timeStyle: 'short',
-          timeZone: 'America/Lima',
-        }).format(new Date(reserva.inicio))
-      : 'Horario no disponible';
-
-    Alert.alert(
-      '¿Cancelar esta reserva?',
-      `${nombre}\n${fecha}\n\nLa cancelación se procesará según las reglas vigentes de la reserva.`,
-      [
-        {
-          text: 'Mantener reserva',
-          style: 'cancel',
-          onPress: () => {
-            confirmacionAbierta.current = false;
-          },
-        },
-        {
-          text: 'Cancelar reserva',
-          style: 'destructive',
-          onPress: () => {
-            cancelacionEnCurso.current = true;
-            void cancelarMutation
-              .mutateAsync(reserva.id)
-              .then(() => {
-                Alert.alert('Reserva cancelada', 'Tu reserva se actualizó correctamente.');
-              })
-              .catch((error: unknown) => {
-                const detalle = error instanceof Error ? error.message : '';
-                Alert.alert('No se pudo cancelar', mensajeErrorReserva(detalle));
-              })
-              .finally(() => {
-                cancelacionEnCurso.current = false;
-                confirmacionAbierta.current = false;
-              });
-          },
-        },
-      ],
-      {
-        cancelable: true,
-        onDismiss: () => {
-          confirmacionAbierta.current = false;
-        },
-      },
-    );
+  function abrirCancelacion(reservaId: string) {
+    router.push({ pathname: '/cancelar-reserva', params: { reservaId } });
   }
 
   return (
@@ -148,8 +91,8 @@ export function PantallaReservas() {
               {proximas.map((reserva) => (
                 <TarjetaReserva
                   key={reserva.id}
-                  alCancelar={() => confirmarCancelacion(reserva)}
-                  cancelando={cancelarMutation.isPending}
+                  alCancelar={() => abrirCancelacion(reserva.id)}
+                  cancelando={false}
                   proxima
                   reserva={reserva}
                 />
