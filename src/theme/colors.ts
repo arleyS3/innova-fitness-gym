@@ -32,6 +32,8 @@ export const colors = {
   surfaceBar: 'rgba(19, 24, 54, 0.75)',
   // Relleno de la insignia de estado: éxito profundo al 60 %.
   successChip: 'rgba(0, 106, 52, 0.6)',
+  // Frame 28:986: fondo de la insignia de fecha y hora de la próxima clase.
+  surfaceBadge: '#1B2247',
   // Error text on dark surfaces; this is an implementation extension to Figma's palette.
   danger: '#FF6B6B',
 } as const;

@@ -19,6 +19,8 @@ type PropiedadesEncabezado = {
   cargandoPerfil?: boolean;
   /** URL firmada de la foto de perfil, si el titular ya cargó una. */
   avatarUrl?: string | null;
+  /** Indica si hay novedades sin leer para señalar la campana. */
+  hayNotificacionesSinLeer?: boolean;
 };
 
 /**
@@ -31,6 +33,7 @@ export function EncabezadoPrincipal({
   nombre,
   cargandoPerfil = false,
   avatarUrl = null,
+  hayNotificacionesSinLeer = false,
 }: PropiedadesEncabezado) {
   const insets = useSafeAreaInsets();
   const iniciales = obtenerIniciales(nombre);
@@ -80,7 +83,11 @@ export function EncabezadoPrincipal({
           >
             <Link href="/notificaciones" asChild>
               <Pressable
-                accessibilityLabel="Abrir notificaciones"
+                accessibilityLabel={
+                  hayNotificacionesSinLeer
+                    ? 'Abrir notificaciones, tenés novedades sin leer'
+                    : 'Abrir notificaciones'
+                }
                 accessibilityRole="button"
                 style={({ pressed }) => [
                   estilos.botonIcono,
@@ -94,6 +101,9 @@ export function EncabezadoPrincipal({
                   source={require('../../../assets/icons/inicio/notifications.png')}
                   style={estilos.iconoNotificaciones}
                 />
+                {hayNotificacionesSinLeer ? (
+                  <View accessible={false} style={estilos.puntoNotificaciones} />
+                ) : null}
               </Pressable>
             </Link>
             <Link href="/perfil" asChild>
@@ -230,6 +240,19 @@ const estilos = StyleSheet.create({
   iconoNotificaciones: {
     height: 20,
     width: 16,
+  },
+  puntoNotificaciones: {
+    backgroundColor: colors.supportViolet,
+    borderRadius: 999,
+    height: 8,
+    position: 'absolute',
+    right: 16,
+    shadowColor: colors.supportViolet,
+    shadowOffset: { height: 0, width: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 8,
+    top: 14,
+    width: 8,
   },
   botonPerfil: {
     alignItems: 'center',
