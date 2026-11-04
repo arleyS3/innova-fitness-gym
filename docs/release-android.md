@@ -4,13 +4,18 @@ La app es un proyecto Expo (React Native) con _project config_: la carpeta `andr
 
 ## Qué produce la integración continua
 
-| Evento                         | Workflow          | Resultado                                                                     |
-| ------------------------------ | ----------------- | ----------------------------------------------------------------------------- |
-| Pull request a `test` o `main` | `apk.yml`         | APK de release firmado con la clave de depuración, como artefacto (14 días)   |
-| Push a `main`                  | `apk.yml`         | El mismo APK de prueba, como artefacto                                        |
-| Push de un tag `v*`            | `apk-release.yml` | APK firmado con la clave de release, verificado y adjunto a un GitHub Release |
+| Evento                                       | Workflow          | Resultado                                                                     |
+| -------------------------------------------- | ----------------- | ----------------------------------------------------------------------------- |
+| Push de un tag `v*`                          | `apk-release.yml` | APK firmado con la clave de release, verificado y adjunto a un GitHub Release |
+| Ejecución manual (`gh workflow run apk.yml`) | `apk.yml`         | APK de prueba firmado con la clave de depuración, como artefacto (14 días)    |
 
-El APK de pull request sirve para probar en un dispositivo: se instala, pero su firma es la de depuración y no sirve para publicar ni para actualizar una instalación firmada con la clave de release.
+Ningún cambio dispara compilaciones por sí solo: el release se genera únicamente con un tag versionado y el APK de prueba se pide a mano cuando hace falta. Un APK de prueba sirve para instalar en un dispositivo, pero su firma es la de depuración y no sirve para publicar ni para actualizar una instalación firmada con la clave de release.
+
+Para pedir uno desde una rama o un tag:
+
+```bash
+gh workflow run apk.yml --ref <rama>
+```
 
 ## Requisitos del proyecto
 

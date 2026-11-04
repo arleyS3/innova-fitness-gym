@@ -126,10 +126,21 @@ jobs:
             exit 1
           fi
           "$apksigner" verify --print-certs "$apk" > "${RUNNER_TEMP}/firma.txt"
-          huella=$(grep -m1 'SHA-256 digest' "${RUNNER_TEMP}/firma.txt" \
-            | cut -d: -f2- | tr -d ' :' | tr 'A-F' 'a-f')
-          esperada=$(printf '%s' "${ANDROID_CERT_SHA256}" \
-            | tr -d ' :' | tr 'A-F' 'a-f')
+          # Normaliza una huella: sin espacios ni dos puntos, en minúsculas y
+          # sin la etiqueta `SHA256` que agrega `keytool -list`.
+          normalizar() {
+            printf '%s' "$1" | tr -d '[:space:]:' \
+              | tr '[:upper:]' '[:lower:]' | sed 's/^sha256//'
+          }
+          huella=$(normalizar "$(sed -n 's/.*SHA-256 digest:[[:space:]]*//p' \
+            "${RUNNER_TEMP}/firma.txt" | head -1)")
+          esperada=$(normalizar "${ANDROID_CERT_SHA256}")
+          if ! printf '%s' "$esperada" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "::error::ANDROID_CERT_SHA256 no tiene 64 hex."
+            echo "Recibido (${#esperada} caracteres): ${esperada}"
+            echo "El APK obtuvo: ${huella}"
+            exit 1
+          fi
           if [ "$huella" != "$esperada" ]; then
             echo "::error::El APK no está firmado con la clave de release."
             echo "Esperada: ${esperada}"
