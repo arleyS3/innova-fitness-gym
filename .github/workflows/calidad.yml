@@ -23,3 +23,5 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Ejecutar controles de calidad
         run: pnpm run calidad
+      - name: Ejecutar pruebas unitarias y de regresión
+        run: pnpm run test
