@@ -86,3 +86,17 @@ política del gimnasio. El botón **Agregar al calendario** usa `expo-calendar`:
 pide permiso, elige el primer calendario editable y crea el evento; si el permiso
 se niega o el dispositivo no tiene calendario, explica el motivo sin romper el
 flujo. **Ver mis clases** abre el historial de reservas.
+
+## Cancelar una reserva
+
+En **Mis clases**, cada reserva próxima tiene la acción `Cancelar reserva`, que
+abre la pantalla del frame `189:913`: marca, pregunta, el resumen de la clase con
+fecha larga, horario, sala y entrenador (estos dos últimos desde
+`detalles_sesiones_clase`), y dos acciones: `Sí, cancelar reserva` y
+`Conservar reserva`.
+
+Confirmar ejecuta `cancelar_reserva(p_reserva_id)`; el backend clasifica la
+cancelación según el plazo guardado en la reserva y conserva el historial. La
+pantalla vuelve a Mis clases con un mensaje de confirmación y la lista se
+refresca por la invalidación de la mutación. Si la reserva ya no existe o cambió
+de estado, se explica sin ofrecer la acción.
