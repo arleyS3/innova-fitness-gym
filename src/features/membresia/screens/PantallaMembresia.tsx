@@ -75,9 +75,31 @@ export function PantallaMembresia() {
         {pestanaActiva === 'mi-plan' ? (
           <View style={estilos.seccion}>
             {membresiaQuery.isPending ? (
-              <View style={estilos.cargando}>
+              <View
+                accessibilityLiveRegion="polite"
+                accessibilityState={{ busy: true }}
+                style={estilos.cargando}
+              >
                 <ActivityIndicator color={colors.action} size="large" />
                 <Text style={estilos.textoCargando}>Cargando tu membresía…</Text>
+              </View>
+            ) : membresiaQuery.isError ? (
+              <View style={estilos.tarjetaError}>
+                <Text style={estilos.iconoVacio}>⚠️</Text>
+                <Text style={estilos.tituloError}>No se pudo consultar tu membresía</Text>
+                <Text style={estilos.descripcionVacia}>
+                  Ocurrió un problema al conectar con el servidor. Verifica tu conexión e inténtalo
+                  nuevamente.
+                </Text>
+                <View style={estilos.accionVacia}>
+                  <Boton
+                    titulo="Reintentar"
+                    alPresionar={() => {
+                      void membresiaQuery.refetch();
+                    }}
+                    variante="primario"
+                  />
+                </View>
               </View>
             ) : membresia ? (
               <TarjetaMembresiaDigital
@@ -88,7 +110,7 @@ export function PantallaMembresia() {
             ) : (
               <View style={estilos.tarjetaVacia}>
                 <Text style={estilos.iconoVacio}>🎫</Text>
-                <Text style={estilos.tituloVacio}>Sin membresía activa</Text>
+                <Text style={estilos.tituloVacio}>Sin membresía registrada</Text>
                 <Text style={estilos.descripcionVacia}>
                   Actualmente no tienes un período activo en Innova Fitness Gym. Elige uno de
                   nuestros planes para empezar a entrenar.
@@ -112,25 +134,58 @@ export function PantallaMembresia() {
               <Text style={estilos.subtituloCatalogo}>CATÁLOGO OFICIAL</Text>
               <Text style={estilos.tituloCatalogo}>Elige tu membresía</Text>
               <Text style={estilos.descripcionCatalogo}>
-                Planes mensuales con acceso total a equipamiento de última generación y clases
-                grupales guiadas.
+                Planes con acceso a equipamiento de última generación y clases grupales guiadas.
               </Text>
             </View>
 
             {planesQuery.isPending ? (
-              <View style={estilos.cargando}>
+              <View
+                accessibilityLiveRegion="polite"
+                accessibilityState={{ busy: true }}
+                style={estilos.cargando}
+              >
                 <ActivityIndicator color={colors.action} size="large" />
                 <Text style={estilos.textoCargando}>Cargando planes…</Text>
               </View>
-            ) : (
+            ) : planesQuery.isError ? (
+              <View style={estilos.tarjetaError}>
+                <Text style={estilos.iconoVacio}>⚠️</Text>
+                <Text style={estilos.tituloError}>No se pudo cargar el catálogo de planes</Text>
+                <Text style={estilos.descripcionVacia}>
+                  No pudimos obtener los planes disponibles desde el servidor. Inténtalo de nuevo en
+                  unos momentos.
+                </Text>
+                <View style={estilos.accionVacia}>
+                  <Boton
+                    titulo="Reintentar"
+                    alPresionar={() => {
+                      void planesQuery.refetch();
+                    }}
+                    variante="primario"
+                  />
+                </View>
+              </View>
+            ) : planes.length > 0 ? (
               planes.map((p) => (
                 <TarjetaPlan
                   key={p.id}
                   plan={p}
-                  esPlanActual={membresia?.planId === p.id && membresia?.estado === 'activa'}
+                  esPlanActual={
+                    membresia?.planId === p.id &&
+                    (membresia?.estado === 'activa' || membresia?.estado === 'proxima')
+                  }
                   alSeleccionar={manejarSeleccionPlan}
                 />
               ))
+            ) : (
+              <View style={estilos.tarjetaVacia}>
+                <Text style={estilos.iconoVacio}>📋</Text>
+                <Text style={estilos.tituloVacio}>No hay planes publicados</Text>
+                <Text style={estilos.descripcionVacia}>
+                  En este momento no hay planes activos disponibles en el catálogo. Consulta en
+                  recepción para más información.
+                </Text>
+              </View>
             )}
           </View>
         ) : null}
@@ -142,14 +197,36 @@ export function PantallaMembresia() {
               <Text style={estilos.subtituloCatalogo}>REGISTROS</Text>
               <Text style={estilos.tituloCatalogo}>Historial de Pagos</Text>
               <Text style={estilos.descripcionCatalogo}>
-                Comprobantes de tus pagos confirmados por el personal autorizado de Innova Fitness.
+                Comprobantes de los pagos vinculados a tus períodos de membresía en Innova Fitness.
               </Text>
             </View>
 
             {pagosQuery.isPending ? (
-              <View style={estilos.cargando}>
+              <View
+                accessibilityLiveRegion="polite"
+                accessibilityState={{ busy: true }}
+                style={estilos.cargando}
+              >
                 <ActivityIndicator color={colors.action} size="large" />
                 <Text style={estilos.textoCargando}>Cargando historial…</Text>
+              </View>
+            ) : pagosQuery.isError ? (
+              <View style={estilos.tarjetaError}>
+                <Text style={estilos.iconoVacio}>⚠️</Text>
+                <Text style={estilos.tituloError}>No se pudo consultar el historial de pagos</Text>
+                <Text style={estilos.descripcionVacia}>
+                  Ocurrió un error al recuperar tus comprobantes. Revisa tu conexión y vuelve a
+                  intentarlo.
+                </Text>
+                <View style={estilos.accionVacia}>
+                  <Boton
+                    titulo="Reintentar"
+                    alPresionar={() => {
+                      void pagosQuery.refetch();
+                    }}
+                    variante="primario"
+                  />
+                </View>
               </View>
             ) : pagos.length > 0 ? (
               pagos.map((pago) => <TarjetaPago key={pago.id} pago={pago} />)
@@ -158,7 +235,7 @@ export function PantallaMembresia() {
                 <Text style={estilos.iconoVacio}>🧾</Text>
                 <Text style={estilos.tituloVacio}>No hay pagos registrados</Text>
                 <Text style={estilos.descripcionVacia}>
-                  Cuando el personal confirme el pago de tu membresía, aparecerá en esta lista tu
+                  Cuando el personal registre el pago de tu membresía, aparecerá en esta lista tu
                   comprobante.
                 </Text>
               </View>
@@ -201,16 +278,16 @@ const estilos = StyleSheet.create({
     lineHeight: 18,
     marginTop: 4,
   },
-  descripcionVacio: {
-    ...typography.body,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
   descripcionVacia: {
     color: colors.textSecondary,
     fontFamily: fontFamily.plusJakartaSans.regular,
     fontSize: 13,
     lineHeight: 19,
+    textAlign: 'center',
+  },
+  descripcionVacio: {
+    ...typography.body,
+    color: colors.textMuted,
     textAlign: 'center',
   },
   filaFiltros: {
@@ -234,6 +311,17 @@ const estilos = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1.5,
   },
+  tarjetaError: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceRaised,
+    borderColor: 'rgba(255, 107, 107, 0.35)',
+    borderRadius: 20,
+    borderWidth: 1,
+    gap: spacing.sm,
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+    padding: spacing.xl,
+  },
   tarjetaVacia: {
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
@@ -256,9 +344,16 @@ const estilos = StyleSheet.create({
     fontSize: 22,
     marginTop: 2,
   },
+  tituloError: {
+    color: colors.danger,
+    fontFamily: fontFamily.outfit.bold,
+    fontSize: 18,
+    textAlign: 'center',
+  },
   tituloVacio: {
     color: colors.text,
     fontFamily: fontFamily.outfit.bold,
     fontSize: 18,
+    textAlign: 'center',
   },
 });
