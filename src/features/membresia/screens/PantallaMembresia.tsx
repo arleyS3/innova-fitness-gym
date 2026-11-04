@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
+import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useUsuarioActual } from '@/features/autenticacion';
 import { colors, fontFamily, spacing, typography } from '@/theme';
 
@@ -21,6 +22,7 @@ type PestanaMembresia = 'mi-plan' | 'planes' | 'pagos';
 export function PantallaMembresia() {
   const insets = useSafeAreaInsets();
   const [pestanaActiva, setPestanaActiva] = useState<PestanaMembresia>('mi-plan');
+  const aviso = useMensajeModal();
 
   const usuarioQuery = useUsuarioActual();
   const membresiaQuery = useMembresiaActual();
@@ -33,11 +35,10 @@ export function PantallaMembresia() {
   const pagos = pagosQuery.data ?? [];
 
   function manejarSeleccionPlan(plan: PlanMembresia) {
-    Alert.alert(
-      'Solicitud de Membresía',
-      `Has seleccionado el ${plan.nombre} por S/ ${plan.precio.toFixed(2)}. Acércate a recepción o contacta con el staff para registrar tu pago confirmado.`,
-      [{ text: 'Entendido', style: 'default' }],
-    );
+    aviso.mostrar({
+      mensaje: `Has seleccionado el ${plan.nombre} por S/ ${plan.precio.toFixed(2)}. Acércate a recepción o contacta con el staff para registrar tu pago confirmado.`,
+      titulo: 'Solicitud de Membresía',
+    });
   }
 
   return (
@@ -243,6 +244,7 @@ export function PantallaMembresia() {
           </View>
         ) : null}
       </ScrollView>
+      <AvisoModal alCerrar={aviso.cerrar} mensaje={aviso.mensaje} />
     </View>
   );
 }

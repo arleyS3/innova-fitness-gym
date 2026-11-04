@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -16,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
+import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { mensajeErrorReserva } from '@/features/reservas/domain/mensajeErrorReserva';
 import { useMisReservas } from '@/features/reservas/hooks/useMisReservas';
@@ -79,6 +79,7 @@ export function PantallaDetalleSesion() {
   const usuarioQuery = useUsuarioActual();
   const { reservasQuery } = useMisReservas();
   const reservarMutation = useReservarSesion();
+  const aviso = useMensajeModal();
   const reservaEnCurso = useRef(false);
   const sesion = detalleQuery.data;
   const horario = sesion ? formatearSesionEnLima(sesion.inicio, sesion.fin) : null;
@@ -92,7 +93,10 @@ export function PantallaDetalleSesion() {
     }
 
     if (!usuarioQuery.data) {
-      Alert.alert('Inicia sesión', 'Inicia sesión para reservar esta clase.');
+      aviso.mostrar({
+        mensaje: 'Inicia sesión para reservar esta clase.',
+        titulo: 'Inicia sesión',
+      });
       return;
     }
 
@@ -108,7 +112,11 @@ export function PantallaDetalleSesion() {
       })
       .catch((error: unknown) => {
         const detalleError = error instanceof Error ? error.message : '';
-        Alert.alert('No se pudo reservar', mensajeErrorReserva(detalleError));
+        aviso.mostrar({
+          mensaje: mensajeErrorReserva(detalleError),
+          titulo: 'No se pudo reservar',
+          tono: 'error',
+        });
       })
       .finally(() => {
         reservaEnCurso.current = false;
@@ -429,6 +437,7 @@ export function PantallaDetalleSesion() {
           </Pressable>
         </View>
       ) : null}
+      <AvisoModal alCerrar={aviso.cerrar} mensaje={aviso.mensaje} />
     </View>
   );
 }

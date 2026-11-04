@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -15,6 +14,7 @@ import * as Calendar from 'expo-calendar';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
+import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { colors, fontFamily } from '@/theme';
 
 import { formatearSesionEnLima } from '../../clases/domain/filtrarSesionesPorFecha';
@@ -58,6 +58,7 @@ export function PantallaReservaConfirmada() {
   const usuarioQuery = useUsuarioActual();
   const politicaQuery = usePoliticaCancelacion();
   const [agregando, setAgregando] = useState(false);
+  const aviso = useMensajeModal();
 
   const sesion = detalleQuery.data;
   const horario = sesion ? formatearSesionEnLima(sesion.inicio, sesion.fin) : null;
@@ -92,10 +93,11 @@ export function PantallaReservaConfirmada() {
       const permiso = await Calendar.requestCalendarPermissions();
 
       if (!permiso.granted) {
-        Alert.alert(
-          'Permiso necesario',
-          'Habilita el acceso al calendario para agregar tus clases reservadas.',
-        );
+        aviso.mostrar({
+          mensaje: 'Habilita el acceso al calendario para agregar tus clases reservadas.',
+          titulo: 'Permiso necesario',
+          tono: 'error',
+        });
         return;
       }
 
@@ -111,7 +113,11 @@ export function PantallaReservaConfirmada() {
         calendarios[0];
 
       if (!destino) {
-        Alert.alert('Sin calendario', 'No encontramos un calendario editable en este dispositivo.');
+        aviso.mostrar({
+          mensaje: 'No encontramos un calendario editable en este dispositivo.',
+          titulo: 'Sin calendario',
+          tono: 'error',
+        });
         return;
       }
 
@@ -123,9 +129,17 @@ export function PantallaReservaConfirmada() {
         title: `Innova Fitness · ${sesion.clase.nombre}`,
       });
 
-      Alert.alert('Agregado', 'La clase quedó agendada en tu calendario.');
+      aviso.mostrar({
+        mensaje: 'La clase quedó agendada en tu calendario.',
+        titulo: 'Agregado',
+        tono: 'exito',
+      });
     } catch {
-      Alert.alert('No se pudo agregar', 'Tu calendario no está disponible en este dispositivo.');
+      aviso.mostrar({
+        mensaje: 'Tu calendario no está disponible en este dispositivo.',
+        titulo: 'No se pudo agregar',
+        tono: 'error',
+      });
     } finally {
       setAgregando(false);
     }
@@ -334,6 +348,7 @@ export function PantallaReservaConfirmada() {
           <Text style={estilos.textoSecundario}>VER MIS CLASES</Text>
         </Pressable>
       </View>
+      <AvisoModal alCerrar={aviso.cerrar} mensaje={aviso.mensaje} />
     </View>
   );
 }

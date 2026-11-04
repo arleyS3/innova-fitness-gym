@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
+import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
@@ -33,6 +34,7 @@ export function PantallaClases() {
   const reservaEnCurso = useRef(false);
   const usuarioQuery = useUsuarioActual();
   const reservarMutation = useReservarSesion();
+  const aviso = useMensajeModal();
   const { tarjetas, cargando, error, reintentar } = useCatalogoClases();
 
   const tarjetasPorId = new Map(tarjetas.map((tarjeta) => [tarjeta.sesion.id, tarjeta] as const));
@@ -51,7 +53,10 @@ export function PantallaClases() {
     }
 
     if (!usuarioQuery.data) {
-      Alert.alert('Inicia sesión', 'Inicia sesión para reservar esta clase.');
+      aviso.mostrar({
+        mensaje: 'Inicia sesión para reservar esta clase.',
+        titulo: 'Inicia sesión',
+      });
       return;
     }
 
@@ -64,7 +69,11 @@ export function PantallaClases() {
       })
       .catch((errorReserva: unknown) => {
         const detalle = errorReserva instanceof Error ? errorReserva.message : '';
-        Alert.alert('No se pudo reservar', mensajeErrorReserva(detalle));
+        aviso.mostrar({
+          mensaje: mensajeErrorReserva(detalle),
+          titulo: 'No se pudo reservar',
+          tono: 'error',
+        });
       })
       .finally(() => {
         reservaEnCurso.current = false;
@@ -146,6 +155,7 @@ export function PantallaClases() {
           </View>
         )}
       </ScrollView>
+      <AvisoModal alCerrar={aviso.cerrar} mensaje={aviso.mensaje} />
     </View>
   );
 }
