@@ -133,12 +133,13 @@ jobs:
             | tr 'A-F' 'a-f')
           esperada=$(printf '%s' "${ANDROID_CERT_SHA256}" \
             | tr -d '[:space:]:' | tr 'A-F' 'a-f')
+          # El secreto puede venir con la etiqueta `SHA256` pegada adelante,
+          # tal como la imprime `keytool -list`; se descarta.
+          esperada=${esperada#sha256}
           if ! printf '%s' "$esperada" | grep -Eq '^[0-9a-f]{64}$'; then
-            echo "::error::ANDROID_CERT_SHA256 tiene ${#esperada} caracteres"
-            echo "hexadecimales; se esperan 64. Volvé a cargarlo sin cortarlo:"
-            echo "keytool -list -v -keystore release.keystore -alias innova \\"
-            echo "  | grep SHA256 | tr -d ' :' | tr 'A-F' 'a-f' \\"
-            echo "  | gh secret set ANDROID_CERT_SHA256 -R <owner>/<repo>"
+            echo "::error::ANDROID_CERT_SHA256 no tiene 64 hex."
+            echo "Recibido (${#esperada} caracteres): ${esperada}"
+            echo "El APK obtuvo: ${huella}"
             exit 1
           fi
           if [ "$huella" != "$esperada" ]; then
