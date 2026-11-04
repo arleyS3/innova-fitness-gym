@@ -102,5 +102,31 @@
       "alto": 1688
     },
     "umbralRmse": 0.13
+  },
+  "reserva-confirmada": {
+    "ruta": "/reserva-confirmada?sesionId=3f1e1a10-0000-4000-8000-000000000002",
+    "referencia": "design/verificacion/reserva-confirmada/figma.png",
+    "artefactos": "design/verificacion/reserva-confirmada",
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
+    "escala": 2,
+    "relojFijo": "2026-11-04T15:36:00Z",
+    "esperaTexto": "RESERVA CONFIRMADA",
+    "esperaHidratacion": "AGREGAR AL CALENDARIO",
+    "recorteReferencia": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1688
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1688
+    },
+    "umbralRmse": 0.15
   }
 }

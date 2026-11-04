@@ -50,9 +50,11 @@ const SIN_ENTORNO = {
     'export class AsyncLocalStorage { getStore() { return undefined; } run(_almacen, tarea) { return tarea(); } }',
   'expo-modules-core': '',
   'expo-router':
-    'export const Link = ({ children }) => children; export const useRouter = () => ({ back() {}, canGoBack() { return false; }, push() {}, replace() {} }); export const useLocalSearchParams = () => globalThis.__parametrosRuta ?? {}; export const Redirect = () => null;',
+    'export const Link = ({ children }) => children; export const Stack = Object.assign(({ children }) => children ?? null, { Screen: () => null }); export const useRouter = () => ({ back() {}, canGoBack() { return false; }, push() {}, replace() {} }); export const useLocalSearchParams = () => globalThis.__parametrosRuta ?? {}; export const Redirect = () => null;',
   'expo-file-system':
     'export class File { constructor() {} async arrayBuffer() { return new ArrayBuffer(0); } }',
+  'expo-calendar':
+    'export const EntityTypes = { EVENT: "event" }; export async function requestCalendarPermissions() { return { granted: false }; } export async function getCalendars() { return []; } export class ExpoCalendar {}',
   'expo-image-picker':
     'export async function requestMediaLibraryPermissionsAsync() { return { granted: false }; } export async function launchImageLibraryAsync() { return { canceled: true }; }',
 };
@@ -154,6 +156,10 @@ async function bundlear() {
             construir.onResolve({ filter: /^expo-file-system(\/.*)?$/ }, () => ({
               namespace: 'sin-entorno',
               path: 'expo-file-system',
+            }));
+            construir.onResolve({ filter: /^expo-calendar(\/.*)?$/ }, () => ({
+              namespace: 'sin-entorno',
+              path: 'expo-calendar',
             }));
             construir.onResolve({ filter: /^expo-image-picker(\/.*)?$/ }, () => ({
               namespace: 'sin-entorno',

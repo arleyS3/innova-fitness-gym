@@ -57,6 +57,10 @@ etiqueta 12) y conserva composición, colores y jerarquía. El resto del desvío
 la foto de perfil ausente y los cupos, que muestran el máximo configurado porque
 RLS no expone las reservas de otras personas.
 
+`reserva-confirmada` mide **~14 %**. Su desvío conocido es el nombre de la clase:
+el frame lo superpone con la píldora `CONFIRMADA` y la app lo deja envolver en dos
+líneas, porque los nombres reales son más largos.
+
 `clase-detalle` mide **~11 %**: es el frame más fiel porque está a escala real
 (390 × 844). Su barra de reserva es fija y el hero arranca 47 px debajo del
 encabezado, igual que el frame.

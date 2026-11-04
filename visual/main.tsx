@@ -14,9 +14,15 @@ import { claveConsultaSesionesClases } from '@/features/clases/hooks/useSesiones
 import { FIXTURE_CLASES } from '@/features/clases/visual/fixtureClases';
 import { claveConsultaHistorialAsistencias } from '@/features/asistencia/hooks/useHistorialAsistencias';
 import { PantallaInicio } from '@/features/inicio';
-import { claveConsultaDetalleSesion } from '@/features/inicio/hooks/useResumenInicio';
+import { claveConsultaDetalleSesion as claveDetalleSesionInicio } from '@/features/inicio/hooks/useResumenInicio';
 import { FIXTURE_INICIO } from '@/features/inicio/visual/fixtureInicio';
 import { claveConsultaMembresiaActual } from '@/features/membresia/hooks/useMembresiaActual';
+import { PantallaReservaConfirmada } from '@/features/reservas';
+import { claveConsultaPoliticaCancelacion } from '@/features/reservas/hooks/usePoliticaCancelacion';
+import {
+  FIXTURE_RESERVA_CONFIRMADA,
+  SESION_VISUAL_CONFIRMADA,
+} from '@/features/reservas/visual/fixtureReservaConfirmada';
 import { claveConsultaNotificaciones } from '@/features/notificaciones/hooks/useNotificaciones';
 import { claveConsultaAvatar } from '@/features/perfil/hooks/useAvatarPerfil';
 import { PantallaProgreso } from '@/features/progreso';
@@ -49,10 +55,7 @@ function sembrarInicio() {
   cliente.setQueryData(claveConsultaNotificaciones, notificaciones);
   cliente.setQueryData([...claveConsultaHistorialAsistencias, usuario.identificador], asistencias);
   cliente.setQueryData([...claveConsultaMisReservas, usuario.identificador], reservas);
-  cliente.setQueryData(
-    [...claveConsultaDetalleSesion, FIXTURE_INICIO.reservas[0].sesionId],
-    detalle,
-  );
+  cliente.setQueryData([...claveDetalleSesionInicio, FIXTURE_INICIO.reservas[0].sesionId], detalle);
 }
 
 function sembrarClases() {
@@ -82,6 +85,17 @@ function sembrarClaseDetalle() {
   Object.assign(globalThis, { __parametrosRuta: { sesionId: SESION_VISUAL_DETALLE } });
 }
 
+function sembrarReservaConfirmada() {
+  const { usuario, avatar, sesion, detalle, horasCancelacion } = FIXTURE_RESERVA_CONFIRMADA;
+
+  cliente.setQueryData(claveConsultaUsuarioActual, usuario);
+  cliente.setQueryData([...claveConsultaAvatar, usuario.identificador], avatar);
+  cliente.setQueryData([...claveConsultaSesionClase, sesion.id], sesion);
+  cliente.setQueryData([...claveConsultaDetallesSesiones, [sesion.id]], detalle);
+  cliente.setQueryData(claveConsultaPoliticaCancelacion, horasCancelacion);
+  Object.assign(globalThis, { __parametrosRuta: { sesionId: SESION_VISUAL_CONFIRMADA } });
+}
+
 function elegirPantalla() {
   if (nombrePantalla === 'inicio') {
     sembrarInicio();
@@ -96,6 +110,11 @@ function elegirPantalla() {
   if (nombrePantalla === 'clase-detalle') {
     sembrarClaseDetalle();
     return <PantallaDetalleSesion />;
+  }
+
+  if (nombrePantalla === 'reserva-confirmada') {
+    sembrarReservaConfirmada();
+    return <PantallaReservaConfirmada />;
   }
 
   return <PantallaProgreso />;
