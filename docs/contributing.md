@@ -11,6 +11,8 @@ Esta guía prepara el entorno para trabajar en Innova Fitness Gym y conectarse a
 - [Sistema de diseño](../DESIGN.md): tokens, componentes y reglas visuales.
 - [Supabase y base de datos](./supabase.md): índice de la documentación de Supabase.
 - [APK de Android](./release-android.md): compilar, firmar y publicar el APK desde la integración continua.
+- [Reservas](./reservas.md): reglas de reserva, cancelación y cupos.
+- [Historial de asistencias](./historial-asistencias.md): cómo se registra y se consulta la asistencia.
 
 ## Requisitos
 
