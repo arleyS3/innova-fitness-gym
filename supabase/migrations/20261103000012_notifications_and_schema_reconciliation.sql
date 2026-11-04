@@ -2,15 +2,24 @@
 begin;
 
 -- Avisos dirigidos a la persona titular; solo la persona autenticada puede leer los suyos y marcar su lectura.
+-- `tipo` replica el catálogo de `TipoNotificacion` del dominio, en `src/features/notificaciones/domain`.
 create table if not exists public.notificaciones (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   titulo text not null check (char_length(trim(titulo)) > 0),
   mensaje text not null check (char_length(trim(mensaje)) > 0),
-  tipo text not null default 'general' check (tipo in ('membresia', 'clase', 'pago', 'sistema', 'general')),
+  tipo text not null default 'general' check (tipo in ('membresia', 'pago', 'clase', 'general', 'promocion')),
   leida boolean not null default false,
+  datos_adicionales jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+
+-- Reconcilia el catálogo de tipos cuando la tabla viene de una migración heredada con
+-- otros valores (por ejemplo `sistema`), para que coincida con el dominio y con el índice.
+alter table public.notificaciones drop constraint if exists notificaciones_tipo_check;
+alter table public.notificaciones
+  add constraint notificaciones_tipo_check
+  check (tipo in ('membresia', 'pago', 'clase', 'general', 'promocion'));
 
 create index if not exists notificaciones_user_id_created_at_idx
   on public.notificaciones (user_id, created_at desc);
