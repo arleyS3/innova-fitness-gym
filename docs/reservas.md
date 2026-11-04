@@ -44,3 +44,19 @@ se lee con la función `public.detalle_sesion_clase(p_sesion_id)`: `profiles` s�
 es legible por su titular (`profiles_select_own`), así que la función devuelve
 únicamente el nombre visible y la sala de una sesión de una clase activa. La app
 no consulta `profiles` de terceros ni recibe el avatar ni el correo del personal.
+
+## Reserva desde el catálogo
+
+La tarjeta del catálogo **Clases** reserva en el lugar: ejecuta la misma RPC
+`reservar_clase(p_sesion_id)` que el detalle, muestra la confirmación y marca la
+tarjeta como reservada. El detalle sigue disponible al tocar la tarjeta, pero ya
+no es obligatorio pasar por él para reservar.
+
+El catálogo muestra el cupo máximo configurado de cada sesión, no las plazas
+libres: RLS no expone las reservas de otras personas, así que la app no puede
+afirmar cuántas quedan. La RPC valida la disponibilidad global al reservar y la
+pantalla traduce el rechazo con `mensajeErrorReserva`.
+
+El instructor y la sala de toda la lista se leen en una sola llamada a
+`public.detalles_sesiones_clase(uuid[])`, que devuelve únicamente el nombre
+visible y la sala de las sesiones de clases activas.

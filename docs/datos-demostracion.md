@@ -13,7 +13,8 @@ nunca para producción.
 
 - Cuenta ficticia `innova.instructor.demo@gmail.com` (persona instructora "Diego
   Salazar", rol `staff`) y su identidad de acceso.
-- Clases `CROSS`, `YOGA`, `SPINNING` y `FUNCIONAL`, si no existen.
+- Clases `CROSS`, `YOGA`, `SPINNING` y `FUNCIONAL`, si no existen, con su intensidad
+  (`alta`, `media`, `baja`) y calorías estimadas para la tarjeta del catálogo.
 - Seis sesiones semanales hacia atrás y diez sesiones diarias recientes, todas con
   asistencia, y tres sesiones futuras. Las sesiones futuras llevan `sala`.
 - Reservas y asistencias de la cuenta `innova.socia.demo@gmail.com`: las dos

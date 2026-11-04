@@ -59,7 +59,7 @@ Estado verificado en `src/features/`:
 | `autenticacion`  | Implementada | Login, registro, confirmación, recuperación y Google OAuth.                                          |
 | `inicio`         | Implementada | Frame `28:986`. Membresía, asistencias del mes, racha semanal y próxima clase con instructor y sala. |
 | `acceso-qr`      | Implementada | Pase de un solo uso y 5 minutos emitido por Supabase; el personal lo valida.                         |
-| `clases`         | Placeholder  | Usa `PantallaPlaceholder`.                                                                           |
+| `clases`         | Implementada | Catálogo del frame `28:843` con filtros, instructor, sala, intensidad y reserva desde la tarjeta.    |
 | `membresia`      | Placeholder  | Usa `PantallaPlaceholder`.                                                                           |
 | `notificaciones` | Placeholder  | Usa `PantallaPlaceholder`.                                                                           |
 | `perfil`         | Placeholder  | Usa `PantallaPlaceholder`.                                                                           |
