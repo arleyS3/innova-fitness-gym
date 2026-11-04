@@ -90,6 +90,22 @@ export class SupabaseReservaRepository implements ReservaRepository {
     return data;
   }
 
+  async obtenerHorasCancelacionTemprana(): Promise<number | null> {
+    const { data, error } = await this.cliente
+      .from('configuracion_gimnasio')
+      .select('horas_cancelacion_temprana')
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const horas = (data as { horas_cancelacion_temprana?: number } | null)
+      ?.horas_cancelacion_temprana;
+
+    return typeof horas === 'number' ? horas : null;
+  }
+
   async cancelarReserva(reservaId: string): Promise<void> {
     const { error } = await this.cliente.rpc('cancelar_reserva', {
       p_reserva_id: reservaId,

@@ -60,7 +60,7 @@ export function PantallaClases() {
     void reservarMutation
       .mutateAsync(sesion.id)
       .then(() => {
-        Alert.alert('Reserva confirmada', 'Tu lugar quedó reservado. Puedes verla en Mis clases.');
+        router.push({ pathname: '/reserva-confirmada', params: { sesionId: sesion.id } });
       })
       .catch((errorReserva: unknown) => {
         const detalle = errorReserva instanceof Error ? errorReserva.message : '';

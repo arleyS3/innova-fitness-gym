@@ -104,10 +104,7 @@ export function PantallaDetalleSesion() {
     void reservarMutation
       .mutateAsync(sesion.id)
       .then(() => {
-        Alert.alert('Reserva confirmada', 'Tu lugar quedó reservado. Puedes verla en Mis clases.', [
-          { text: 'Seguir viendo clases', style: 'cancel' },
-          { text: 'Ver Mis clases', onPress: () => router.push('/reservas') },
-        ]);
+        router.replace({ pathname: '/reserva-confirmada', params: { sesionId: sesion.id } });
       })
       .catch((error: unknown) => {
         const detalleError = error instanceof Error ? error.message : '';

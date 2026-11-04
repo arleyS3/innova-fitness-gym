@@ -44,7 +44,13 @@
           "style": "light"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Innova Fitness agrega tus clases reservadas a tu calendario."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
