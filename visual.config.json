@@ -3,13 +3,52 @@
     "ruta": "/visual/progreso",
     "referencia": "design/verificacion/progreso/figma.png",
     "artefactos": "design/verificacion/progreso",
-    "viewport": { "ancho": 390, "alto": 844 },
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
     "escala": 2,
     "relojFijo": "2026-06-15T12:00:00Z",
     "esperaTexto": "Historial Semestral",
     "esperaHidratacion": "ENE",
-    "recorteReferencia": { "x": 0, "y": 222, "ancho": 780, "alto": 1266 },
-    "recorteCaptura": { "x": 0, "y": 128, "ancho": 780, "alto": 1266 },
+    "recorteReferencia": {
+      "x": 0,
+      "y": 222,
+      "ancho": 780,
+      "alto": 1266
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 128,
+      "ancho": 780,
+      "alto": 1266
+    },
     "umbralRmse": 0.18
+  },
+  "inicio": {
+    "ruta": "/",
+    "referencia": "design/verificacion/inicio/figma.png",
+    "artefactos": "design/verificacion/inicio",
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
+    "escala": 2,
+    "relojFijo": "2026-11-04T15:36:00Z",
+    "esperaTexto": "TU PRÓXIMA CLASE",
+    "esperaHidratacion": "ASISTENCIAS",
+    "recorteReferencia": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "umbralRmse": 0.16
   }
 }

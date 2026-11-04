@@ -47,9 +47,15 @@ de cada corrida. Hoy `progreso` mide **~17 %** porque mantiene desvíos conocido
 (eje del gráfico derivado de los datos reales,
 íconos dibujados con formas del tema y el pill de tendencia redondeado a un decimal).
 
+`inicio` mide **~15 %**. Sus desvíos conocidos son la foto de perfil (el fixture no
+tiene avatar y muestra iniciales), el resplandor ambiental de las tarjetas (Figma
+usa `blur` y React Native no lo soporta: se omite) y el ancho fijo de los íconos
+del encabezado.
+
 ## Agregar una pantalla
 
 1. Crear `visual/<pantalla>.tsx` con su fixture en `src/features/<feature>/visual/`.
+   `visual/main.tsx` elige la pantalla con `?pantalla=<nombre>` (por omisión, `progreso`).
 2. Copiar el export del frame con el MCP de Figma a `design/verificacion/<pantalla>/figma.png`.
 3. Agregar la entrada en `visual.config.json` con recortes, reloj y umbral.
 

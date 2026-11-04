@@ -273,7 +273,9 @@ async function capturar(config, archivo) {
 
     // El reloj fijo hace deterministas la ventana semestral y la antigüedad.
     await pagina.clock.setFixedTime(new Date(config.relojFijo));
-    await pagina.goto(`http://localhost:${PUERTO}/`, { waitUntil: 'load' });
+    await pagina.goto(`http://localhost:${PUERTO}/?pantalla=${encodeURIComponent(NOMBRE)}`, {
+      waitUntil: 'load',
+    });
     await pagina.waitForFunction(() => document.fonts.status === 'loaded', undefined, {
       timeout: 60000,
     });
