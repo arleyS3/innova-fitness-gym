@@ -15,6 +15,11 @@
         overflow: hidden;
         width: 390px;
       }
+      /* react-native-web no estira SafeAreaProvider por sí solo: sin esto, una
+         pantalla con barra inferior absoluta se ancla al contenido y no al alto. */
+      #root > * {
+        height: 100%;
+      }
     </style>
   </head>
   <body>

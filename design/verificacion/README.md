@@ -11,11 +11,14 @@ componentes a través de `react-native-web`.
    que manda. `react-native` se sustituye por `react-native-web` y los paquetes
    nativos toman sus variantes `.web.*`.
 2. **Servidor estático.** Node sirve `.visual` en el puerto 8099.
-3. **Captura.** Playwright abre Chromium a 390×844 con escala 2 (780×1688, la
+3. **Alto del harness.** `#root > * { height: 100% }` estira el árbol de
+   `react-native-web`: sin eso, una pantalla con barra inferior absoluta se ancla
+   al alto del contenido y la captura no representa un dispositivo real.
+4. **Captura.** Playwright abre Chromium a 390×844 con escala 2 (780×1688, la
    misma resolución del frame) y congela el reloj con `clock.setFixedTime`.
-4. **Comparación.** ImageMagick recorta ambas imágenes al área comparable, mide
+5. **Comparación.** ImageMagick recorta ambas imágenes al área comparable, mide
    `RMSE` y genera `diferencia.png` y `montaje.png` (Figma | app).
-5. **Código de salida.** `0` dentro del umbral, `1` fuera.
+6. **Código de salida.** `0` dentro del umbral, `1` fuera.
 
 ## Comando
 
@@ -53,6 +56,10 @@ literales, así que la pantalla usa los tokens del design system (márgenes 24,
 etiqueta 12) y conserva composición, colores y jerarquía. El resto del desvío son
 la foto de perfil ausente y los cupos, que muestran el máximo configurado porque
 RLS no expone las reservas de otras personas.
+
+`clase-detalle` mide **~11 %**: es el frame más fiel porque está a escala real
+(390 × 844). Su barra de reserva es fija y el hero arranca 47 px debajo del
+encabezado, igual que el frame.
 
 `inicio` mide **~15 %**. Sus desvíos conocidos son la foto de perfil (el fixture no
 tiene avatar y muestra iniciales), el resplandor ambiental de las tarjetas (Figma

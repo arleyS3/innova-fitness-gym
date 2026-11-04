@@ -3,7 +3,12 @@ import { createRoot } from 'react-dom/client';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { claveConsultaUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
-import { PantallaClases } from '@/features/clases';
+import { PantallaClases, PantallaDetalleSesion } from '@/features/clases';
+import { claveConsultaDetalleSesion as claveConsultaSesionClase } from '@/features/clases/hooks/useDetalleSesion';
+import {
+  FIXTURE_CLASE_DETALLE,
+  SESION_VISUAL_DETALLE,
+} from '@/features/clases/visual/fixtureClaseDetalle';
 import { claveConsultaDetallesSesiones } from '@/features/clases/hooks/useCatalogoClases';
 import { claveConsultaSesionesClases } from '@/features/clases/hooks/useSesionesClases';
 import { FIXTURE_CLASES } from '@/features/clases/visual/fixtureClases';
@@ -66,6 +71,17 @@ function sembrarClases() {
 
 const nombrePantalla = new URLSearchParams(window.location.search).get('pantalla') ?? 'progreso';
 
+function sembrarClaseDetalle() {
+  const { usuario, avatar, sesion, detalle, reservas } = FIXTURE_CLASE_DETALLE;
+
+  cliente.setQueryData(claveConsultaUsuarioActual, usuario);
+  cliente.setQueryData([...claveConsultaAvatar, usuario.identificador], avatar);
+  cliente.setQueryData([...claveConsultaSesionClase, sesion.id], sesion);
+  cliente.setQueryData([...claveConsultaDetallesSesiones, [sesion.id]], detalle);
+  cliente.setQueryData([...claveConsultaMisReservas, usuario.identificador], reservas);
+  Object.assign(globalThis, { __parametrosRuta: { sesionId: SESION_VISUAL_DETALLE } });
+}
+
 function elegirPantalla() {
   if (nombrePantalla === 'inicio') {
     sembrarInicio();
@@ -75,6 +91,11 @@ function elegirPantalla() {
   if (nombrePantalla === 'clases') {
     sembrarClases();
     return <PantallaClases />;
+  }
+
+  if (nombrePantalla === 'clase-detalle') {
+    sembrarClaseDetalle();
+    return <PantallaDetalleSesion />;
   }
 
   return <PantallaProgreso />;

@@ -50,7 +50,7 @@ const SIN_ENTORNO = {
     'export class AsyncLocalStorage { getStore() { return undefined; } run(_almacen, tarea) { return tarea(); } }',
   'expo-modules-core': '',
   'expo-router':
-    'export const Link = ({ children }) => children; export const useRouter = () => ({ back() {}, canGoBack() { return false; }, push() {}, replace() {} }); export const useLocalSearchParams = () => ({}); export const Redirect = () => null;',
+    'export const Link = ({ children }) => children; export const useRouter = () => ({ back() {}, canGoBack() { return false; }, push() {}, replace() {} }); export const useLocalSearchParams = () => globalThis.__parametrosRuta ?? {}; export const Redirect = () => null;',
   'expo-file-system':
     'export class File { constructor() {} async arrayBuffer() { return new ArrayBuffer(0); } }',
   'expo-image-picker':
