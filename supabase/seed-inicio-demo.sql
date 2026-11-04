@@ -105,6 +105,18 @@ begin
     ('FUNCIONAL', 'Funcional', 'Circuitos de fuerza y resistencia.', true)
   on conflict (codigo) do nothing;
 
+  -- Intensidad y calorías que muestra la tarjeta del catálogo.
+  update public.clases c
+     set intensidad = v.intensidad,
+         kcal_estimadas = v.kcal
+    from (values
+      ('CROSS', 'alta', 450),
+      ('SPINNING', 'alta', 520),
+      ('FUNCIONAL', 'media', 320),
+      ('YOGA', 'baja', 180)
+    ) as v(codigo, intensidad, kcal)
+   where c.codigo = v.codigo;
+
   -- Seis semanas consecutivas con clase: alimentan la racha.
   for v_indice in 1..6 loop
     v_dia := v_hoy - 7 * v_indice;
