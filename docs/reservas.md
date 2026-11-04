@@ -29,3 +29,18 @@ La herramienta MCP de Figma requiere autenticación no disponible en esta
 sesión. Se reutilizan el tema, `Boton`, `TarjetaSesionClase`, la navegación y
 los patrones de estado presentes en el proyecto; no se pudo validar el frame
 visual específico de Mis clases ni los diálogos de reserva/cancelación.
+
+## Uso en el inicio
+
+La sección **TU PRÓXIMA CLASE** reutiliza la misma consulta de reservas propias:
+elige la reserva vigente (`estado = 'reservada'`) con hora de inicio futura más
+cercana y la muestra con día, hora, clase, persona instructora y sala. La cifra
+"clases reservadas esta semana" cuenta las reservas vigentes dentro de la semana
+de America/Lima (lunes a domingo).
+
+La sala se guarda en `sesiones_clase.sala` (migración
+`20261103000013_sesiones_sala_detalle.sql`). El nombre de la persona instructora
+se lee con la función `public.detalle_sesion_clase(p_sesion_id)`: `profiles` sólo
+es legible por su titular (`profiles_select_own`), así que la función devuelve
+únicamente el nombre visible y la sala de una sesión de una clase activa. La app
+no consulta `profiles` de terceros ni recibe el avatar ni el correo del personal.
