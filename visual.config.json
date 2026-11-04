@@ -128,5 +128,31 @@
       "alto": 1688
     },
     "umbralRmse": 0.15
+  },
+  "cancelar-reserva": {
+    "ruta": "/cancelar-reserva?reservaId=2b7c8d90-0000-4000-8000-000000000003",
+    "referencia": "design/verificacion/cancelar-reserva/figma.png",
+    "artefactos": "design/verificacion/cancelar-reserva",
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
+    "escala": 2,
+    "relojFijo": "2026-11-04T15:36:00Z",
+    "esperaTexto": "INNOVA FITNESS",
+    "esperaHidratacion": "SÍ, CANCELAR RESERVA",
+    "recorteReferencia": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1688
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1688
+    },
+    "umbralRmse": 0.16
   }
 }
