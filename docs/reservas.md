@@ -60,3 +60,15 @@ pantalla traduce el rechazo con `mensajeErrorReserva`.
 El instructor y la sala de toda la lista se leen en una sola llamada a
 `public.detalles_sesiones_clase(uuid[])`, que devuelve únicamente el nombre
 visible y la sala de las sesiones de clases activas.
+
+## Detalle de la clase
+
+El detalle muestra fecha, horario con duración, sala, entrenador y cupos. La sala y
+el nombre visible del instructor llegan de `detalles_sesiones_clase(uuid[])`, la
+misma función acotada que usa el catálogo; los cupos siguen siendo el máximo
+configurado y no plazas libres.
+
+La barra inferior fija reserva con la misma RPC del catálogo. Si la persona ya
+tiene una reserva vigente para la sesión, la barra queda en `YA RESERVADA` y no
+dispara otra reserva. El botón de compartir usa el menú del sistema con el nombre
+de la clase, la fecha y el horario.
