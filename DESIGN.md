@@ -86,6 +86,7 @@ La biblioteca de Figma establece estos patrones:
 - **Checkbox:** estados sin marcar y marcado.
 - **Selector de fechas:** reutilizar el componente de la biblioteca cuando el flujo permita filtrar por fecha.
 - **Tarjeta de clase:** agrupar nombre y nivel, fecha y horario, cupos disponibles y acción de reserva. No ocultar datos esenciales detrás de iconos.
+- **Diálogos:** `ModalDialogo` (`src/components/organisms/ModalDialogo.tsx`) reemplaza los `Alert` del sistema para confirmaciones y avisos. Usa `Modal` de React Native con fondo `rgba(8, 10, 26, 0.72)`, tarjeta `surfaceRaised` de radio 20 y padding 24, título Outfit SemiBold 20, mensaje Plus Jakarta Sans 14 y acciones con el átomo `Boton` (principal y secundario, 52 px de alto). El tono (`neutral`, `exito`, `error`) sólo cambia el halo del ícono; nunca comunica estado sin texto. `useMensajeModal` + `AvisoModal` cubren el aviso de una sola acción.
 - **Navegación inferior:** cuatro destinos estables (Inicio, Clases, Progreso y Perfil), con el estado activo reconocible.
 
 En el repo, las piezas compartidas se ubican en `src/components/atoms/`, `src/components/molecules/` y `src/components/organisms/`. El botón, el campo con etiqueta, el filtro temporal, el selector de fecha y la tarjeta de clase son patrones reutilizables; Expo Router implementa la navegación inferior.
