@@ -72,3 +72,17 @@ La barra inferior fija reserva con la misma RPC del catálogo. Si la persona ya
 tiene una reserva vigente para la sesión, la barra queda en `YA RESERVADA` y no
 dispara otra reserva. El botón de compartir usa el menú del sistema con el nombre
 de la clase, la fecha y el horario.
+
+## Confirmación de la reserva
+
+Cuando la RPC de reserva responde con éxito, el catálogo y el detalle navegan a
+`reserva-confirmada` en lugar de mostrar un diálogo. La pantalla del frame
+`89:3313` arma el ticket con datos reales: clase, día y horario en America/Lima,
+sala e instructor (`detalles_sesiones_clase`) y el primer nombre del titular.
+
+El plazo de cancelación sale de `configuracion_gimnasio.horas_cancelacion_temprana`;
+si el gimnasio no lo expone, la pantalla no inventa un plazo y remite a la
+política del gimnasio. El botón **Agregar al calendario** usa `expo-calendar`:
+pide permiso, elige el primer calendario editable y crea el evento; si el permiso
+se niega o el dispositivo no tiene calendario, explica el motivo sin romper el
+flujo. **Ver mis clases** abre el historial de reservas.

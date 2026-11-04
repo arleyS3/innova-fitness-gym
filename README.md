@@ -14,6 +14,7 @@ App móvil multiplataforma con React Native, Expo Router y Supabase. La autentic
 | **AsyncStorage**                             | Persistir localmente la sesión de Supabase en el dispositivo.                                                                                  |
 | **Zod**                                      | Validar el formato del correo y las credenciales antes de enviarlas.                                                                           |
 | **Expo Linking y WebBrowser**                | Abrir Google OAuth y volver a la app mediante el callback de PKCE.                                                                             |
+| **Expo Calendar**                            | Agregar la clase reservada al calendario del dispositivo con permiso explícito.                                                                |
 | **Expo Font, Outfit y Plus Jakarta Sans**    | Cargar las tipografías usadas por el diseño de Innova Fitness.                                                                                 |
 | **React Native `StyleSheet` y `src/theme/`** | Aplicar estilos nativos y mantener tokens compartidos de color, espaciado y tipografía.                                                        |
 | **Supabase CLI**                             | Levantar una instancia local, crear migraciones SQL y ejecutar pruebas. El esquema T1–T3 y las pruebas pgTAP están versionados en `supabase/`. |
