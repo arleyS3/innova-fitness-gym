@@ -1,0 +1,158 @@
+name: Release del APK Android
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  CI: 'true'
+  EXPO_NO_GIT_STATUS: '1'
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  release:
+    name: Firmar y publicar el APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validar el tag
+        run: |
+          version=$(node -p "require('./app.json').expo.version")
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::El tag ${GITHUB_REF_NAME} no coincide con"
+            echo "expo.version de app.json (${version})."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "::error::El tag ${GITHUB_REF_NAME} no está en main."
+            exit 1
+          fi
+          echo "APK_VERSION=${version}" >> "$GITHUB_ENV"
+      - name: Verificar la configuración pública de Supabase
+        run: |
+          faltantes=''
+          for nombre in EXPO_PUBLIC_SUPABASE_URL \
+            EXPO_PUBLIC_SUPABASE_ANON_KEY; do
+            if [ -z "${!nombre}" ]; then faltantes="$faltantes $nombre"; fi
+          done
+          if [ -n "$faltantes" ]; then
+            echo "::error::Faltan variables del repositorio:$faltantes"
+            echo "Cargalas en Settings → Secrets and variables → Actions"
+            echo "→ Variables. Sin ellas la app no arranca."
+            exit 1
+          fi
+      - name: Verificar las credenciales de firma
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          faltantes=''
+          for nombre in ANDROID_KEYSTORE_BASE64 \
+            ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS \
+            ANDROID_KEY_PASSWORD ANDROID_CERT_SHA256; do
+            if [ -z "${!nombre}" ]; then faltantes="$faltantes $nombre"; fi
+          done
+          if [ -n "$faltantes" ]; then
+            echo "::error::Faltan secretos de firma:$faltantes"
+            echo "Sin la clave de release no se publica un APK: mirá"
+            echo "docs/release-android.md para generarla y cargarla."
+            exit 1
+          fi
+      - name: Decodificar el keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          keystore="${RUNNER_TEMP}/release.keystore"
+          umask 077
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" \
+            | base64 --decode > "$keystore"
+          echo "ANDROID_KEYSTORE_PATH=${keystore}" >> "$GITHUB_ENV"
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+      - name: Ajustar la versión de Android
+        run: |
+          jq --argjson codigo "${GITHUB_RUN_NUMBER}" \
+            '.expo.android.versionCode = $codigo' app.json > app.json.nuevo
+          mv app.json.nuevo app.json
+          echo "versionCode ${GITHUB_RUN_NUMBER}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Generar el proyecto nativo
+        run: pnpm exec expo prebuild --platform android --no-install
+      - name: Preparar la firma de release
+        run: node scripts/firmar-apk-android.mjs
+      - name: Configurar la caché de Gradle
+        uses: gradle/actions/setup-gradle@v4
+      # El APK publicado apunta a celulares reales (arm64). Compilar las
+      # cuatro arquitecturas de C++ no entraría en el tiempo del runner.
+      - name: Compilar el APK de release
+        run: >-
+          ./gradlew :app:assembleRelease --no-daemon
+          -PreactNativeArchitectures=arm64-v8a
+        working-directory: android
+      - name: Verificar la firma del APK
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          apksigner=$(find "${ANDROID_HOME}/build-tools" -name apksigner \
+            -type f | sort -V | tail -1)
+          if [ -z "$apksigner" ]; then
+            echo "::error::No se encontró apksigner en el SDK de Android."
+            exit 1
+          fi
+          "$apksigner" verify --print-certs "$apk" > "${RUNNER_TEMP}/firma.txt"
+          huella=$(grep -m1 'SHA-256 digest' "${RUNNER_TEMP}/firma.txt" \
+            | cut -d: -f2- | tr -d ' :' | tr 'A-F' 'a-f')
+          esperada=$(printf '%s' "${ANDROID_CERT_SHA256}" \
+            | tr -d ' :' | tr 'A-F' 'a-f')
+          if [ "$huella" != "$esperada" ]; then
+            echo "::error::El APK no está firmado con la clave de release."
+            echo "Esperada: ${esperada}"
+            echo "Obtenida: ${huella}"
+            exit 1
+          fi
+          echo "::notice::Firma de release verificada: ${huella}"
+      - name: Preparar los artefactos
+        run: |
+          mkdir -p artefactos
+          apk="innova-fitness-gym-${APK_VERSION}.apk"
+          origen=android/app/build/outputs/apk/release/app-release.apk
+          cp "$origen" "artefactos/${apk}"
+          (cd artefactos && sha256sum "$apk" > SHA256SUMS)
+          cat artefactos/SHA256SUMS
+      - name: Publicar la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" artefactos/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" artefactos/* \
+              --title "Innova Fitness Gym $GITHUB_REF_NAME" \
+              --generate-notes
+          fi

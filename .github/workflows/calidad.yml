@@ -25,3 +25,33 @@ jobs:
         run: pnpm run calidad
       - name: Ejecutar pruebas unitarias y de regresión
         run: pnpm run test
+
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+      - name: Instalar Chromium de Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Instalar ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
+      - name: Verificar las pantallas contra Figma
+        run: node scripts/verificar-visual.mjs progreso
+      - name: Publicar los artefactos de la comparación
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verificacion-visual
+          path: design/verificacion/**/*.png
+          if-no-files-found: ignore

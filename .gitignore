@@ -7,10 +7,11 @@ dist/
 web-build/
 expo-env.d.ts
 
-# Plataformas nativas
+# Plataformas nativas y firma
 .kotlin/
 *.orig.*
 *.jks
+*.keystore*
 *.p8
 *.p12
 *.key
@@ -42,3 +43,21 @@ yarn-error.*
 # Carpetas nativas generadas
 /ios
 /android
+
+# Verificación visual: bundle y artefactos generados (la referencia de Figma sí se versiona)
+/.visual
+design/verificacion/*/captura.png
+design/verificacion/*/captura-recortada.png
+design/verificacion/*/referencia-recortada.png
+design/verificacion/*/diferencia.png
+design/verificacion/*/montaje.png
+# Documentos de trabajo ODD; no se versionan
+odd/
+
+# Artefactos locales que no se versionan
+phanes.db
+phanes.db-shm
+phanes.db-wal
+/.figma
+supabase/.temp
+supabase/supabase/.temp

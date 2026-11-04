@@ -1,0 +1,33 @@
+name: Reporte de error
+description: Reporta un problema para que el equipo pueda corregirlo.
+title: '[Error]: '
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción del problema
+      description: Explica qué sucede y cuál es su impacto.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Pasos para reproducir
+      description: Indica cómo observar el problema.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamiento esperado
+      description: Describe qué debería suceder.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto adicional
+      description: Agrega evidencia, referencias o detalles del entorno.
+    validations:
+      required: false

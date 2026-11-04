@@ -1,6 +1,6 @@
 # Innova Fitness Gym
 
-App móvil multiplataforma con React Native, Expo Router y Supabase. La autenticación está implementada: inicio de sesión, registro, confirmación de correo, recuperación de contraseña y Google OAuth con PKCE. El esquema inicial de perfiles, membresías, clases, reservas y progreso está versionado en `supabase/migrations/`. La pantalla de Inicio está implementada parcialmente: falta conectar membresía, métricas y próximas clases; las demás pantallas del gimnasio siguen siendo placeholders. Para probar la autenticación en vivo hay que configurar el proyecto Supabase y sus proveedores.
+App móvil multiplataforma con React Native, Expo Router y Supabase. La autenticación está implementada: inicio de sesión, registro, confirmación de correo, recuperación de contraseña y Google OAuth con PKCE. El esquema inicial de perfiles, membresías, clases, reservas y progreso está versionado en `supabase/migrations/`. La pantalla de Inicio está implementada parcialmente: falta conectar membresía, métricas y próximas clases; El pase QR está implementado con un pase efímero emitido por Supabase; las demás pantallas del gimnasio siguen siendo placeholders. Para probar la autenticación en vivo hay que configurar el proyecto Supabase y sus proveedores.
 
 ## Tecnologías utilizadas y para qué sirven
 
@@ -21,8 +21,9 @@ App móvil multiplataforma con React Native, Expo Router y Supabase. La autentic
 | **ESLint, Prettier y TypeScript**            | Revisar lint, formato y tipos mediante `pnpm calidad`.                                                                                         |
 | **Node.js `node:test`**                      | Ejecutar pruebas de validación de credenciales y del contrato del repositorio de autenticación.                                                |
 | **Husky, lint-staged y Commitlint**          | Ejecutar verificaciones sobre archivos staged y validar el encabezado de los commits.                                                          |
+| **GitHub Actions**                           | Ejecutar los controles de calidad, la verificación visual y compilar el APK de prueba en cada pull request.                                    |
 
-La arquitectura separa las rutas (`src/app/`), las características de negocio (`src/features/`) y el tema compartido (`src/theme/`). Para instalar el proyecto y recorrer el onboarding paso a paso, consultá [Empezar a contribuir](./docs/contributing.md). Para la documentación de Supabase, base de datos y migraciones, empezá por la [guía central de Supabase para el equipo](./docs/supabase.md).
+La arquitectura separa las rutas (`src/app/`), las características de negocio (`src/features/`) y el tema compartido (`src/theme/`). Para instalar el proyecto y recorrer el onboarding paso a paso, consultá [Empezar a contribuir](./docs/contributing.md). Para la documentación de Supabase, base de datos y migraciones, empezá por la [guía central de Supabase para el equipo](./docs/supabase.md). Para compilar, firmar y publicar el APK, seguí la [guía del APK de Android](./docs/release-android.md).
 
 ## Preparar el entorno de desarrollo
 
