@@ -35,8 +35,7 @@ export function PantallaReservas() {
     const fecha = reserva.inicio
       ? new Intl.DateTimeFormat('es-PE', {
           dateStyle: 'full',
-          hour: '2-digit',
-          minute: '2-digit',
+          timeStyle: 'short',
           timeZone: 'America/Lima',
         }).format(new Date(reserva.inicio))
       : 'Horario no disponible';
