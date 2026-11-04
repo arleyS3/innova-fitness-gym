@@ -1,43 +1,84 @@
-import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
-import { colors, spacing, typography } from '@/theme';
+import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
+import { mensajeErrorReserva } from '@/features/reservas/domain/mensajeErrorReserva';
+import { useReservarSesion } from '@/features/reservas/hooks/useReservarSesion';
+import { colors, fontFamily, spacing } from '@/theme';
 
 import { TarjetaSesionClase } from '../components/TarjetaSesionClase';
-import type { FiltroFechaClases } from '../domain/Clase';
+import type { FiltroFechaClases, SesionClase } from '../domain/Clase';
 import { filtrarSesionesPorFecha } from '../domain/filtrarSesionesPorFecha';
-import { useSesionesClases } from '../hooks/useSesionesClases';
+import { useCatalogoClases } from '../hooks/useCatalogoClases';
 
 const FILTROS: { etiqueta: string; valor: FiltroFechaClases }[] = [
-  { etiqueta: 'Hoy', valor: 'hoy' },
-  { etiqueta: 'Mañana', valor: 'manana' },
-  { etiqueta: 'Semana', valor: 'semana' },
+  { etiqueta: 'HOY', valor: 'hoy' },
+  { etiqueta: 'MAÑANA', valor: 'manana' },
+  { etiqueta: 'SEMANA', valor: 'semana' },
 ];
 
-/** Muestra las próximas sesiones y permite filtrarlas por fecha local del gimnasio. */
+/**
+ * Catálogo de clases grupales del frame `28:843`.
+ *
+ * Cada tarjeta abre el detalle de la sesión y reserva en el lugar, sin navegar.
+ */
 export function PantallaClases() {
   const router = useRouter();
   const [filtro, setFiltro] = useState<FiltroFechaClases>('hoy');
-  const sesionesQuery = useSesionesClases();
-  const sesiones = sesionesQuery.data ?? [];
-  const sesionesFiltradas = filtrarSesionesPorFecha(sesiones, filtro);
+  const [reservandoId, setReservandoId] = useState<string | null>(null);
+  const reservaEnCurso = useRef(false);
+  const usuarioQuery = useUsuarioActual();
+  const reservarMutation = useReservarSesion();
+  const { tarjetas, cargando, error, reintentar } = useCatalogoClases();
+
+  const tarjetasPorId = new Map(tarjetas.map((tarjeta) => [tarjeta.sesion.id, tarjeta] as const));
+  const tarjetasFiltradas = filtrarSesionesPorFecha(
+    tarjetas.map((tarjeta) => tarjeta.sesion),
+    filtro,
+  ).flatMap((sesion) => {
+    const tarjeta = tarjetasPorId.get(sesion.id);
+
+    return tarjeta ? [tarjeta] : [];
+  });
+
+  function reservarSesion(sesion: SesionClase) {
+    if (reservaEnCurso.current || usuarioQuery.isPending || usuarioQuery.isFetching) {
+      return;
+    }
+
+    if (!usuarioQuery.data) {
+      Alert.alert('Inicia sesión', 'Inicia sesión para reservar esta clase.');
+      return;
+    }
+
+    reservaEnCurso.current = true;
+    setReservandoId(sesion.id);
+    void reservarMutation
+      .mutateAsync(sesion.id)
+      .then(() => {
+        Alert.alert('Reserva confirmada', 'Tu lugar quedó reservado. Puedes verla en Mis clases.');
+      })
+      .catch((errorReserva: unknown) => {
+        const detalle = errorReserva instanceof Error ? errorReserva.message : '';
+        Alert.alert('No se pudo reservar', mensajeErrorReserva(detalle));
+      })
+      .finally(() => {
+        reservaEnCurso.current = false;
+        setReservandoId(null);
+      });
+  }
 
   return (
     <View style={estilos.pantalla}>
       <EncabezadoPrincipal />
       <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
-        <View style={estilos.introduccion}>
-          <Text accessibilityRole="header" style={estilos.titulo}>
-            CLASES GRUPALES
-          </Text>
-          <Text style={estilos.descripcion}>
-            Encuentra una sesión para tu próximo entrenamiento.
-          </Text>
-        </View>
+        <Text accessibilityRole="header" style={estilos.titulo}>
+          CLASES GRUPALES
+        </Text>
 
         <View accessibilityLabel="Filtrar clases por fecha" style={estilos.filtros}>
           {FILTROS.map((opcion) => (
@@ -50,9 +91,9 @@ export function PantallaClases() {
           ))}
         </View>
 
-        {sesionesQuery.isPending ? (
+        {cargando ? (
           <View
-            accessibilityLabel="Cargando sesiones"
+            accessibilityLabel="Cargando clases"
             accessibilityLiveRegion="polite"
             accessibilityRole="progressbar"
             style={estilos.estado}
@@ -60,25 +101,25 @@ export function PantallaClases() {
             <ActivityIndicator color={colors.action} size="large" />
             <Text style={estilos.textoEstado}>Cargando clases…</Text>
           </View>
-        ) : sesionesQuery.isError ? (
+        ) : error ? (
           <View accessibilityRole="alert" style={estilos.estado}>
             <Text style={estilos.tituloEstado}>No pudimos cargar las clases</Text>
             <Text style={estilos.textoEstado}>Revisa tu conexión e inténtalo nuevamente.</Text>
             <Boton
-              alPresionar={() => void sesionesQuery.refetch()}
+              alPresionar={reintentar}
               estilo={estilos.reintentar}
               titulo="Reintentar"
               variante="secundario"
             />
           </View>
-        ) : sesiones.length === 0 ? (
+        ) : tarjetas.length === 0 ? (
           <View style={estilos.estado}>
             <Text style={estilos.tituloEstado}>No hay clases programadas</Text>
             <Text style={estilos.textoEstado}>
               Cuando haya nuevas sesiones disponibles, aparecerán aquí.
             </Text>
           </View>
-        ) : sesionesFiltradas.length === 0 ? (
+        ) : tarjetasFiltradas.length === 0 ? (
           <View style={estilos.estado}>
             <Text style={estilos.tituloEstado}>No hay clases para este periodo</Text>
             <Text style={estilos.textoEstado}>
@@ -87,16 +128,19 @@ export function PantallaClases() {
           </View>
         ) : (
           <View style={estilos.lista}>
-            {sesionesFiltradas.map((sesion) => (
+            {tarjetasFiltradas.map((tarjeta) => (
               <TarjetaSesionClase
-                key={sesion.id}
+                key={tarjeta.sesion.id}
                 alAbrir={() =>
                   router.push({
                     pathname: '/clase/[sesionId]',
-                    params: { sesionId: sesion.id },
+                    params: { sesionId: tarjeta.sesion.id },
                   })
                 }
-                sesion={sesion}
+                alReservar={() => reservarSesion(tarjeta.sesion)}
+                presentacion={tarjeta.presentacion}
+                reservando={reservandoId === tarjeta.sesion.id}
+                sesion={tarjeta.sesion}
               />
             ))}
           </View>
@@ -117,23 +161,19 @@ const estilos = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
   },
-  introduccion: {
-    gap: spacing.xs,
-  },
   titulo: {
-    ...typography.title,
     color: colors.text,
-  },
-  descripcion: {
-    ...typography.body,
-    color: colors.textMuted,
+    fontFamily: fontFamily.outfit.semiBold,
+    fontSize: 22,
+    letterSpacing: 0.55,
+    lineHeight: 30,
   },
   filtros: {
     flexDirection: 'row',
     gap: spacing.sm,
   },
   lista: {
-    gap: spacing.md,
+    gap: spacing.smPlus,
   },
   estado: {
     alignItems: 'center',
@@ -145,13 +185,17 @@ const estilos = StyleSheet.create({
     padding: spacing.lg,
   },
   tituloEstado: {
-    ...typography.subtitle,
     color: colors.text,
+    fontFamily: fontFamily.outfit.semiBold,
+    fontSize: 18,
+    lineHeight: 24,
     textAlign: 'center',
   },
   textoEstado: {
-    ...typography.body,
     color: colors.textMuted,
+    fontFamily: fontFamily.plusJakartaSans.regular,
+    fontSize: 14,
+    lineHeight: 21,
     textAlign: 'center',
   },
   reintentar: {

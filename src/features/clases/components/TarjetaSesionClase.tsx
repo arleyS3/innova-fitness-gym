@@ -1,120 +1,386 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ImageSourcePropType,
+} from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { colors, spacing, typography } from '@/theme';
+import { colors, fontFamily } from '@/theme';
 
 import type { SesionClase } from '../domain/Clase';
-import { formatearSesionEnLima } from '../domain/filtrarSesionesPorFecha';
+import type { PresentacionSesion } from '../domain/presentacionCatalogo';
 
-type TarjetaSesionClaseProps = {
-  sesion: SesionClase;
-  alAbrir: () => void;
+/** Alto de la portada de la tarjeta en el frame `28:843`. */
+const ALTURA_PORTADA = 150;
+
+/** Identificador del degradado inferior de la portada. */
+const ID_GRADIENTE = 'gradienteTarjetaClase';
+
+/** Portada por código de clase; las clases sin foto dejan el fondo liso. */
+const PORTADAS_CLASE: Partial<Record<string, ImageSourcePropType>> = {
+  CROSS: require('../../../../assets/images/clases/cross-training-44f176.png'),
+  SPINNING: require('../../../../assets/images/clases/spinning-44f176.png'),
 };
 
-/** Presenta la información existente de una sesión y permite abrir su detalle. */
-export function TarjetaSesionClase({ sesion, alAbrir }: TarjetaSesionClaseProps) {
-  const horario = formatearSesionEnLima(sesion.inicio, sesion.fin);
+const ICONO_INTENSIDAD = require('../../../../assets/icons/clases/intensidad.png');
+const ICONO_RELOJ = require('../../../../assets/icons/clases/reloj.png');
+const ICONO_PERSONAS = require('../../../../assets/icons/clases/personas.png');
+const ICONO_RESERVAR = require('../../../../assets/icons/clases/reservar.png');
+
+/** Propiedades de la tarjeta del catálogo de clases. */
+type TarjetaSesionClaseProps = {
+  sesion: SesionClase;
+  presentacion: PresentacionSesion;
+  alAbrir: () => void;
+  alReservar: () => void;
+  reservando: boolean;
+};
+
+/**
+ * Tarjeta del catálogo de clases según el frame `28:843`.
+ *
+ * La portada y el cuerpo abren el detalle de la sesión; el botón inferior
+ * reserva en el lugar, sin pasar por el detalle.
+ */
+export function TarjetaSesionClase({
+  sesion,
+  presentacion,
+  alAbrir,
+  alReservar,
+  reservando,
+}: TarjetaSesionClaseProps) {
+  const portada = PORTADAS_CLASE[sesion.clase.codigo];
+  const reservada = presentacion.reservada;
+  const ocupada = reservada || reservando;
+  const textoCta = reservando ? 'RESERVANDO…' : reservada ? 'RESERVADA' : 'RESERVAR';
+  const etiquetaAccesible = [
+    presentacion.nombre,
+    presentacion.horario,
+    presentacion.coach,
+    presentacion.sala,
+  ]
+    .filter((parte): parte is string => Boolean(parte))
+    .join(', ');
 
   return (
-    <Pressable
-      accessibilityHint="Abre el detalle de la sesión"
-      accessibilityLabel={`${sesion.clase.nombre}, ${horario.fecha}, ${horario.horario}`}
-      accessibilityRole="button"
-      onPress={alAbrir}
-      style={({ pressed }) => [estilos.tarjeta, pressed && estilos.presionada]}
-    >
-      <View style={estilos.acento} />
-      <View style={estilos.contenido}>
-        <View style={estilos.encabezado}>
-          <Text style={estilos.nombre}>{sesion.clase.nombre}</Text>
-          <Text style={estilos.flecha} accessible={false}>
-            ›
-          </Text>
-        </View>
-        {sesion.clase.descripcion ? (
-          <Text numberOfLines={2} style={estilos.descripcion}>
-            {sesion.clase.descripcion}
-          </Text>
-        ) : null}
-        <View style={estilos.detalles}>
-          <Text style={estilos.fecha}>{horario.fecha}</Text>
-          <Text style={estilos.hora}>{horario.horario}</Text>
-          {horario.duracionMinutos > 0 ? (
-            <Text style={estilos.duracion}>{horario.duracionMinutos} min</Text>
+    <View style={estilos.tarjeta}>
+      <Pressable
+        accessibilityHint="Abre el detalle de la sesión"
+        accessibilityLabel={`${etiquetaAccesible}. Abre el detalle`}
+        accessibilityRole="button"
+        onPress={alAbrir}
+        style={({ pressed }) => pressed && estilos.presionada}
+      >
+        <View style={estilos.portada}>
+          {portada ? (
+            <Image accessible={false} resizeMode="cover" source={portada} style={estilos.foto} />
           ) : null}
+          <View pointerEvents="none" style={estilos.capaGradiente}>
+            <Svg height="100%" width="100%">
+              <Defs>
+                <LinearGradient id={ID_GRADIENTE} x1="0" x2="0" y1="0" y2="1">
+                  <Stop offset="0" stopColor="#080A1A" stopOpacity={0} />
+                  <Stop offset={0.28} stopColor="#080A1A" stopOpacity={0.5} />
+                  <Stop offset="1" stopColor="#080A1A" />
+                </LinearGradient>
+              </Defs>
+              <Rect fill={`url(#${ID_GRADIENTE})`} height="100%" width="100%" />
+            </Svg>
+          </View>
+
+          <View pointerEvents="none" style={estilos.filaEtiquetas}>
+            {presentacion.sala ? (
+              <View style={estilos.etiquetaSala}>
+                <Text style={estilos.textoSala}>{presentacion.sala}</Text>
+              </View>
+            ) : null}
+            {presentacion.etiquetaIntensidad ? (
+              <View
+                style={[
+                  estilos.etiquetaIntensidad,
+                  !presentacion.sala && estilos.etiquetaIntensidadSola,
+                ]}
+              >
+                <Image
+                  accessible={false}
+                  resizeMode="contain"
+                  source={ICONO_INTENSIDAD}
+                  style={estilos.iconoIntensidad}
+                />
+                <Text style={estilos.textoIntensidad}>{presentacion.etiquetaIntensidad}</Text>
+              </View>
+            ) : null}
+          </View>
         </View>
-        <Text style={estilos.cupo}>Cupo máximo: {sesion.cupo}</Text>
-        <Text style={estilos.accion}>Ver detalles</Text>
+
+        <View style={estilos.cuerpo}>
+          <View style={estilos.filaNombre}>
+            <Text numberOfLines={2} style={estilos.nombre}>
+              {presentacion.nombre}
+            </Text>
+            {presentacion.kcal ? (
+              <View style={estilos.pildoraKcal}>
+                <Text style={estilos.textoKcal}>{presentacion.kcal}</Text>
+              </View>
+            ) : null}
+          </View>
+
+          <View style={estilos.filaHorario}>
+            <Image
+              accessible={false}
+              resizeMode="contain"
+              source={ICONO_RELOJ}
+              style={estilos.iconoReloj}
+            />
+            <Text style={estilos.textoHorario}>{presentacion.horario}</Text>
+          </View>
+
+          <View style={estilos.filaCoach}>
+            <Image
+              accessible={false}
+              resizeMode="contain"
+              source={ICONO_PERSONAS}
+              style={estilos.iconoPersonas}
+            />
+            {presentacion.coach ? (
+              <>
+                <Text numberOfLines={1} style={estilos.textoCoach}>
+                  {presentacion.coach}
+                </Text>
+                <Text style={estilos.separador}>•</Text>
+              </>
+            ) : null}
+            <Text numberOfLines={1} style={estilos.textoCupos}>
+              {presentacion.cupos}
+            </Text>
+          </View>
+        </View>
+      </Pressable>
+
+      <View style={estilos.contenedorCta}>
+        <Pressable
+          accessibilityLabel={reservada ? 'Reservada' : reservando ? 'Reservando' : 'Reservar'}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: ocupada }}
+          disabled={ocupada}
+          onPress={alReservar}
+          style={({ pressed }) => [
+            estilos.cta,
+            !ocupada && estilos.ctaBrillo,
+            reservada && estilos.ctaReservada,
+            pressed && !ocupada && estilos.presionada,
+          ]}
+        >
+          {reservando ? (
+            <ActivityIndicator color="#FFFFFF" size="small" />
+          ) : reservada ? null : (
+            <Image
+              accessible={false}
+              resizeMode="contain"
+              source={ICONO_RESERVAR}
+              style={estilos.iconoCta}
+            />
+          )}
+          <Text style={estilos.textoCta}>{textoCta}</Text>
+        </Pressable>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
 const estilos = StyleSheet.create({
   tarjeta: {
+    backgroundColor: colors.surfaceGlass,
+    borderRadius: 16,
+    elevation: 8,
+    overflow: 'hidden',
+    shadowColor: '#000000',
+    shadowOffset: { height: 9, width: 0 },
+    shadowOpacity: 0.4,
+    shadowRadius: 20,
+  },
+  portada: {
     backgroundColor: colors.surface,
-    borderColor: colors.divider,
-    borderRadius: 18,
-    borderWidth: 1,
-    flexDirection: 'row',
+    height: ALTURA_PORTADA,
     overflow: 'hidden',
   },
-  acento: {
-    backgroundColor: colors.action,
-    width: 4,
+  foto: {
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
   },
-  contenido: {
-    flex: 1,
-    gap: spacing.sm,
-    padding: spacing.md,
+  capaGradiente: {
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
   },
-  encabezado: {
+  filaEtiquetas: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    left: 12,
+    position: 'absolute',
+    right: 12,
+    top: 12,
+  },
+  etiquetaSala: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(11,13,29,0.8)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  textoSala: {
+    color: colors.supportBlue,
+    fontFamily: fontFamily.outfit.semiBold,
+    fontSize: 10,
+    letterSpacing: 1,
+    lineHeight: 14,
+    textTransform: 'uppercase',
+  },
+  etiquetaIntensidad: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(109,17,173,0.9)',
+    borderRadius: 999,
+    flexDirection: 'row',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  etiquetaIntensidadSola: {
+    marginLeft: 'auto',
+  },
+  iconoIntensidad: {
+    height: 10.5,
+    tintColor: '#D7A4FF',
+    width: 9,
+  },
+  textoIntensidad: {
+    color: '#D7A4FF',
+    fontFamily: fontFamily.outfit.semiBold,
+    fontSize: 10,
+    lineHeight: 14,
+  },
+  cuerpo: {
+    padding: 16,
+  },
+  filaNombre: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: spacing.sm,
-    justifyContent: 'space-between',
+    gap: 8,
   },
   nombre: {
-    ...typography.subtitle,
     color: colors.text,
-    flex: 1,
+    flexShrink: 1,
+    fontFamily: fontFamily.outfit.bold,
+    fontSize: 17,
+    lineHeight: 22,
   },
-  flecha: {
-    color: colors.supportBlue,
-    fontSize: 28,
-    lineHeight: 32,
+  pildoraKcal: {
+    backgroundColor: colors.success,
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
   },
-  descripcion: {
-    ...typography.body,
-    color: colors.textSecondary,
+  textoKcal: {
+    color: colors.successSoft,
+    fontFamily: fontFamily.outfit.bold,
+    fontSize: 10,
+    lineHeight: 14,
   },
-  detalles: {
+  filaHorario: {
     alignItems: 'center',
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: 6,
+    marginTop: 8,
   },
-  fecha: {
-    ...typography.label,
-    color: colors.supportBlue,
+  iconoReloj: {
+    height: 14,
+    tintColor: colors.supportBlue,
+    width: 14,
   },
-  hora: {
-    ...typography.body,
-    color: colors.text,
-  },
-  duracion: {
-    ...typography.label,
-    color: colors.textMuted,
-  },
-  cupo: {
-    ...typography.label,
+  textoHorario: {
     color: colors.textSecondary,
+    flexShrink: 1,
+    fontFamily: fontFamily.plusJakartaSans.regular,
+    fontSize: 13,
+    lineHeight: 18,
   },
-  accion: {
-    ...typography.button,
-    color: colors.supportViolet,
-    marginTop: spacing.xs,
+  filaCoach: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 6,
+  },
+  iconoPersonas: {
+    height: 12,
+    tintColor: colors.supportViolet,
+    width: 16,
+  },
+  textoCoach: {
+    color: colors.textSecondary,
+    flexShrink: 1,
+    fontFamily: fontFamily.plusJakartaSans.regular,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  separador: {
+    color: colors.textMuted,
+    fontFamily: fontFamily.plusJakartaSans.regular,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  textoCupos: {
+    color: colors.successBright,
+    flexShrink: 1,
+    fontFamily: fontFamily.plusJakartaSans.semiBold,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  contenedorCta: {
+    paddingBottom: 16,
+    paddingHorizontal: 16,
+  },
+  cta: {
+    alignItems: 'center',
+    backgroundColor: colors.action,
+    borderRadius: 12,
+    flexDirection: 'row',
+    gap: 6,
+    height: 44,
+    justifyContent: 'center',
+  },
+  ctaBrillo: {
+    elevation: 6,
+    shadowColor: '#9D4EDD',
+    shadowOffset: { height: 0, width: 0 },
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+  },
+  ctaReservada: {
+    backgroundColor: colors.surfaceOverlay,
+  },
+  iconoCta: {
+    height: 15,
+    tintColor: '#FFFFFF',
+    width: 13,
+  },
+  textoCta: {
+    color: '#FFFFFF',
+    fontFamily: fontFamily.outfit.semiBold,
+    fontSize: 14,
+    letterSpacing: 0.7,
+    lineHeight: 18,
+    textTransform: 'uppercase',
   },
   presionada: {
-    opacity: 0.78,
+    opacity: 0.85,
   },
 });
