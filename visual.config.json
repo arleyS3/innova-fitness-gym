@@ -50,5 +50,31 @@
       "alto": 1544
     },
     "umbralRmse": 0.16
+  },
+  "clases": {
+    "ruta": "/",
+    "referencia": "design/verificacion/clases/figma.png",
+    "artefactos": "design/verificacion/clases",
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
+    "escala": 2,
+    "relojFijo": "2026-11-04T15:36:00Z",
+    "esperaTexto": "CLASES GRUPALES",
+    "esperaHidratacion": "RESERVAR",
+    "recorteReferencia": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "umbralRmse": 0.24
   }
 }

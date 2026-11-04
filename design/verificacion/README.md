@@ -47,6 +47,13 @@ de cada corrida. Hoy `progreso` mide **~17 %** porque mantiene desvíos conocido
 (eje del gráfico derivado de los datos reales,
 íconos dibujados con formas del tema y el pill de tendencia redondeado a un decimal).
 
+`clases` mide **~22 %**. El frame `28:843` está escalado 1,526× respecto de su
+componente: sus márgenes de 64,5 px y sus etiquetas de 7,6 px no se copian
+literales, así que la pantalla usa los tokens del design system (márgenes 24,
+etiqueta 12) y conserva composición, colores y jerarquía. El resto del desvío son
+la foto de perfil ausente y los cupos, que muestran el máximo configurado porque
+RLS no expone las reservas de otras personas.
+
 `inicio` mide **~15 %**. Sus desvíos conocidos son la foto de perfil (el fixture no
 tiene avatar y muestra iniciales), el resplandor ambiental de las tarjetas (Figma
 usa `blur` y React Native no lo soporta: se omite) y el ancho fijo de los íconos

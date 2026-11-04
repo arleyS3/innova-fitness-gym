@@ -3,6 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { claveConsultaUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
+import { PantallaClases } from '@/features/clases';
+import { claveConsultaDetallesSesiones } from '@/features/clases/hooks/useCatalogoClases';
+import { claveConsultaSesionesClases } from '@/features/clases/hooks/useSesionesClases';
+import { FIXTURE_CLASES } from '@/features/clases/visual/fixtureClases';
 import { claveConsultaHistorialAsistencias } from '@/features/asistencia/hooks/useHistorialAsistencias';
 import { PantallaInicio } from '@/features/inicio';
 import { claveConsultaDetalleSesion } from '@/features/inicio/hooks/useResumenInicio';
@@ -46,9 +50,37 @@ function sembrarInicio() {
   );
 }
 
+function sembrarClases() {
+  const { usuario, avatar, sesiones, detalles, reservas } = FIXTURE_CLASES;
+
+  cliente.setQueryData(claveConsultaUsuarioActual, usuario);
+  cliente.setQueryData([...claveConsultaAvatar, usuario.identificador], avatar);
+  cliente.setQueryData(claveConsultaNotificaciones, []);
+  cliente.setQueryData(claveConsultaSesionesClases, sesiones);
+  cliente.setQueryData(
+    [...claveConsultaDetallesSesiones, sesiones.map((sesion) => sesion.id)],
+    detalles,
+  );
+  cliente.setQueryData([...claveConsultaMisReservas, usuario.identificador], reservas);
+}
+
 const nombrePantalla = new URLSearchParams(window.location.search).get('pantalla') ?? 'progreso';
-const pantalla =
-  nombrePantalla === 'inicio' ? (sembrarInicio(), (<PantallaInicio />)) : <PantallaProgreso />;
+
+function elegirPantalla() {
+  if (nombrePantalla === 'inicio') {
+    sembrarInicio();
+    return <PantallaInicio />;
+  }
+
+  if (nombrePantalla === 'clases') {
+    sembrarClases();
+    return <PantallaClases />;
+  }
+
+  return <PantallaProgreso />;
+}
+
+const pantalla = elegirPantalla();
 
 const raiz = document.getElementById('root');
 
