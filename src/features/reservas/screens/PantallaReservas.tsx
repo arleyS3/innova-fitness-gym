@@ -1,17 +1,44 @@
+import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
+import { AvisoModal, ModalDialogo, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { colors, spacing, typography } from '@/theme';
 
+import { useDetalleSesionInstructor } from '../../clases/hooks/useDetalleSesionInstructor';
+import type { DetalleSesion } from '@/features/inicio/domain/DetalleSesion';
+
 import type { Reserva } from '../domain/Reserva';
+import { mensajeErrorReserva } from '../domain/mensajeErrorReserva';
+import { useCancelarReserva } from '../hooks/useCancelarReserva';
 import { useMisReservas } from '../hooks/useMisReservas';
 import { TarjetaReserva } from '../components/TarjetaReserva';
 
+const ZONA_HORARIA = 'America/Lima';
+
+const FORMATO_FECHA = new Intl.DateTimeFormat('es-PE', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: ZONA_HORARIA,
+  weekday: 'long',
+  year: 'numeric',
+});
+
+const FORMATO_HORA = new Intl.DateTimeFormat('es-PE', {
+  hour: '2-digit',
+  hourCycle: 'h23',
+  minute: '2-digit',
+  timeZone: ZONA_HORARIA,
+});
+
 /** Presenta las próximas reservas propias y el historial conservado por Supabase. */
 export function PantallaReservas() {
-  const router = useRouter();
   const { reservasQuery, usuarioQuery } = useMisReservas();
+  const cancelarMutation = useCancelarReserva();
+  const aviso = useMensajeModal();
+  const [reservaACancelar, setReservaACancelar] = useState<Reserva | null>(null);
+  const detalleQuery = useDetalleSesionInstructor(reservaACancelar?.sesionId);
   const { proximas, historial } = separarReservas(reservasQuery.data ?? []);
   const usuarioAutenticado =
     !!usuarioQuery.data && !usuarioQuery.isError && !usuarioQuery.isFetching;
@@ -20,8 +47,42 @@ export function PantallaReservas() {
     usuarioQuery.isFetching ||
     (usuarioAutenticado && reservasQuery.isPending);
 
-  function abrirCancelacion(reservaId: string) {
-    router.push({ pathname: '/cancelar-reserva', params: { reservaId } });
+  function abrirCancelacion(reserva: Reserva) {
+    setReservaACancelar(reserva);
+  }
+
+  function conservarReserva() {
+    if (cancelarMutation.isPending) {
+      return;
+    }
+
+    setReservaACancelar(null);
+  }
+
+  function confirmarCancelacion() {
+    if (!reservaACancelar || cancelarMutation.isPending) {
+      return;
+    }
+
+    void cancelarMutation
+      .mutateAsync(reservaACancelar.id)
+      .then(() => {
+        setReservaACancelar(null);
+        aviso.mostrar({
+          titulo: 'Reserva cancelada',
+          mensaje: 'Tu cupo quedó liberado.',
+          tono: 'exito',
+        });
+      })
+      .catch((error: unknown) => {
+        const detalle = error instanceof Error ? error.message : '';
+        setReservaACancelar(null);
+        aviso.mostrar({
+          titulo: 'No se pudo cancelar',
+          mensaje: mensajeErrorReserva(detalle),
+          tono: 'error',
+        });
+      });
   }
 
   return (
@@ -91,7 +152,7 @@ export function PantallaReservas() {
               {proximas.map((reserva) => (
                 <TarjetaReserva
                   key={reserva.id}
-                  alCancelar={() => abrirCancelacion(reserva.id)}
+                  alCancelar={() => abrirCancelacion(reserva)}
                   cancelando={false}
                   proxima
                   reserva={reserva}
@@ -115,8 +176,49 @@ export function PantallaReservas() {
           ) : null}
         </ScrollView>
       </View>
+
+      <ModalDialogo
+        acciones={[
+          {
+            alPresionar: confirmarCancelacion,
+            cargando: cancelarMutation.isPending,
+            titulo: 'SÍ, CANCELAR RESERVA',
+          },
+          { alPresionar: conservarReserva, titulo: 'CONSERVAR RESERVA', variante: 'secundario' },
+        ]}
+        alCerrar={conservarReserva}
+        mensaje={
+          reservaACancelar ? describirReserva(reservaACancelar, detalleQuery.data ?? null) : null
+        }
+        titulo="¿Cancelar tu reserva?"
+        visible={reservaACancelar !== null}
+      />
+      <AvisoModal alCerrar={aviso.cerrar} mensaje={aviso.mensaje} />
     </>
   );
+}
+
+/** Resumen de la reserva para el diálogo de cancelación. */
+function describirReserva(reserva: Reserva, detalle: DetalleSesion | null): string {
+  const nombre = reserva.nombreClase ?? 'Clase no disponible';
+  const fecha = reserva.inicio
+    ? capitalizar(FORMATO_FECHA.format(new Date(reserva.inicio)))
+    : 'Fecha no disponible';
+  const tramo =
+    reserva.inicio && reserva.fin
+      ? `${FORMATO_HORA.format(new Date(reserva.inicio))}–${FORMATO_HORA.format(
+          new Date(reserva.fin),
+        )}`
+      : null;
+  const linea = [tramo, detalle?.sala, detalle?.instructor ? `Coach ${detalle.instructor}` : null]
+    .filter((parte): parte is string => Boolean(parte))
+    .join(' · ');
+
+  return [nombre, fecha, linea].filter(Boolean).join('\n') + '\n\nAl confirmar, liberarás tu cupo.';
+}
+
+function capitalizar(texto: string): string {
+  return texto.charAt(0).toLocaleUpperCase('es-PE') + texto.slice(1);
 }
 
 function separarReservas(reservas: Reserva[]): { proximas: Reserva[]; historial: Reserva[] } {

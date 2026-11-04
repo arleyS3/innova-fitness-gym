@@ -57,9 +57,6 @@ etiqueta 12) y conserva composición, colores y jerarquía. El resto del desvío
 la foto de perfil ausente y los cupos, que muestran el máximo configurado porque
 RLS no expone las reservas de otras personas.
 
-`cancelar-reserva` mide **~13 %**. El frame es un diálogo a pantalla completa sin
-encabezado; la app respeta el padding superior de 96 px y los botones de 48 px.
-
 `reserva-confirmada` mide **~14 %**. Su desvío conocido es el nombre de la clase:
 el frame lo superpone con la píldora `CONFIRMADA` y la app lo deja envolver en dos
 líneas, porque los nombres reales son más largos.

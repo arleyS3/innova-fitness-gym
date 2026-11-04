@@ -17,11 +17,7 @@ import { PantallaInicio } from '@/features/inicio';
 import { claveConsultaDetalleSesion as claveDetalleSesionInicio } from '@/features/inicio/hooks/useResumenInicio';
 import { FIXTURE_INICIO } from '@/features/inicio/visual/fixtureInicio';
 import { claveConsultaMembresiaActual } from '@/features/membresia/hooks/useMembresiaActual';
-import { PantallaCancelarReserva, PantallaReservaConfirmada } from '@/features/reservas';
-import {
-  FIXTURE_CANCELAR_RESERVA,
-  RESERVA_VISUAL_CANCELAR,
-} from '@/features/reservas/visual/fixtureCancelarReserva';
+import { PantallaReservaConfirmada } from '@/features/reservas';
 import { claveConsultaPoliticaCancelacion } from '@/features/reservas/hooks/usePoliticaCancelacion';
 import {
   FIXTURE_RESERVA_CONFIRMADA,
@@ -100,16 +96,6 @@ function sembrarReservaConfirmada() {
   Object.assign(globalThis, { __parametrosRuta: { sesionId: SESION_VISUAL_CONFIRMADA } });
 }
 
-function sembrarCancelarReserva() {
-  const { usuario, avatar, reservas, detalle } = FIXTURE_CANCELAR_RESERVA;
-
-  cliente.setQueryData(claveConsultaUsuarioActual, usuario);
-  cliente.setQueryData([...claveConsultaAvatar, usuario.identificador], avatar);
-  cliente.setQueryData([...claveConsultaMisReservas, usuario.identificador], reservas);
-  cliente.setQueryData([...claveConsultaDetallesSesiones, [reservas[0].sesionId]], detalle);
-  Object.assign(globalThis, { __parametrosRuta: { reservaId: RESERVA_VISUAL_CANCELAR } });
-}
-
 function elegirPantalla() {
   if (nombrePantalla === 'inicio') {
     sembrarInicio();
@@ -129,11 +115,6 @@ function elegirPantalla() {
   if (nombrePantalla === 'reserva-confirmada') {
     sembrarReservaConfirmada();
     return <PantallaReservaConfirmada />;
-  }
-
-  if (nombrePantalla === 'cancelar-reserva') {
-    sembrarCancelarReserva();
-    return <PantallaCancelarReserva />;
   }
 
   return <PantallaProgreso />;

@@ -66,7 +66,6 @@ export default function RootLayout() {
             <Stack.Screen name="acceso-qr" options={{ headerShown: false }} />
             <Stack.Screen name="notificaciones" options={{ title: 'Notificaciones' }} />
             <Stack.Screen name="reserva-confirmada" options={{ headerShown: false }} />
-            <Stack.Screen name="cancelar-reserva" options={{ headerShown: false }} />
           </Stack>
         </AppProviders>
       </SafeAreaProvider>
