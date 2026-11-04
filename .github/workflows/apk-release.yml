@@ -126,16 +126,15 @@ jobs:
             exit 1
           fi
           "$apksigner" verify --print-certs "$apk" > "${RUNNER_TEMP}/firma.txt"
-          # apksigner imprime "V2 Signer: certificate SHA-256 digest: <hex>":
-          # se corta desde la etiqueta y no desde el primer dos puntos.
-          huella=$(sed -n 's/.*SHA-256 digest:[[:space:]]*//p' \
-            "${RUNNER_TEMP}/firma.txt" | head -1 | tr -d '[:space:]:' \
-            | tr 'A-F' 'a-f')
-          esperada=$(printf '%s' "${ANDROID_CERT_SHA256}" \
-            | tr -d '[:space:]:' | tr 'A-F' 'a-f')
-          # El secreto puede venir con la etiqueta `SHA256` pegada adelante,
-          # tal como la imprime `keytool -list`; se descarta.
-          esperada=${esperada#sha256}
+          # Normaliza una huella: sin espacios ni dos puntos, en minúsculas y
+          # sin la etiqueta `SHA256` que agrega `keytool -list`.
+          normalizar() {
+            printf '%s' "$1" | tr -d '[:space:]:' \
+              | tr '[:upper:]' '[:lower:]' | sed 's/^sha256//'
+          }
+          huella=$(normalizar "$(sed -n 's/.*SHA-256 digest:[[:space:]]*//p' \
+            "${RUNNER_TEMP}/firma.txt" | head -1)")
+          esperada=$(normalizar "${ANDROID_CERT_SHA256}")
           if ! printf '%s' "$esperada" | grep -Eq '^[0-9a-f]{64}$'; then
             echo "::error::ANDROID_CERT_SHA256 no tiene 64 hex."
             echo "Recibido (${#esperada} caracteres): ${esperada}"
