@@ -71,7 +71,7 @@ Después de entrar, la ruta inicial decide el destino:
 
 ## Coaches
 
-- Lista el equipo con especialidad, correo y estado.
+- Lista el equipo con especialidad, correo y estado. Al tocar una fila se edita la ficha: especialidad, teléfono y si sigue dictando clases.
 - «Nuevo coach» crea la cuenta, el rol `coach` y la ficha en una sola operación.
 - La creación pasa por la función `crear-coach`, porque crear cuentas exige `service_role`
   y esa clave nunca puede estar en el cliente. La función comprueba con el token de quien
@@ -124,5 +124,5 @@ Usá `innova.admin.demo@gmail.com` / `Innova2026!` y abrí `/administracion/clas
 ## Límites actuales
 
 - La agenda no permite editar ni cancelar una sesión ya creada, y la repetición no excluye feriados.
-- El alta de coaches no permite reenviar la contraseña ni desactivar la cuenta desde el panel.
+- La ficha del coach se edita desde el panel, pero la contraseña y el correo se administran en Supabase.
 - No hay edición de datos del socio desde el panel: nombres y contactos viven en su perfil.
