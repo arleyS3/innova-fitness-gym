@@ -73,6 +73,17 @@ export function PantallaCoachesAdministracion() {
     setAviso(null);
   };
 
+  const alternarEstado = (coach: Coach) => {
+    actualizarFicha.mutate({
+      userId: coach.userId,
+      ficha: {
+        especialidad: coach.especialidad,
+        telefono: coach.telefono,
+        activo: !coach.activo,
+      },
+    });
+  };
+
   const abrirEdicion = (coach: Coach) => {
     setEditando(coach.userId);
     setFormulario({
@@ -222,9 +233,22 @@ export function PantallaCoachesAdministracion() {
                   {coach.email ? ` · ${coach.email}` : ''}
                 </Text>
               </View>
-              <Text style={coach.activo ? estilos.estadoActiva : estilos.estadoInactiva}>
-                {coach.activo ? 'Activo' : 'Inactivo'}
-              </Text>
+              <View style={estilos.filaDerecha}>
+                <Text style={coach.activo ? estilos.estadoActiva : estilos.estadoInactiva}>
+                  {coach.activo ? 'Activo' : 'Inactivo'}
+                </Text>
+                <Pressable
+                  accessibilityLabel={`${coach.activo ? 'Desactivar' : 'Activar'} a ${coach.nombre}`}
+                  accessibilityRole="button"
+                  disabled={actualizarFicha.isPending}
+                  onPress={() => alternarEstado(coach)}
+                  style={({ pressed }) => [estilos.botonEstado, pressed && estilos.filaPresionada]}
+                >
+                  <Text style={estilos.textoBotonEstado}>
+                    {coach.activo ? 'Desactivar' : 'Activar'}
+                  </Text>
+                </Pressable>
+              </View>
             </Pressable>
           ))}
         </View>
@@ -459,6 +483,21 @@ const estilos = StyleSheet.create({
   },
   filaPresionada: {
     backgroundColor: colors.surface,
+  },
+  filaDerecha: {
+    alignItems: 'flex-end',
+    gap: 4,
+  },
+  botonEstado: {
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    paddingHorizontal: spacing.smPlus,
+    paddingVertical: spacing.xs,
+  },
+  textoBotonEstado: {
+    ...typography.label,
+    color: colors.textSecondary,
   },
   interruptor: {
     alignItems: 'center',
