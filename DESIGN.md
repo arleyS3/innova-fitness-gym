@@ -93,6 +93,41 @@ En el repo, las piezas compartidas se ubican en `src/components/atoms/`, `src/co
 
 Figma recomienda un objetivo táctil mínimo de `44 × 44 px`. Mantener reglas consistentes de color, forma, tipografía y estado. Para otros controles, muestra estados claros: normal, presionado/activo, enfocado/error y deshabilitado. Cuando una decisión visual no esté especificada, documentar la extensión antes de replicarla en otros módulos.
 
+## Organización atómica
+
+El sistema se organiza en tres capas compartidas más los componentes propios de cada
+característica. La regla es simple: **si la misma estructura visual aparece en dos
+características, se promueve a la capa compartida**; si sólo existe en una, se queda
+en `features/<feature>/components/`.
+
+| Capa       | Ubicación                   | Qué vive ahí                                                | Ejemplos                                                     |
+| ---------- | --------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
+| Átomos     | `src/components/atoms/`     | Piezas sin lógica de negocio, con variantes y estados       | `Boton`, `Etiqueta`, `CajaIcono`, `FiltroTemporal`           |
+| Moléculas  | `src/components/molecules/` | Combinaciones de átomos con una responsabilidad de interfaz | `CampoConEtiqueta`, `SelectorFecha`                          |
+| Organismos | `src/components/organisms/` | Bloques de pantalla reutilizables entre rutas               | `EncabezadoPrincipal`, `EncabezadoConectado`, `ModalDialogo` |
+| Feature    | `features/*/components/`    | Componentes con datos y reglas de esa característica        | `TarjetaSesionClase`, `TarjetaReserva`, `PillTendencia`      |
+
+### Inventario de piezas compartidas
+
+- **Átomos**: `Boton` (primario/secundario, carga y deshabilitado), `Etiqueta` (píldoras de estado y metadatos con cinco tonos), `CajaIcono` (ícono en caja redondeada), `FiltroTemporal` (píldora seleccionable de una sola opción).
+- **Moléculas**: `CampoConEtiqueta` (campo con etiqueta visible y error), `SelectorFecha` (selector del sistema con formato del gimnasio).
+- **Organismos**: `EncabezadoPrincipal` (tope de las pestañas), `EncabezadoConectado` (el mismo tope con sesión, avatar y novedades resueltos), `ModalDialogo` (avisos y confirmaciones).
+
+### Cuándo crear y cuándo no
+
+- Un componente se promueve cuando **el mismo patrón visual** ya existe en dos características distintas; no por parecido superficial.
+- Los componentes de una feature pueden ser grandes: `TarjetaReserva` y `TarjetaSesionClase` mezclan portada, metadatos y acciones porque representan una tarjeta completa del producto.
+- No se agregan carpetas ni capas vacías: primero aparece la necesidad, después la carpeta.
+- Los componentes compartidos **no** consultan datos ni conocen Supabase; reciben props y emiten callbacks. La conexión con datos vive en `hooks/` o en un organismo conectado como `EncabezadoConectado`.
+- Un componente sin consumidores se elimina en el mismo cambio que lo deja sin uso.
+
+### Deuda identificada
+
+- **Encabezados de pantalla**: seis rutas dibujan su propio tope con volver, título y acción opcional (`PantallaDetalleSesion`, `PantallaReservaConfirmada`, `PantallaReservas`, `PantallaAccesoQR`, `PantallaRegistro`, `PantallaRecuperarContrasena`). Deben converger en un `EncabezadoPantalla` con variantes de superficie.
+- **Píldoras**: las diez píldoras dibujadas a mano **no** son la misma pieza. Al compararlas una por una contra `Etiqueta`, todas difieren en al menos un valor (separación de letras, padding, alfa del fondo o sombra). `Etiqueta` queda como el destino canónico y la migración requiere una pasada visual aprobada, porque unifica medidas y mueve píxeles.
+- **Filas de dato**: el patrón ícono + etiqueta + valor se repite en detalle de clase, reserva y confirmación; el siguiente paso es una molécula `FilaInfo`.
+- **Tarjetas grandes**: `TarjetaReserva` (767 líneas) y `TarjetaSesionClase` (386) concentran portada, insignias, acciones y estilos; conviene partirlas en subcomponentes cuando vuelvan a cambiar.
+
 ## Carga y skeletons
 
 La página de Design System de Figma **no muestra un componente visual de skeleton**. Las reglas de esta sección son una convención de implementación del repo; no describirlas como un patrón diseñado en Figma. Al conectar cada pantalla a datos reales, definir y revisar la forma del skeleton junto con los demás estados de esa pantalla.
