@@ -59,13 +59,20 @@ test('rechaza un periodo fuera del rango permitido', () => {
   assert.ok(resultado.errores.periodoMeses);
 });
 
-test('rechaza un código con espacios', () => {
-  const resultado = validarPlan({
-    codigo: 'PLAN PRO',
-    nombre: 'Pro',
-    precio: '149',
-    periodoMeses: '1',
-  });
+test('deriva el código del nombre con guiones', () => {
+  const resultado = validarPlan({ nombre: 'Plan Pro 2026', precio: '149', periodoMeses: '1' });
+
+  assert.equal(resultado.valor.codigo, 'PLAN-PRO-2026');
+});
+
+test('quita los acentos al derivar el código', () => {
+  const resultado = validarPlan({ nombre: 'Básico Trimestral', precio: '200', periodoMeses: '3' });
+
+  assert.equal(resultado.valor.codigo, 'BASICO-TRIMESTRAL');
+});
+
+test('rechaza un nombre que no genera un código suficiente', () => {
+  const resultado = validarPlan({ nombre: '###', precio: '149', periodoMeses: '1' });
 
   assert.equal(resultado.valido, false);
   assert.ok(resultado.errores.codigo);

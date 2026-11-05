@@ -17,7 +17,7 @@ import { Campo } from '../components/Campo';
 import type { Plan } from '../domain/Plan';
 import type { MetodoPago, SocioMembresia } from '../domain/SocioMembresia';
 import type { CampoPlan } from '../domain/validacionPlan';
-import { validarPlan } from '../domain/validacionPlan';
+import { codigoDesdeNombre, validarPlan } from '../domain/validacionPlan';
 import { useGuardarPlan, usePlanesAdministracion } from '../hooks/usePlanesAdministracion';
 import { useCobrarMembresia, useSociosMembresia } from '../hooks/useSociosMembresia';
 
@@ -32,7 +32,6 @@ const METODOS: { valor: MetodoPago; etiqueta: string }[] = [
 ];
 
 type FormularioPlan = {
-  codigo: string;
   nombre: string;
   precio: string;
   periodoMeses: string;
@@ -48,7 +47,6 @@ type FormularioCobro = {
 };
 
 const PLAN_VACIO: FormularioPlan = {
-  codigo: '',
   nombre: '',
   precio: '',
   periodoMeses: '1',
@@ -104,7 +102,6 @@ export function PantallaMembresiasAdministracion() {
   const abrirEdicionPlan = (plan: Plan) => {
     cerrarPaneles();
     setFormularioPlan({
-      codigo: plan.codigo,
       nombre: plan.nombre,
       precio: String(plan.precio),
       periodoMeses: String(plan.periodoMeses),
@@ -356,14 +353,12 @@ export function PantallaMembresiasAdministracion() {
               value={formularioPlan.nombre}
             />
 
-            <Campo
-              autoCapitalize="characters"
-              error={erroresPlan.codigo}
-              etiqueta="Código"
-              onChangeText={(texto) => actualizarPlan('codigo', texto)}
-              placeholder="PRO"
-              value={formularioPlan.codigo}
-            />
+            <Text style={estilos.metaFila}>
+              Código: {codigoDesdeNombre(formularioPlan.nombre) || 'se genera con el nombre'}
+            </Text>
+            {erroresPlan.codigo ? (
+              <Text style={estilos.errorGeneral}>{erroresPlan.codigo}</Text>
+            ) : null}
 
             <View style={estilos.dosCampos}>
               <View style={estilos.campoMitad}>

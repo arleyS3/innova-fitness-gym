@@ -2,7 +2,6 @@ import type { EntradaPlan } from './Plan';
 
 /** Valores tal como llegan del formulario, antes de normalizarse. */
 export type CamposPlan = {
-  codigo: string;
   nombre: string;
   precio: string | number;
   periodoMeses: string | number;
@@ -20,7 +19,6 @@ export type ValidacionPlan = {
   valor: EntradaPlan;
 };
 
-const CODIGO_VALIDO = /^[A-Z0-9-]+$/;
 const PRECIO_VALIDO = /^\d+(\.\d{1,2})?$/;
 const LARGO_MINIMO_CODIGO = 3;
 const LARGO_MAXIMO_CODIGO = 24;
@@ -40,6 +38,27 @@ function normalizarBeneficios(texto: string): string[] {
 }
 
 /**
+ * Genera el código del plan a partir de su nombre.
+ *
+ * Quita los acentos, pasa a mayúsculas y reemplaza cualquier separador por un guion, que es el
+ * formato que acepta la base. El código no se escribe a mano para que el catálogo quede
+ * consistente y no dependa de lo que tipee cada persona.
+ *
+ * @param nombre - Nombre visible del plan.
+ * @returns El código derivado, sin guiones al inicio ni al final, de hasta 24 caracteres.
+ */
+export function codigoDesdeNombre(nombre: string): string {
+  return nombre
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+/, '')
+    .slice(0, LARGO_MAXIMO_CODIGO)
+    .replace(/-+$/, '');
+}
+
+/**
  * Valida y normaliza un plan de membresía antes de enviarlo al servidor.
  *
  * Las reglas replican las restricciones de la base para que el error se vea en el campo
@@ -50,20 +69,14 @@ function normalizarBeneficios(texto: string): string[] {
  */
 export function validarPlan(campos: CamposPlan): ValidacionPlan {
   const errores: Partial<Record<CampoPlan, string>> = {};
-  const codigo = (campos.codigo ?? '').trim().toUpperCase();
   const nombre = (campos.nombre ?? '').trim();
+  const codigo = codigoDesdeNombre(nombre);
   const precioCrudo = String(campos.precio ?? '').trim();
   const periodoCrudo = String(campos.periodoMeses ?? '').trim();
   const beneficios = normalizarBeneficios(campos.beneficios ?? '');
 
-  if (codigo.length === 0) {
-    errores.codigo = 'El código es obligatorio';
-  } else if (
-    !CODIGO_VALIDO.test(codigo) ||
-    codigo.length < LARGO_MINIMO_CODIGO ||
-    codigo.length > LARGO_MAXIMO_CODIGO
-  ) {
-    errores.codigo = 'Usá entre 3 y 24 caracteres: letras, números y guiones';
+  if (codigo.length < LARGO_MINIMO_CODIGO) {
+    errores.codigo = 'El nombre debe generar un código de al menos 3 caracteres';
   }
 
   if (nombre.length < LARGO_MINIMO_NOMBRE || nombre.length > LARGO_MAXIMO_NOMBRE) {
