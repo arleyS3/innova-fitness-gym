@@ -20,7 +20,21 @@ export function useRolAdministracion() {
   const consulta = useQuery<FilaRol[]>({
     queryKey: claveRolAdministracion,
     queryFn: async () => {
-      const { data, error } = await obtenerClienteSupabase().from('roles_personal').select('rol');
+      const cliente = obtenerClienteSupabase();
+      // La política de `roles_personal` deja leer todas las filas a cualquier persona del
+      // personal, así que la consulta se acota a la cuenta actual: sin este filtro, una cuenta
+      // `staff` vería el rol `admin` de otra persona y abriría el panel.
+      const { data: sesion } = await cliente.auth.getSession();
+      const userId = sesion.session?.user.id;
+
+      if (!userId) {
+        return [];
+      }
+
+      const { data, error } = await cliente
+        .from('roles_personal')
+        .select('rol')
+        .eq('user_id', userId);
 
       if (error) {
         throw new Error(error.message);
