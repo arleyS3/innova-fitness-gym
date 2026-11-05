@@ -56,7 +56,7 @@ export function PantallaInicioSesionWeb() {
 
         <View style={[estilos.acceso, dosColumnas && estilos.accesoAncho]}>
           <View style={estilos.tarjeta}>
-            <FormularioInicioSesion />
+            <FormularioInicioSesion permiteRegistro={false} />
           </View>
         </View>
       </View>
