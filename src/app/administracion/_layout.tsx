@@ -1,19 +1,33 @@
+import {
+  ActivityIndicator,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { Redirect, Stack } from 'expo-router';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { BarraLateralAdministracion } from '@/features/administracion/components/BarraLateralAdministracion';
 import { useRolAdministracion } from '@/features/administracion';
 import { colors, spacing, typography } from '@/theme';
 
+/** Ancho a partir del cual el panel usa la barra lateral de escritorio. */
+const ANCHO_ESCRITORIO = 900;
+
 /**
- * Protege el panel de administración.
+ * Protege el panel de administración y le da su propio armazón.
  *
- * La comprobación de rol decide qué se muestra; el servidor vuelve a exigir el rol
- * `admin` en cada escritura, así que esta guarda no es la frontera de seguridad.
+ * En web ancha muestra la barra lateral de gestión; en pantallas angostas y en móvil usa una
+ * pila sin barra. La comprobación de rol decide qué se muestra, pero el servidor vuelve a
+ * exigir el rol `admin` en cada escritura: esta guarda no es la frontera de seguridad.
  *
- * @returns El stack del panel, o una redirección si la cuenta no administra el gimnasio.
+ * @returns El panel con su navegación, o una redirección si la cuenta no administra.
  */
 export default function LayoutAdministracion() {
   const { cargando, esAdministrador } = useRolAdministracion();
+  const { width } = useWindowDimensions();
+  const conBarra = Platform.OS === 'web' && width >= ANCHO_ESCRITORIO;
 
   if (cargando) {
     return (
@@ -37,7 +51,7 @@ export default function LayoutAdministracion() {
     );
   }
 
-  return (
+  const pila = (
     <Stack
       screenOptions={{
         contentStyle: { backgroundColor: colors.background },
@@ -45,9 +59,29 @@ export default function LayoutAdministracion() {
       }}
     />
   );
+
+  if (!conBarra) {
+    return pila;
+  }
+
+  return (
+    <View style={estilos.armazon}>
+      <BarraLateralAdministracion />
+      <View style={estilos.panel}>{pila}</View>
+    </View>
+  );
 }
 
 const estilos = StyleSheet.create({
+  armazon: {
+    backgroundColor: colors.background,
+    flex: 1,
+    flexDirection: 'row',
+  },
+  panel: {
+    flex: 1,
+    minWidth: 0,
+  },
   centro: {
     alignItems: 'center',
     backgroundColor: colors.background,

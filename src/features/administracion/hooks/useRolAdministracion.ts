@@ -10,20 +10,20 @@ type FilaRol = { rol: string };
 /**
  * Indica si la cuenta autenticada tiene el rol `admin`.
  *
- * La política de `roles_personal` deja leer la fila propia, así que la consulta no
- * necesita permisos especiales. El servidor vuelve a comprobar el rol en cada escritura:
- * este resultado solo decide qué se muestra, nunca qué se permite.
+ * La consulta se acota a la cuenta actual porque la política de `roles_personal` deja leer
+ * todas las filas a cualquier persona del personal: sin ese filtro, una cuenta `staff` vería
+ * el rol de otra persona. El servidor vuelve a comprobar el rol en cada escritura, así que
+ * este resultado decide qué se muestra, nunca qué se permite.
  *
+ * @param habilitado - Permite evitar la consulta en plataformas que no usan el panel.
  * @returns Estado de carga y si la cuenta administra el gimnasio.
  */
-export function useRolAdministracion() {
+export function useRolAdministracion(habilitado = true) {
   const consulta = useQuery<FilaRol[]>({
     queryKey: claveRolAdministracion,
+    enabled: habilitado,
     queryFn: async () => {
       const cliente = obtenerClienteSupabase();
-      // La política de `roles_personal` deja leer todas las filas a cualquier persona del
-      // personal, así que la consulta se acota a la cuenta actual: sin este filtro, una cuenta
-      // `staff` vería el rol `admin` de otra persona y abriría el panel.
       const { data: sesion } = await cliente.auth.getSession();
       const userId = sesion.session?.user.id;
 
@@ -46,7 +46,7 @@ export function useRolAdministracion() {
   });
 
   return {
-    cargando: consulta.isPending,
+    cargando: habilitado && consulta.isPending,
     esAdministrador: (consulta.data ?? []).some((fila) => fila.rol === 'admin'),
   };
 }
