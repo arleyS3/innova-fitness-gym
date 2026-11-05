@@ -53,6 +53,9 @@ Después de entrar, la ruta inicial decide el destino:
 - La validación local replica las restricciones de la base: código de 3 a 24 caracteres con
   letras, números y guiones; nombre de 3 a 80; descripción hasta 240; intensidad `baja`,
   `media` o `alta`; calorías entre 50 y 2000.
+- La **portada** se sube desde el formulario al bucket público `portadas-clases` y se guarda
+  en `clases.imagen_url`. La app de socio la usa en la tarjeta y en el detalle; si la clase no
+  tiene portada cargada, cae a la foto incluida en la app para las clases conocidas.
 
 ## Coaches
 
@@ -107,5 +110,4 @@ Usá `innova.admin.demo@gmail.com` / `Innova2026!` y abrí `/administracion/clas
 - No hay programación de sesiones ni recurrencia semanal desde el panel: la agenda todavía se
   administra por fuera.
 - El alta de coaches no permite reenviar la contraseña ni desactivar la cuenta desde el panel.
-- La portada por clase está diseñada, pero la columna de imagen no existe en la base.
 - No hay edición de datos del socio desde el panel: nombres y contactos viven en su perfil.
