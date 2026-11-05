@@ -24,7 +24,9 @@ import {
   SESION_VISUAL_CONFIRMADA,
 } from '@/features/reservas/visual/fixtureReservaConfirmada';
 import { claveConsultaNotificaciones } from '@/features/notificaciones/hooks/useNotificaciones';
+import { PantallaPerfil } from '@/features/perfil';
 import { claveConsultaAvatar } from '@/features/perfil/hooks/useAvatarPerfil';
+import { FIXTURE_PERFIL } from '@/features/perfil/visual/fixturePerfil';
 import { PantallaProgreso } from '@/features/progreso';
 import { claveConsultaProgresoPersonal } from '@/features/progreso/hooks/useProgresoPersonal';
 import { FIXTURE_PROGRESO } from '@/features/progreso/visual/fixtureProgreso';
@@ -96,6 +98,17 @@ function sembrarReservaConfirmada() {
   Object.assign(globalThis, { __parametrosRuta: { sesionId: SESION_VISUAL_CONFIRMADA } });
 }
 
+function sembrarPerfil() {
+  const { usuario, avatar, membresia, asistencias, reservas, notificaciones } = FIXTURE_PERFIL;
+
+  cliente.setQueryData(claveConsultaUsuarioActual, usuario);
+  cliente.setQueryData([...claveConsultaAvatar, usuario.identificador], avatar);
+  cliente.setQueryData(claveConsultaMembresiaActual, membresia);
+  cliente.setQueryData(claveConsultaNotificaciones, notificaciones);
+  cliente.setQueryData([...claveConsultaHistorialAsistencias, usuario.identificador], asistencias);
+  cliente.setQueryData([...claveConsultaMisReservas, usuario.identificador], reservas);
+}
+
 function elegirPantalla() {
   if (nombrePantalla === 'inicio') {
     sembrarInicio();
@@ -110,6 +123,11 @@ function elegirPantalla() {
   if (nombrePantalla === 'clase-detalle') {
     sembrarClaseDetalle();
     return <PantallaDetalleSesion />;
+  }
+
+  if (nombrePantalla === 'perfil') {
+    sembrarPerfil();
+    return <PantallaPerfil />;
   }
 
   if (nombrePantalla === 'reserva-confirmada') {

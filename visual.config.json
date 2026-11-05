@@ -128,5 +128,31 @@
       "alto": 1688
     },
     "umbralRmse": 0.15
+  },
+  "perfil": {
+    "ruta": "/",
+    "referencia": "design/verificacion/perfil/figma.png",
+    "artefactos": "design/verificacion/perfil",
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
+    "escala": 2,
+    "relojFijo": "2026-11-04T15:36:00Z",
+    "esperaTexto": "PERFIL",
+    "esperaHidratacion": "Semanas Racha",
+    "recorteReferencia": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "umbralRmse": 0.15
   }
 }
