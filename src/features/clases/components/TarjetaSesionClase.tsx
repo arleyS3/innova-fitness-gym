@@ -1,18 +1,11 @@
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ImageSourcePropType,
-} from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import type { SesionClase } from '../domain/Clase';
+import { portadaClase } from './portadaClase';
 import type { PresentacionSesion } from '../domain/presentacionCatalogo';
 
 /** Alto de la portada de la tarjeta en el frame `28:843`. */
@@ -20,12 +13,6 @@ const ALTURA_PORTADA = 150;
 
 /** Identificador del degradado inferior de la portada. */
 const ID_GRADIENTE = 'gradienteTarjetaClase';
-
-/** Portada por código de clase; las clases sin foto dejan el fondo liso. */
-const PORTADAS_CLASE: Partial<Record<string, ImageSourcePropType>> = {
-  CROSS: require('../../../../assets/images/clases/cross-training-44f176.png'),
-  SPINNING: require('../../../../assets/images/clases/spinning-44f176.png'),
-};
 
 const ICONO_INTENSIDAD = require('../../../../assets/icons/clases/intensidad.png');
 const ICONO_RELOJ = require('../../../../assets/icons/clases/reloj.png');
@@ -54,7 +41,7 @@ export function TarjetaSesionClase({
   alReservar,
   reservando,
 }: TarjetaSesionClaseProps) {
-  const portada = PORTADAS_CLASE[sesion.clase.codigo];
+  const portada = portadaClase(sesion.clase);
   const reservada = presentacion.reservada;
   const ocupada = reservada || reservando;
   const textoCta = reservando ? 'RESERVANDO…' : reservada ? 'RESERVADA' : 'RESERVAR';
