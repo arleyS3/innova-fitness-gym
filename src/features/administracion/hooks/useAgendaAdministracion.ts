@@ -30,3 +30,36 @@ export function useCrearSesiones() {
     onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: claveAgendaAdministracion }),
   });
 }
+
+/** Cancela una sesión sin reservas y refresca la agenda. */
+export function useCancelarSesion() {
+  const clienteConsultas = useQueryClient();
+
+  return useMutation<void, Error, string>({
+    mutationFn: (sesionId) =>
+      new SupabaseAgendaRepository(obtenerClienteSupabase()).cancelar(sesionId),
+    retry: false,
+    onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: claveAgendaAdministracion }),
+  });
+}
+
+/** Cambia cupo, sala o instructor de una sesión y refresca la agenda. */
+export function useActualizarSesion() {
+  const clienteConsultas = useQueryClient();
+
+  return useMutation<
+    void,
+    Error,
+    { sesionId: string; cupo: number; sala: string | null; instructorId: string }
+  >({
+    mutationFn: ({ sesionId, cupo, sala, instructorId }) =>
+      new SupabaseAgendaRepository(obtenerClienteSupabase()).actualizarSesion(
+        sesionId,
+        cupo,
+        sala,
+        instructorId,
+      ),
+    retry: false,
+    onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: claveAgendaAdministracion }),
+  });
+}

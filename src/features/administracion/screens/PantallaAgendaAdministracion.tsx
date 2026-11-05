@@ -18,7 +18,12 @@ import type { CampoSesion, SesionAgenda } from '../domain/agenda';
 import { validarSesion } from '../domain/agenda';
 import { useClasesAdministracion } from '../hooks/useClasesAdministracion';
 import { useCoachesAdministracion } from '../hooks/useCoachesAdministracion';
-import { useCrearSesiones, useSesionesAgenda } from '../hooks/useAgendaAdministracion';
+import {
+  useActualizarSesion,
+  useCancelarSesion,
+  useCrearSesiones,
+  useSesionesAgenda,
+} from '../hooks/useAgendaAdministracion';
 
 /** Ancho a partir del cual la agenda muestra la lista y el formulario en dos columnas. */
 const ANCHO_DOS_COLUMNAS = 900;
@@ -97,7 +102,16 @@ export function PantallaAgendaAdministracion() {
   const clases = useClasesAdministracion();
   const coaches = useCoachesAdministracion();
   const crear = useCrearSesiones();
+  const cancelarSesion = useCancelarSesion();
+  const actualizarSesion = useActualizarSesion();
 
+  const [confirmando, setConfirmando] = useState<string | null>(null);
+  const [editando, setEditando] = useState<SesionAgenda | null>(null);
+  const [edicion, setEdicion] = useState<{
+    cupo: string;
+    sala: string;
+    instructorId: string;
+  } | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [errores, setErrores] = useState<Partial<Record<CampoSesion, string>>>({});
   const [aviso, setAviso] = useState<string | null>(null);
@@ -109,6 +123,55 @@ export function PantallaAgendaAdministracion() {
   const abrir = () => {
     cerrar();
     setFormulario(FORMULARIO_VACIO);
+  };
+
+  const cerrarEdicion = () => {
+    setEditando(null);
+    setEdicion(null);
+  };
+
+  const abrirEdicionSesion = (sesion: SesionAgenda) => {
+    setFormulario(null);
+    setEditando(sesion);
+    setEdicion({
+      cupo: String(sesion.cupo),
+      sala: sesion.sala ?? '',
+      instructorId: sesion.instructorId,
+    });
+    setAviso(null);
+  };
+
+  const guardarEdicion = () => {
+    if (editando === null || edicion === null) {
+      return;
+    }
+
+    const cupo = Number(edicion.cupo);
+
+    if (!Number.isInteger(cupo) || cupo < 1 || cupo > 60) {
+      setAviso('El cupo debe ser un número entre 1 y 60');
+      return;
+    }
+
+    if (edicion.instructorId.length === 0) {
+      setAviso('Elegí quién dicta la sesión');
+      return;
+    }
+
+    actualizarSesion.mutate(
+      {
+        sesionId: editando.id,
+        cupo,
+        sala: edicion.sala.trim().length > 0 ? edicion.sala.trim() : null,
+        instructorId: edicion.instructorId,
+      },
+      {
+        onSuccess: () => {
+          setAviso('Sesión actualizada');
+          cerrarEdicion();
+        },
+      },
+    );
   };
 
   const cerrar = () => {
@@ -188,6 +251,12 @@ export function PantallaAgendaAdministracion() {
         </Text>
       ) : null}
 
+      {cancelarSesion.error ? (
+        <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
+          {cancelarSesion.error.message}
+        </Text>
+      ) : null}
+
       <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
         <View style={estilos.columnaLista}>
           <View style={estilos.filaSecundaria}>
@@ -232,12 +301,122 @@ export function PantallaAgendaAdministracion() {
                       {[sesion.sala, nombreCoach(sesion.instructorId)].filter(Boolean).join(' · ')}
                     </Text>
                   </View>
-                  <Text style={estilos.cupo}>{sesion.cupo} cupos</Text>
+                  <View style={estilos.filaDerecha}>
+                    <Text style={estilos.cupo}>{sesion.cupo} cupos</Text>
+
+                    {confirmando === sesion.id ? (
+                      <View style={estilos.accionesFila}>
+                        <Pressable
+                          accessibilityLabel={`Confirmar la cancelación de ${sesion.claseNombre}`}
+                          accessibilityRole="button"
+                          onPress={() => cancelarSesion.mutate(sesion.id)}
+                          style={estilos.botonFila}
+                        >
+                          <Text style={estilos.textoBotonFila}>Confirmar</Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityLabel="Volver"
+                          accessibilityRole="button"
+                          onPress={() => setConfirmando(null)}
+                          style={estilos.botonFila}
+                        >
+                          <Text style={estilos.textoBotonFila}>Volver</Text>
+                        </Pressable>
+                      </View>
+                    ) : (
+                      <View style={estilos.accionesFila}>
+                        <Pressable
+                          accessibilityLabel={`Editar la sesión de ${sesion.claseNombre}`}
+                          accessibilityRole="button"
+                          onPress={() => abrirEdicionSesion(sesion)}
+                          style={estilos.botonFila}
+                        >
+                          <Text style={estilos.textoBotonFila}>Editar</Text>
+                        </Pressable>
+                        <Pressable
+                          accessibilityLabel={`Cancelar la sesión de ${sesion.claseNombre}`}
+                          accessibilityRole="button"
+                          onPress={() => setConfirmando(sesion.id)}
+                          style={estilos.botonFila}
+                        >
+                          <Text style={estilos.textoBotonFila}>Cancelar</Text>
+                        </Pressable>
+                      </View>
+                    )}
+                  </View>
                 </View>
               ))}
             </View>
           ))}
         </View>
+
+        {editando && edicion ? (
+          <View style={estilos.columnaFormulario}>
+            <Text style={estilos.subtitulo}>Editar sesión</Text>
+            <Text style={estilos.metaFila}>
+              {editando.claseNombre} · {FORMATO_DIA.format(new Date(editando.inicio))} ·{' '}
+              {FORMATO_HORA.format(new Date(editando.inicio))}
+            </Text>
+
+            <Campo
+              etiqueta="Cupo"
+              keyboardType="number-pad"
+              onChangeText={(texto) =>
+                setEdicion((actual) => (actual === null ? actual : { ...actual, cupo: texto }))
+              }
+              placeholder="18"
+              value={edicion.cupo}
+            />
+
+            <Campo
+              etiqueta="Sala"
+              onChangeText={(texto) =>
+                setEdicion((actual) => (actual === null ? actual : { ...actual, sala: texto }))
+              }
+              placeholder="Sala A"
+              value={edicion.sala}
+            />
+
+            <View style={estilos.grupo}>
+              <Text style={estilos.etiquetaCampo}>Instructor</Text>
+              <View style={estilos.opcionesColumna}>
+                {(coaches.data ?? []).map((coach) => {
+                  const elegido = edicion.instructorId === coach.userId;
+
+                  return (
+                    <Pressable
+                      accessibilityLabel={`Instructor ${coach.nombre}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: elegido }}
+                      key={coach.userId}
+                      onPress={() =>
+                        setEdicion((actual) =>
+                          actual === null ? actual : { ...actual, instructorId: coach.userId },
+                        )
+                      }
+                      style={[estilos.opcion, elegido && estilos.opcionActiva]}
+                    >
+                      <Text style={[estilos.textoOpcion, elegido && estilos.textoOpcionActiva]}>
+                        {coach.nombre}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={estilos.acciones}>
+              <Boton
+                alPresionar={guardarEdicion}
+                cargando={actualizarSesion.isPending}
+                etiquetaAccesible="Guardar los cambios de la sesión"
+                estilo={estilos.accionPrincipal}
+                titulo="Guardar cambios"
+              />
+              <Boton alPresionar={cerrarEdicion} titulo="Cerrar" variante="secundario" />
+            </View>
+          </View>
+        ) : null}
 
         {formulario ? (
           <View style={estilos.columnaFormulario}>
@@ -535,7 +714,26 @@ const estilos = StyleSheet.create({
   cupo: {
     ...typography.label,
     color: colors.textMuted,
+  },
+  filaDerecha: {
+    alignItems: 'flex-end',
+    gap: 4,
     marginLeft: 'auto',
+  },
+  accionesFila: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  botonFila: {
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+  },
+  textoBotonFila: {
+    ...typography.label,
+    color: colors.textSecondary,
   },
   vacio: {
     ...typography.body,

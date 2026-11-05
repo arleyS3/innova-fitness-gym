@@ -91,4 +91,50 @@ export class SupabaseAgendaRepository implements AgendaRepository {
 
     return (data ?? []).length;
   }
+
+  async actualizarSesion(
+    sesionId: string,
+    cupo: number,
+    sala: string | null,
+    instructorId: string,
+  ): Promise<void> {
+    const { error } = await this.cliente
+      .from('sesiones_clase')
+      .update({
+        cupo,
+        instructor_id: instructorId,
+        sala,
+      })
+      .eq('id', sesionId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
+
+  async cancelar(sesionId: string): Promise<void> {
+    const { count, error } = await this.cliente
+      .from('reservas_clase')
+      .select('id', { count: 'exact', head: true })
+      .eq('sesion_id', sesionId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if ((count ?? 0) > 0) {
+      throw new Error(
+        `La sesión tiene ${count} reserva(s): avisá a los socios antes de cancelarla`,
+      );
+    }
+
+    const { error: errorBorrado } = await this.cliente
+      .from('sesiones_clase')
+      .delete()
+      .eq('id', sesionId);
+
+    if (errorBorrado) {
+      throw new Error(errorBorrado.message);
+    }
+  }
 }
