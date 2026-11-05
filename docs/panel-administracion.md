@@ -57,6 +57,18 @@ Después de entrar, la ruta inicial decide el destino:
   en `clases.imagen_url`. La app de socio la usa en la tarjeta y en el detalle; si la clase no
   tiene portada cargada, cae a la foto incluida en la app para las clases conocidas.
 
+## Agenda
+
+- Lista las próximas sesiones agrupadas por día, con hora, clase, sala, instructor y cupo.
+- «Nueva sesión» pide clase, instructor, sala, fecha, hora, duración y cupo.
+- La **repetición** genera una sesión por cada día elegido entre la fecha inicial y el corte,
+  ambas inclusive, con un tope de 60 sesiones. Sin días elegidos se crea una sola.
+- El instructor debe tener ficha en `coaches`: se crea desde **Coaches**. Una cuenta de Auth
+  sin ficha no aparece en el selector.
+- La hora se interpreta en la zona del navegador y se guarda en UTC. Con el equipo trabajando
+  en Lima no hay corrimiento, pero conviene tenerlo presente si alguien administra desde otra
+  zona.
+
 ## Coaches
 
 - Lista el equipo con especialidad, correo y estado.
@@ -107,7 +119,6 @@ Usá `innova.admin.demo@gmail.com` / `Innova2026!` y abrí `/administracion/clas
 
 ## Límites actuales
 
-- No hay programación de sesiones ni recurrencia semanal desde el panel: la agenda todavía se
-  administra por fuera.
+- La agenda no permite editar ni cancelar una sesión ya creada, y la repetición no excluye feriados.
 - El alta de coaches no permite reenviar la contraseña ni desactivar la cuenta desde el panel.
 - No hay edición de datos del socio desde el panel: nombres y contactos viven en su perfil.
