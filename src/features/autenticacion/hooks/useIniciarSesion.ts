@@ -31,7 +31,7 @@ export function useIniciarSesion() {
       if (!usuario) return;
 
       queryClient.setQueryData(claveConsultaUsuarioActual, usuario);
-      router.replace('/(tabs)');
+      router.replace('/');
     },
   });
 

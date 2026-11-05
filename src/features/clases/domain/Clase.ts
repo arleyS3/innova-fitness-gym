@@ -11,6 +11,8 @@ export type Clase = {
   intensidad: IntensidadClase | null;
   /** Calorías estimadas por sesión; puede faltar en clases viejas. */
   kcalEstimadas: number | null;
+  /** URL pública de la portada cargada desde el panel; puede faltar. */
+  imagenUrl?: string | null;
 };
 
 /** Sesión futura programada para una clase. */

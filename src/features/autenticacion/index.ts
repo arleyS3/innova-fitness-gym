@@ -10,6 +10,7 @@ export type { Usuario } from './domain/Usuario';
 export { useIniciarSesion } from './hooks/useIniciarSesion';
 export { useUsuarioActual } from './hooks/useUsuarioActual';
 export { PantallaInicioSesion } from './screens/PantallaInicioSesion';
+export { PantallaInicioSesionWeb } from './screens/PantallaInicioSesionWeb';
 export { PantallaRegistro } from './screens/PantallaRegistro';
 export { PantallaNuevaContrasena } from './screens/PantallaNuevaContrasena';
 export { PantallaRecuperarContrasena } from './screens/PantallaRecuperarContrasena';

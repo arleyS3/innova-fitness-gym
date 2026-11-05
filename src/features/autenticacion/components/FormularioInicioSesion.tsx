@@ -15,8 +15,15 @@ type ErroresFormulario = {
   contrasena?: string;
 };
 
+type PropiedadesFormularioInicioSesion = {
+  /** Muestra el enlace de alta; el acceso de administración no permite crear cuentas. */
+  permiteRegistro?: boolean;
+};
+
 /** Presenta el formulario de acceso y sus opciones de autenticación. */
-export function FormularioInicioSesion() {
+export function FormularioInicioSesion({
+  permiteRegistro = true,
+}: PropiedadesFormularioInicioSesion) {
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
@@ -170,14 +177,16 @@ export function FormularioInicioSesion() {
         estilo={estilos.botonIngresar}
       />
 
-      <View style={estilos.pie}>
-        <Text style={estilos.textoPie}>¿No tienes cuenta?</Text>
-        <Link href="/registro" asChild>
-          <Pressable accessibilityRole="link">
-            <Text style={estilos.textoRegistro}>Regístrate</Text>
-          </Pressable>
-        </Link>
-      </View>
+      {permiteRegistro ? (
+        <View style={estilos.pie}>
+          <Text style={estilos.textoPie}>¿No tienes cuenta?</Text>
+          <Link href="/registro" asChild>
+            <Pressable accessibilityRole="link">
+              <Text style={estilos.textoRegistro}>Regístrate</Text>
+            </Pressable>
+          </Link>
+        </View>
+      ) : null}
     </View>
   );
 }

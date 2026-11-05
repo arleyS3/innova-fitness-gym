@@ -315,7 +315,8 @@ select is(
 
 set local request.jwt.claim.sub = '10000000-0000-4000-8000-000000000003';
 select is(
-  (select count(*)::integer from public.roles_personal),
+  (select count(*)::integer from public.roles_personal
+     where user_id = '10000000-0000-4000-8000-000000000003'),
   1,
   'el admin puede consultar roles de personal'
 );

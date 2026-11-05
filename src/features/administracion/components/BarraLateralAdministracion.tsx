@@ -1,0 +1,207 @@
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { usePathname, useRouter } from 'expo-router';
+
+import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
+import { colors, radii, spacing, typography } from '@/theme';
+
+/** Ancho fijo de la barra lateral en escritorio. */
+const ANCHO_BARRA = 232;
+
+/** Enlaces del panel que muestra la barra lateral. */
+const ENLACES = [
+  { ruta: '/administracion/clases', etiqueta: 'Clases' },
+  { ruta: '/administracion/agenda', etiqueta: 'Agenda' },
+  { ruta: '/administracion/membresias', etiqueta: 'Membresías' },
+  { ruta: '/administracion/coaches', etiqueta: 'Coaches' },
+] as const;
+
+/** Calcula hasta dos iniciales del nombre visible. */
+function inicialesDe(nombre: string | null, correo: string | null): string {
+  const base = nombre ?? correo ?? '';
+  const palabras = base.split(/\s+/).filter(Boolean);
+
+  if (palabras.length === 0) {
+    return '·';
+  }
+
+  return palabras
+    .slice(0, 2)
+    .map((palabra) => palabra.charAt(0).toLocaleUpperCase())
+    .join('');
+}
+
+/**
+ * Barra lateral del panel de administración.
+ *
+ * Agrupa la navegación del panel, la marca y la sesión de quien administra. Solo se muestra
+ * en pantallas anchas de web; en móvil el panel usa la navegación de pila.
+ *
+ * @returns La barra lateral del panel.
+ */
+export function BarraLateralAdministracion() {
+  const rutaActual = usePathname();
+  const navegacion = useRouter();
+  const { data: usuario } = useUsuarioActual();
+  const cerrarSesion = useCerrarSesion();
+  const iniciales = inicialesDe(usuario?.nombreVisible ?? null, usuario?.correoElectronico ?? null);
+
+  return (
+    <View style={estilos.barra}>
+      <View style={estilos.marca}>
+        <Image
+          accessibilityLabel="Innova Fitness"
+          resizeMode="contain"
+          source={require('../../../../assets/images/innova-logo-56586a.png')}
+          style={estilos.logo}
+        />
+      </View>
+
+      <View style={estilos.navegacion}>
+        <Text style={estilos.grupo}>Administración</Text>
+
+        {ENLACES.map((enlace) => {
+          const activo = rutaActual.startsWith(enlace.ruta);
+
+          return (
+            <Pressable
+              accessibilityLabel={`Ir a ${enlace.etiqueta}`}
+              accessibilityRole="link"
+              accessibilityState={{ selected: activo }}
+              key={enlace.ruta}
+              onPress={() => navegacion.push(enlace.ruta)}
+              style={[estilos.enlace, activo && estilos.enlaceActivo]}
+            >
+              <Text style={[estilos.textoEnlace, activo && estilos.textoEnlaceActivo]}>
+                {enlace.etiqueta}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={estilos.sesion}>
+        <View style={estilos.identidad}>
+          <View style={estilos.avatar}>
+            <Text style={estilos.iniciales}>{iniciales}</Text>
+          </View>
+          <View style={estilos.datosSesion}>
+            <Text numberOfLines={1} style={estilos.nombreSesion}>
+              {usuario?.nombreVisible ?? 'Administración'}
+            </Text>
+            <Text numberOfLines={1} style={estilos.correoSesion}>
+              {usuario?.correoElectronico ?? ''}
+            </Text>
+          </View>
+        </View>
+
+        <Pressable
+          accessibilityLabel="Cerrar sesión"
+          accessibilityRole="button"
+          disabled={cerrarSesion.isPending}
+          onPress={() => cerrarSesion.mutate()}
+          style={({ pressed }) => [estilos.salir, pressed && estilos.salirPresionado]}
+        >
+          <Text style={estilos.textoSalir}>
+            {cerrarSesion.isPending ? 'Saliendo…' : 'Cerrar sesión'}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  barra: {
+    borderRightColor: colors.divider,
+    borderRightWidth: 1,
+    gap: spacing.xxl,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xl,
+    width: ANCHO_BARRA,
+  },
+  marca: {
+    paddingHorizontal: spacing.sm,
+  },
+  logo: {
+    height: 44,
+    width: 132,
+  },
+  navegacion: {
+    flex: 1,
+  },
+  grupo: {
+    ...typography.label,
+    color: colors.textMuted,
+    letterSpacing: 1.6,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.smPlus,
+    textTransform: 'uppercase',
+  },
+  enlace: {
+    borderRadius: radii.md,
+    justifyContent: 'center',
+    marginBottom: 2,
+    minHeight: 44,
+    paddingHorizontal: spacing.smPlus,
+  },
+  enlaceActivo: {
+    backgroundColor: colors.surfaceRaised,
+    borderLeftColor: colors.selection,
+    borderLeftWidth: 2,
+  },
+  textoEnlace: {
+    ...typography.body,
+    color: colors.textMuted,
+  },
+  textoEnlaceActivo: {
+    color: colors.text,
+    fontWeight: '600',
+  },
+  sesion: {
+    borderTopColor: colors.divider,
+    borderTopWidth: 1,
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+  },
+  identidad: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  avatar: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: radii.pill,
+    height: 32,
+    justifyContent: 'center',
+    width: 32,
+  },
+  iniciales: {
+    ...typography.label,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  datosSesion: {
+    flexShrink: 1,
+  },
+  nombreSesion: {
+    ...typography.label,
+    color: colors.text,
+  },
+  correoSesion: {
+    ...typography.label,
+    color: colors.textMuted,
+    fontSize: 11,
+  },
+  salir: {
+    borderRadius: radii.sm,
+    paddingVertical: spacing.xs,
+  },
+  salirPresionado: {
+    opacity: 0.7,
+  },
+  textoSalir: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+});
