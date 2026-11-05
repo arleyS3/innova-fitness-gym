@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
 import { EncabezadoConectado } from '@/features/perfil';
@@ -70,7 +71,19 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 
       <View style={estilos.tarjeta}>
         <View style={estilos.cabeceraTarjeta}>
-          <Text style={estilos.tituloTarjeta}>Historial Semestral</Text>
+          <View style={estilos.tituloConIcono}>
+            <Svg height={14} width={14}>
+              <Path
+                d="M1 10.5 5.5 6 8.5 8.5 13 3"
+                fill="none"
+                stroke={colors.supportBlue}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.6}
+              />
+            </Svg>
+            <Text style={estilos.tituloTarjeta}>Historial Semestral</Text>
+          </View>
           <Leyenda />
         </View>
 
@@ -172,6 +185,11 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
     justifyContent: 'space-between',
+  },
+  tituloConIcono: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
   },
   cabeceraTarjeta: {
     alignItems: 'center',

@@ -125,7 +125,7 @@ export function GraficaPeso({ puntos, metaPesoKg, meses }: GraficaPesoProps) {
                   rx={10}
                   width={78}
                   x={ancho - MARGEN_DERECHO - 78}
-                  y={lineaMeta.y - 10}
+                  y={lineaMeta.y - 24}
                 />
                 <SvgText
                   fill={colors.textSecondary}
@@ -133,7 +133,7 @@ export function GraficaPeso({ puntos, metaPesoKg, meses }: GraficaPesoProps) {
                   fontSize={9}
                   textAnchor="middle"
                   x={ancho - MARGEN_DERECHO - 39}
-                  y={lineaMeta.y + 3}
+                  y={lineaMeta.y - 11}
                 >
                   {`META ${lineaMeta.valor.toFixed(0)} KG`}
                 </SvgText>
