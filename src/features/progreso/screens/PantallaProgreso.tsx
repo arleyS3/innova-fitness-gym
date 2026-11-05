@@ -180,8 +180,9 @@ const estilos = StyleSheet.create({
   },
   contenido: {
     paddingBottom: spacing.xxl,
-    paddingHorizontal: spacing.xxl,
-    paddingTop: spacing.lg,
+    // Medidas del frame 236:380: columna de 284,65 px dentro de 390.
+    paddingHorizontal: 53,
+    paddingTop: 10,
   },
   detalleError: {
     color: colors.textMuted,
@@ -193,7 +194,7 @@ const estilos = StyleSheet.create({
   divisor: {
     backgroundColor: colors.divider,
     height: 1,
-    marginVertical: spacing.smPlus,
+    marginVertical: 12,
   },
   estado: {
     alignItems: 'center',
@@ -212,7 +213,7 @@ const estilos = StyleSheet.create({
   },
   filaTarjetas: {
     flexDirection: 'row',
-    gap: spacing.smPlus,
+    gap: 13,
   },
   guionLeyenda: {
     borderTopColor: colors.textMuted,

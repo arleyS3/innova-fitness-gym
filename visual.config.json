@@ -23,7 +23,7 @@
       "ancho": 780,
       "alto": 1266
     },
-    "umbralRmse": 0.18
+    "umbralRmse": 0.17
   },
   "inicio": {
     "ruta": "/",
