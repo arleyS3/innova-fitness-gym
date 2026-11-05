@@ -61,3 +61,4 @@ phanes.db-wal
 /.figma
 supabase/.temp
 supabase/supabase/.temp
+design/**
