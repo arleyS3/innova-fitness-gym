@@ -49,7 +49,7 @@ export default function RootLayout() {
       <SafeAreaProvider style={{ backgroundColor: colors.background }}>
         <AppProviders>
           <StatusBar style="light" />
-          <NavigationBar style="light" />
+          <NavigationBar style="dark" />
           <Stack
             screenOptions={{
               contentStyle: { backgroundColor: colors.background },
