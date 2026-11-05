@@ -1,27 +1,71 @@
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ImageSourcePropType,
+} from 'react-native';
 import { useRouter } from 'expo-router';
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
-import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
+import { CajaIcono } from '@/components/atoms/CajaIcono';
+import { Etiqueta } from '@/components/atoms/Etiqueta';
+import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
-import { useMembresiaActual } from '@/features/membresia';
-import { colors } from '@/theme';
+import { useHistorialAsistencias } from '@/features/asistencia/hooks/useHistorialAsistencias';
+import { useResumenInicio } from '@/features/inicio/hooks/useResumenInicio';
+import { useMembresiaActual, type EstadoMembresia } from '@/features/membresia';
+import { useMisReservas } from '@/features/reservas/hooks/useMisReservas';
+import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
+import { EncabezadoConectado } from '../components/EncabezadoConectado';
 import { useAvatarPerfil } from '../hooks/useAvatarPerfil';
 import { useCambiarAvatar } from '../hooks/useCambiarAvatar';
 
-/** Micro-estadísticas del titular; sin fuente de datos se muestran como no disponibles. */
-const MICRO_ESTADISTICAS = [
-  { etiqueta: 'Días Racha', valor: '—' },
-  { etiqueta: 'Asistencia', valor: '—' },
-  { etiqueta: 'Nivel Tier', valor: '—' },
-];
+/** Valor mostrado mientras una cifra todavía no tiene datos suficientes. */
+const SIN_DATO = '—';
+
+/** Diámetro exterior del avatar del frame `28:1131`, en puntos. */
+const DIAMETRO_AVATAR = 110;
+
+/** Grosor del anillo azul→violeta del avatar, en puntos. */
+const GROSOR_ANILLO = 2.5;
+
+/** Alto de las filas de opción del frame `28:1131`, en puntos. */
+const ALTO_FILA = 64;
+
+/** Insignia visible de la membresía: texto y colores del estado real. */
+type InsigniaMembresia = {
+  texto: string;
+  color: string;
+  fondo: string;
+};
+
+type PropiedadesTarjetaMetrica = {
+  etiqueta: string;
+  valor: string;
+  color: string;
+};
+
+type PropiedadesFilaOpcion = {
+  etiqueta: string;
+  etiquetaAccesible: string;
+  icono: ImageSourcePropType;
+  alPresionar: () => void;
+  insignia?: InsigniaMembresia | null;
+};
 
 /**
- * Pantalla de perfil del socio, según el diseño de Figma.
+ * Perfil del socio según el frame `28:1131`.
  *
- * La racha, el porcentaje de asistencia y el nivel todavía no tienen origen de
- * datos, así que se muestran como no disponibles en lugar de estimarlos.
+ * Reúne la identidad, las métricas reales, los accesos a membresía y
+ * notificaciones, el cambio de foto y el cierre de sesión.
+ *
+ * Desvío consciente respecto del frame: la racha se rotula `Semanas Racha` y
+ * no `Días Racha`, porque la app la calcula por semana (`resumen.rachaSemanas`,
+ * igual que Inicio) y no queremos anunciar una unidad que no medimos.
  */
 export function PantallaPerfil() {
   const router = useRouter();
@@ -31,37 +75,75 @@ export function PantallaPerfil() {
   const usuarioId = usuarioQuery.data?.identificador;
   const avatarQuery = useAvatarPerfil(usuarioId);
   const cambiarAvatar = useCambiarAvatar(usuarioId);
+  const aviso = useMensajeModal();
+  const { resumen, cargando: cargandoResumen, error: errorResumen } = useResumenInicio();
+  const { data: asistencias } = useHistorialAsistencias();
+  const { reservasQuery } = useMisReservas();
 
   const nombre = usuarioQuery.data?.nombreVisible?.trim();
   const iniciales = obtenerIniciales(nombre);
-  const plan = membresiaQuery.data?.condiciones.nombre;
-  const estadoMembresia = membresiaQuery.data?.estado;
+  const plan = membresiaQuery.data?.condiciones.nombre.trim() || null;
   const subtitulo = plan ? `Socio ${plan} • Sede Central` : 'Socio Innova Fitness';
+  const nivelTier = plan ? plan.split(/\s+/)[0] : SIN_DATO;
+  const insignia = obtenerInsigniaMembresia(membresiaQuery.data?.estado);
+
+  const ahora = instanteActual();
+  const reservasPasadas = (reservasQuery.data ?? []).filter((reserva) => {
+    if (reserva.estado !== 'reservada' || !reserva.inicio) {
+      return false;
+    }
+
+    const inicio = Date.parse(reserva.inicio);
+
+    return Number.isFinite(inicio) && inicio < ahora;
+  });
+  const datosAsistenciaListos =
+    asistencias !== undefined && reservasQuery.data !== undefined && reservasPasadas.length > 0;
+  const porcentajeAsistencia = datosAsistenciaListos
+    ? `${Math.round((asistencias.length / reservasPasadas.length) * 100)}%`
+    : SIN_DATO;
+  const racha = cargandoResumen || errorResumen ? SIN_DATO : String(resumen.rachaSemanas);
+
+  const cambiarFoto = () =>
+    cambiarAvatar.mutate(undefined, {
+      onError: (error) =>
+        aviso.mostrar({
+          titulo: 'No pudimos cambiar tu foto',
+          mensaje: error.message,
+          tono: 'error',
+        }),
+    });
+
+  const cerrarSesionActual = () =>
+    cerrarSesion.mutate(undefined, {
+      onError: (error) =>
+        aviso.mostrar({
+          titulo: 'No pudimos cerrar tu sesión',
+          mensaje: error.message,
+          tono: 'error',
+        }),
+    });
 
   return (
     <View style={estilos.pantalla}>
-      <EncabezadoPrincipal
-        avatarUrl={avatarQuery.data}
-        cargandoPerfil={usuarioQuery.isPending}
-        nombre={nombre}
-      />
+      <EncabezadoConectado />
 
       <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" style={estilos.tituloPantalla}>
           PERFIL
         </Text>
 
-        <View style={estilos.seccionUsuario}>
+        <View style={estilos.seccionAvatar}>
           <View accessible={false} pointerEvents="none" style={estilos.resplandor}>
             <Svg height={220} width={220}>
               <Defs>
-                <RadialGradient cx="0.5" cy="0.5" id="haloAvatar" r="0.5">
-                  <Stop offset="0" stopColor={colors.selection} stopOpacity={0.5} />
-                  <Stop offset="0.55" stopColor={colors.selection} stopOpacity={0.2} />
+                <RadialGradient cx="0.5" cy="0.5" id="haloPerfil" r="0.5">
+                  <Stop offset="0" stopColor={colors.selection} stopOpacity={0.45} />
+                  <Stop offset="0.55" stopColor={colors.selection} stopOpacity={0.18} />
                   <Stop offset="1" stopColor={colors.selection} stopOpacity={0} />
                 </RadialGradient>
               </Defs>
-              <Circle cx={110} cy={110} fill="url(#haloAvatar)" r={110} />
+              <Circle cx={110} cy={110} fill="url(#haloPerfil)" r={110} />
             </Svg>
           </View>
 
@@ -70,8 +152,8 @@ export function PantallaPerfil() {
             accessibilityRole="button"
             accessibilityState={{ busy: cambiarAvatar.isPending }}
             disabled={cambiarAvatar.isPending}
-            onPress={() => cambiarAvatar.mutate()}
-            style={({ pressed }) => [estilos.avatar, pressed && estilos.avatarPresionado]}
+            onPress={cambiarFoto}
+            style={({ pressed }) => [estilos.avatar, pressed && estilos.presionado]}
           >
             {avatarQuery.data ? (
               <Image
@@ -89,133 +171,101 @@ export function PantallaPerfil() {
                 style={estilos.iconoAvatar}
               />
             )}
-            <View accessible={false} style={estilos.botonCamara}>
-              <Svg height={16} viewBox="0 0 24 24" width={16}>
-                <Path
-                  d="M4 8h3l2-2h6l2 2h3v11H4z"
+
+            <View accessible={false} pointerEvents="none" style={estilos.capaAnillo}>
+              <Svg height={DIAMETRO_AVATAR} width={DIAMETRO_AVATAR}>
+                <Defs>
+                  <LinearGradient id="anilloPerfil" x1="0" x2="1" y1="0" y2="1">
+                    <Stop offset="0" stopColor={colors.selection} />
+                    <Stop offset="0.6" stopColor={colors.selection} />
+                    <Stop offset="1" stopColor={colors.supportViolet} />
+                  </LinearGradient>
+                </Defs>
+                <Circle
+                  cx={DIAMETRO_AVATAR / 2}
+                  cy={DIAMETRO_AVATAR / 2}
                   fill="none"
-                  stroke={colors.text}
-                  strokeWidth={1.8}
+                  r={(DIAMETRO_AVATAR - GROSOR_ANILLO) / 2}
+                  stroke="url(#anilloPerfil)"
+                  strokeWidth={GROSOR_ANILLO}
+                />
+              </Svg>
+            </View>
+
+            <View accessible={false} pointerEvents="none" style={estilos.botonCamara}>
+              <Svg height={18} viewBox="0 0 24 24" width={18}>
+                <Path
+                  d="M3 8.5h3.2l1.7-2.2h6.2l1.7 2.2H19v10H3z"
+                  fill="none"
+                  stroke={colors.supportBlue}
+                  strokeLinejoin="round"
+                  strokeWidth={1.6}
                 />
                 <Circle
-                  cx={12}
-                  cy={13}
+                  cx={11}
+                  cy={13.4}
                   fill="none"
-                  r={3.2}
-                  stroke={colors.text}
-                  strokeWidth={1.8}
+                  r={3.1}
+                  stroke={colors.supportBlue}
+                  strokeWidth={1.6}
                 />
               </Svg>
             </View>
           </Pressable>
+        </View>
 
-          {cambiarAvatar.isError ? (
-            <Text accessibilityLiveRegion="polite" style={estilos.errorAvatar}>
-              {cambiarAvatar.error.message}
-            </Text>
-          ) : null}
+        <Text style={estilos.nombre}>{nombre ?? 'Tu perfil'}</Text>
+        <Text style={estilos.subtitulo}>{subtitulo}</Text>
 
-          <Text style={estilos.nombre}>{nombre ?? 'Tu perfil'}</Text>
-          <Text style={estilos.subtitulo}>{subtitulo}</Text>
-
-          <View style={estilos.pildoras}>
-            {MICRO_ESTADISTICAS.map((micro) => (
-              <View key={micro.etiqueta} style={estilos.pildora}>
-                <Text style={estilos.valorPildora}>{micro.valor}</Text>
-                <Text style={estilos.etiquetaPildora}>{micro.etiqueta}</Text>
-              </View>
-            ))}
-          </View>
+        <View style={estilos.metricas}>
+          <TarjetaMetrica color={colors.surfaceLight} etiqueta="Semanas Racha" valor={racha} />
+          <TarjetaMetrica
+            color={colors.supportBlue}
+            etiqueta="Asistencia"
+            valor={porcentajeAsistencia}
+          />
+          <TarjetaMetrica color={colors.supportViolet} etiqueta="Nivel Tier" valor={nivelTier} />
         </View>
 
         <View style={estilos.opciones}>
-          <Pressable
-            accessibilityLabel="Abrir mi membresía"
-            accessibilityRole="button"
-            onPress={() => router.push('/membresia')}
-            style={({ pressed }) => [estilos.opcion, pressed && estilos.presionado]}
-          >
-            <View style={estilos.izquierda}>
-              <View style={estilos.cajaIcono}>
-                <Image
-                  accessible={false}
-                  resizeMode="contain"
-                  source={require('../../../../assets/icons/perfil/credencial.png')}
-                  style={estilos.iconoFila}
-                />
-              </View>
-              <Text numberOfLines={1} style={estilos.etiquetaOpcion}>
-                MI MEMBRESÍA
-              </Text>
-              {estadoMembresia ? (
-                <View
-                  style={[estilos.insignia, { backgroundColor: fondoDeEstado(estadoMembresia) }]}
-                >
-                  <Text style={[estilos.textoInsignia, { color: colorDeEstado(estadoMembresia) }]}>
-                    {textoDeEstado(estadoMembresia)}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            <View style={estilos.contenedorChevron}>
-              <Image
-                accessible={false}
-                resizeMode="contain"
-                source={require('../../../../assets/icons/inicio/chevron.png')}
-                style={estilos.chevron}
-              />
-            </View>
-          </Pressable>
-
-          <Pressable
-            accessibilityLabel="Abrir notificaciones"
-            accessibilityRole="button"
-            onPress={() => router.push('/notificaciones')}
-            style={({ pressed }) => [estilos.opcion, pressed && estilos.presionado]}
-          >
-            <View style={estilos.izquierda}>
-              <View style={estilos.cajaIcono}>
-                <Image
-                  accessible={false}
-                  resizeMode="contain"
-                  source={require('../../../../assets/icons/perfil/campana.png')}
-                  style={estilos.iconoFila}
-                />
-              </View>
-              <Text numberOfLines={1} style={estilos.etiquetaOpcion}>
-                NOTIFICACIONES
-              </Text>
-            </View>
-            <View style={estilos.contenedorChevron}>
-              <Image
-                accessible={false}
-                resizeMode="contain"
-                source={require('../../../../assets/icons/inicio/chevron.png')}
-                style={estilos.chevron}
-              />
-            </View>
-          </Pressable>
+          <FilaOpcion
+            alPresionar={() => router.push('/membresia')}
+            etiqueta="MI MEMBRESÍA"
+            etiquetaAccesible={
+              insignia ? `Mi membresía, estado ${insignia.texto.toLowerCase()}` : 'Mi membresía'
+            }
+            icono={require('../../../../assets/icons/perfil/credencial.png')}
+            insignia={insignia}
+          />
+          <FilaOpcion
+            alPresionar={() => router.push('/notificaciones')}
+            etiqueta="NOTIFICACIONES"
+            etiquetaAccesible="Notificaciones"
+            icono={require('../../../../assets/icons/perfil/campana.png')}
+          />
         </View>
 
         <Pressable
+          accessibilityLabel="Cerrar sesión"
           accessibilityRole="button"
-          accessibilityState={{ disabled: cerrarSesion.isPending }}
+          accessibilityState={{ busy: cerrarSesion.isPending, disabled: cerrarSesion.isPending }}
           disabled={cerrarSesion.isPending}
-          onPress={() => cerrarSesion.mutate()}
+          onPress={cerrarSesionActual}
           style={({ pressed }) => [estilos.botonCerrar, pressed && estilos.presionado]}
         >
-          <Svg height={18} viewBox="0 0 24 24" width={18}>
+          <Svg height={22} viewBox="0 0 24 24" width={22}>
             <Path
-              d="M15 5h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3"
+              d="M14 4H6v16h8"
               fill="none"
-              stroke={colors.text}
+              stroke={colors.textSecondary}
               strokeLinecap="round"
+              strokeLinejoin="round"
               strokeWidth={1.8}
             />
             <Path
-              d="M4 12h10M10 8l4 4-4 4"
+              d="M11 12h10M17 8l4 4-4 4"
               fill="none"
-              stroke={colors.text}
+              stroke={colors.textSecondary}
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth={1.8}
@@ -226,8 +276,79 @@ export function PantallaPerfil() {
           </Text>
         </Pressable>
       </ScrollView>
+
+      <AvisoModal alCerrar={aviso.cerrar} mensaje={aviso.mensaje} />
     </View>
   );
+}
+
+/** Tarjeta de una métrica del perfil: valor grande y etiqueta chica. */
+function TarjetaMetrica({ etiqueta, valor, color }: PropiedadesTarjetaMetrica) {
+  return (
+    <View style={estilos.tarjetaMetrica}>
+      <Text style={[estilos.valorMetrica, { color }]}>{valor}</Text>
+      <Text style={estilos.etiquetaMetrica}>{etiqueta}</Text>
+    </View>
+  );
+}
+
+/** Fila de acceso con ícono, título y chevron, como en el frame `28:1131`. */
+function FilaOpcion({
+  etiqueta,
+  etiquetaAccesible,
+  icono,
+  alPresionar,
+  insignia,
+}: PropiedadesFilaOpcion) {
+  return (
+    <Pressable
+      accessibilityLabel={etiquetaAccesible}
+      accessibilityRole="button"
+      onPress={alPresionar}
+      style={({ pressed }) => [estilos.filaOpcion, pressed && estilos.presionado]}
+    >
+      <CajaIcono
+        colorIcono={colors.text}
+        fondo={colors.divider}
+        icono={icono}
+        radio={radii.smPlus}
+        tamano={40}
+        tamanoIcono={19}
+      />
+
+      <Text numberOfLines={1} style={estilos.tituloFila}>
+        {etiqueta}
+      </Text>
+
+      {insignia ? (
+        <Etiqueta
+          colorFondo={insignia.fondo}
+          colorTexto={insignia.color}
+          estilo={estilos.insignia}
+          estiloTexto={estilos.textoInsignia}
+          titulo={insignia.texto}
+        />
+      ) : null}
+
+      <View style={estilos.contenedorChevron}>
+        <Svg height={12} viewBox="0 0 7 12" width={7}>
+          <Path
+            d="M1 1l5 5-5 5"
+            fill="none"
+            stroke={colors.textMuted}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={1.8}
+          />
+        </Svg>
+      </View>
+    </Pressable>
+  );
+}
+
+/** Momento actual en milisegundos, para separar las reservas ya pasadas. */
+function instanteActual(): number {
+  return Date.now();
 }
 
 /** Extrae hasta dos iniciales del nombre visible. */
@@ -244,25 +365,33 @@ function obtenerIniciales(nombre?: string | null): string | null {
     .join('');
 }
 
-/** Traduce el estado de la membresía al texto de la insignia. */
-function textoDeEstado(estado: string): string {
-  if (estado === 'activa') return 'ACTIVA';
-  if (estado === 'proxima') return 'PRÓXIMA';
-  return 'VENCIDA';
-}
+/** Traduce el estado de la membresía a la insignia visible de la fila. */
+function obtenerInsigniaMembresia(estado?: EstadoMembresia): InsigniaMembresia | null {
+  if (estado === 'activa') {
+    return {
+      texto: 'ACTIVA',
+      color: colors.successBright,
+      fondo: colors.successChipStrong,
+    };
+  }
 
-/** Fondo translúcido de la insignia según el estado de la membresía. */
-function fondoDeEstado(estado: string): string {
-  if (estado === 'activa') return colors.successChip;
-  if (estado === 'proxima') return 'rgba(26, 59, 255, 0.35)';
-  return 'rgba(255, 107, 107, 0.2)';
-}
+  if (estado === 'proxima') {
+    return {
+      texto: 'PRÓXIMA',
+      color: colors.supportBlue,
+      fondo: colors.selectionLine,
+    };
+  }
 
-/** Color de la insignia según el estado de la membresía. */
-function colorDeEstado(estado: string): string {
-  if (estado === 'activa') return colors.successBright;
-  if (estado === 'proxima') return colors.supportBlue;
-  return colors.danger;
+  if (estado === 'vencida') {
+    return {
+      texto: 'VENCIDA',
+      color: colors.danger,
+      fondo: 'rgba(255, 107, 107, 0.2)',
+    };
+  }
+
+  return null;
 }
 
 const estilos = StyleSheet.create({
@@ -271,23 +400,19 @@ const estilos = StyleSheet.create({
     flex: 1,
   },
   contenido: {
-    gap: 20,
-    paddingBottom: 32,
-    paddingHorizontal: 24,
-    paddingTop: 16,
+    // El frame deja 71 px entre el encabezado y la mayúscula de PERFIL.
+    paddingBottom: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    paddingTop: 64,
   },
   tituloPantalla: {
+    ...typography.title,
     color: colors.text,
-    fontFamily: 'Outfit_700Bold',
-    fontSize: 32,
-    letterSpacing: -0.4,
-    paddingBottom: 20,
-    paddingTop: 16,
+    letterSpacing: 1.8,
   },
-  seccionUsuario: {
+  seccionAvatar: {
     alignItems: 'center',
-    gap: 4,
-    paddingTop: 8,
+    marginTop: 30,
   },
   resplandor: {
     alignSelf: 'center',
@@ -299,188 +424,145 @@ const estilos = StyleSheet.create({
   avatar: {
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderColor: colors.selection,
+    borderRadius: DIAMETRO_AVATAR / 2,
     elevation: 12,
+    height: DIAMETRO_AVATAR,
+    justifyContent: 'center',
     shadowColor: colors.selection,
     shadowOffset: { height: 0, width: 0 },
     shadowOpacity: 0.45,
     shadowRadius: 24,
-    borderRadius: 55,
-    borderWidth: 2.5,
-    height: 110,
-    justifyContent: 'center',
-    width: 110,
+    width: DIAMETRO_AVATAR,
+  },
+  fotoAvatar: {
+    borderRadius: (DIAMETRO_AVATAR - GROSOR_ANILLO * 2) / 2,
+    height: DIAMETRO_AVATAR - GROSOR_ANILLO * 2,
+    width: DIAMETRO_AVATAR - GROSOR_ANILLO * 2,
   },
   iniciales: {
     color: colors.text,
-    fontFamily: 'Outfit_600SemiBold',
+    fontFamily: fontFamily.outfit.semiBold,
     fontSize: 34,
-  },
-  avatarPresionado: {
-    opacity: 0.75,
-  },
-  fotoAvatar: {
-    borderRadius: 53,
-    height: 106,
-    width: 106,
-  },
-  errorAvatar: {
-    color: colors.danger,
-    fontFamily: 'PlusJakartaSans_400Regular',
-    fontSize: 12,
-    maxWidth: 280,
-    textAlign: 'center',
-  },
-  botonCamara: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(11, 13, 29, 0.9)',
-    borderColor: colors.selection,
-    borderRadius: 18,
-    borderWidth: 2,
-    bottom: 2,
-    height: 36,
-    justifyContent: 'center',
-    position: 'absolute',
-    right: 2,
-    width: 36,
-  },
-  cajaIcono: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceGlass,
-    borderRadius: 12,
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
   },
   iconoAvatar: {
     height: 34,
     tintColor: colors.text,
     width: 34,
   },
+  capaAnillo: {
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+  },
+  botonCamara: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(224, 225, 248, 0.16)',
+    borderRadius: radii.lg,
+    bottom: 0,
+    height: 32,
+    justifyContent: 'center',
+    position: 'absolute',
+    right: 0,
+    width: 32,
+  },
   nombre: {
     color: colors.text,
-    fontFamily: 'Outfit_600SemiBold',
-    fontSize: 22,
+    fontFamily: fontFamily.outfit.semiBold,
+    fontSize: 24,
     lineHeight: 30,
     marginTop: 14,
     textAlign: 'center',
   },
   subtitulo: {
+    ...typography.body,
     color: colors.textMuted,
-    fontFamily: 'PlusJakartaSans_400Regular',
-    fontSize: 14,
-    letterSpacing: 0.35,
+    letterSpacing: 0.3,
     lineHeight: 20,
+    marginTop: spacing.xs,
     textAlign: 'center',
   },
-  pildoras: {
+  metricas: {
     flexDirection: 'row',
-    gap: 8,
-    justifyContent: 'center',
+    gap: spacing.sm,
     marginTop: 20,
   },
-  pildora: {
+  tarjetaMetrica: {
     alignItems: 'center',
-    backgroundColor: colors.surfaceBar,
-    borderColor: colors.divider,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: colors.surfaceGlass,
+    borderRadius: radii.md,
     flex: 1,
-    gap: 2,
+    gap: spacing.xs,
+    height: 66,
     justifyContent: 'center',
-    padding: 12,
+    paddingHorizontal: spacing.smPlus,
   },
-  valorPildora: {
-    color: colors.text,
-    fontFamily: 'Outfit_700Bold',
+  valorMetrica: {
+    fontFamily: fontFamily.outfit.semiBold,
     fontSize: 18,
     lineHeight: 26,
+    textAlign: 'center',
   },
-  etiquetaPildora: {
+  etiquetaMetrica: {
     color: colors.textMuted,
-    fontFamily: 'Outfit_600SemiBold',
+    fontFamily: fontFamily.plusJakartaSans.medium,
     fontSize: 10,
+    letterSpacing: 0.2,
     lineHeight: 14,
     textAlign: 'center',
   },
   opciones: {
     gap: 14,
-    marginTop: 8,
+    marginTop: 36,
   },
-  opcion: {
+  filaOpcion: {
     alignItems: 'center',
-    backgroundColor: colors.surfaceBar,
-    borderColor: colors.divider,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: colors.surfaceRaised,
+    borderRadius: radii.md,
     flexDirection: 'row',
-    flexWrap: 'nowrap',
-    justifyContent: 'space-between',
-    minHeight: 56,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    height: ALTO_FILA,
+    paddingHorizontal: 18,
   },
-  etiquetaOpcion: {
+  tituloFila: {
     color: colors.text,
     flexShrink: 1,
-    fontFamily: 'Outfit_600SemiBold',
+    fontFamily: fontFamily.outfit.semiBold,
     fontSize: 17,
     letterSpacing: 0.5,
-    lineHeight: 20,
-  },
-  grupoDerecha: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 10,
-  },
-  izquierda: {
-    alignItems: 'center',
-    flex: 1,
-    flexDirection: 'row',
-    gap: 10,
-    minWidth: 0,
-  },
-  iconoFila: {
-    height: 19,
-    width: 19,
+    lineHeight: 22,
+    marginLeft: 15,
   },
   insignia: {
-    borderRadius: 999,
-    flexShrink: 0,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    alignSelf: 'auto',
+    marginLeft: 10,
+    paddingVertical: 3,
   },
   textoInsignia: {
-    fontFamily: 'Outfit_600SemiBold',
-    fontSize: 10,
     letterSpacing: 0.4,
   },
   contenedorChevron: {
     alignItems: 'center',
-    height: 48,
+    height: 32,
     justifyContent: 'center',
-    marginRight: -12,
+    marginLeft: 'auto',
     width: 32,
-  },
-  chevron: {
-    height: 12,
-    opacity: 0.65,
-    width: 8,
   },
   botonCerrar: {
     alignItems: 'center',
     alignSelf: 'center',
-    borderRadius: 9999,
     flexDirection: 'row',
-    gap: 8,
+    gap: 9,
+    height: 44,
     justifyContent: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    marginTop: 30,
+    paddingHorizontal: spacing.smPlus,
   },
   textoCerrar: {
-    color: colors.text,
-    fontFamily: 'Outfit_600SemiBold',
-    fontSize: 15,
+    color: colors.textSecondary,
+    fontFamily: fontFamily.outfit.regular,
+    fontSize: 18,
+    lineHeight: 24,
   },
   presionado: {
     opacity: 0.72,

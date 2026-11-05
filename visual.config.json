@@ -3,13 +3,182 @@
     "ruta": "/visual/progreso",
     "referencia": "design/verificacion/progreso/figma.png",
     "artefactos": "design/verificacion/progreso",
-    "viewport": { "ancho": 390, "alto": 844 },
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
     "escala": 2,
     "relojFijo": "2026-06-15T12:00:00Z",
     "esperaTexto": "Historial Semestral",
     "esperaHidratacion": "ENE",
-    "recorteReferencia": { "x": 0, "y": 222, "ancho": 780, "alto": 1266 },
-    "recorteCaptura": { "x": 0, "y": 128, "ancho": 780, "alto": 1266 },
-    "umbralRmse": 0.18
+    "recorteReferencia": {
+      "x": 0,
+      "y": 222,
+      "ancho": 780,
+      "alto": 1266
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 128,
+      "ancho": 780,
+      "alto": 1266
+    },
+    "umbralRmse": 0.16
+  },
+  "inicio": {
+    "ruta": "/",
+    "referencia": "design/verificacion/inicio/figma.png",
+    "artefactos": "design/verificacion/inicio",
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
+    "escala": 2,
+    "relojFijo": "2026-11-04T15:36:00Z",
+    "esperaTexto": "TU PRÓXIMA CLASE",
+    "esperaHidratacion": "ASISTENCIAS",
+    "recorteReferencia": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "umbralRmse": 0.16
+  },
+  "clases": {
+    "ruta": "/",
+    "referencia": "design/verificacion/clases/figma.png",
+    "artefactos": "design/verificacion/clases",
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
+    "escala": 2,
+    "relojFijo": "2026-11-04T15:36:00Z",
+    "esperaTexto": "CLASES GRUPALES",
+    "esperaHidratacion": "RESERVAR",
+    "recorteReferencia": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "umbralRmse": 0.24
+  },
+  "clase-detalle": {
+    "ruta": "/clase/3f1e1a10-0000-4000-8000-000000000001",
+    "referencia": "design/verificacion/clase-detalle/figma.png",
+    "artefactos": "design/verificacion/clase-detalle",
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
+    "escala": 2,
+    "relojFijo": "2026-11-04T15:36:00Z",
+    "esperaTexto": "SOBRE LA CLASE",
+    "esperaHidratacion": "RESERVAR MI CUPO",
+    "recorteReferencia": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1688
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1688
+    },
+    "umbralRmse": 0.13
+  },
+  "reserva-confirmada": {
+    "ruta": "/reserva-confirmada?sesionId=3f1e1a10-0000-4000-8000-000000000002",
+    "referencia": "design/verificacion/reserva-confirmada/figma.png",
+    "artefactos": "design/verificacion/reserva-confirmada",
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
+    "escala": 2,
+    "relojFijo": "2026-11-04T15:36:00Z",
+    "esperaTexto": "RESERVA CONFIRMADA",
+    "esperaHidratacion": "AGREGAR AL CALENDARIO",
+    "recorteReferencia": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1688
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1688
+    },
+    "umbralRmse": 0.15
+  },
+  "perfil": {
+    "ruta": "/",
+    "referencia": "design/verificacion/perfil/figma.png",
+    "artefactos": "design/verificacion/perfil",
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
+    "escala": 2,
+    "relojFijo": "2026-11-04T15:36:00Z",
+    "esperaTexto": "PERFIL",
+    "esperaHidratacion": "Semanas Racha",
+    "recorteReferencia": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "umbralRmse": 0.15
+  },
+  "mis-clases": {
+    "ruta": "/",
+    "referencia": "design/verificacion/mis-clases/figma.png",
+    "artefactos": "design/verificacion/mis-clases",
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
+    "escala": 2,
+    "relojFijo": "2026-11-04T15:36:00Z",
+    "esperaTexto": "TUS RESERVAS",
+    "esperaHidratacion": "VER DETALLE",
+    "recorteReferencia": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "umbralRmse": 0.21
   }
 }

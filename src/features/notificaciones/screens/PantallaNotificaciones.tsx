@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import { TarjetaNotificacion } from '../components/TarjetaNotificacion';
 import type { Notificacion, TipoNotificacion } from '../domain/Notificacion';
@@ -19,7 +19,13 @@ export function PantallaNotificaciones() {
   const [filtroActivo, setFiltroActivo] = useState<FiltroCategoria>('todas');
 
   const notificacionesQuery = useNotificaciones();
-  const { marcarComoLeida, marcarTodasComoLeidas, estaMarcando } = useMarcarNotificaciones();
+  const {
+    marcarComoLeida,
+    marcarTodasComoLeidas,
+    estaMarcando,
+    errorMarcado,
+    limpiarErrorMarcado,
+  } = useMarcarNotificaciones();
 
   const notificaciones = notificacionesQuery.data ?? [];
   const noLeidas = notificaciones.filter((n) => !n.leida).length;
@@ -36,17 +42,22 @@ export function PantallaNotificaciones() {
         <View style={estilos.infoNoLeidas}>
           <Text style={estilos.tituloSeccion}>Centro de Avisos</Text>
           <Text style={estilos.subtituloNoLeidas}>
-            {noLeidas > 0
-              ? `${noLeidas} aviso${noLeidas > 1 ? 's' : ''} sin leer`
-              : 'Al día, sin avisos pendientes'}
+            {notificacionesQuery.isError
+              ? 'No se pudieron sincronizar tus avisos'
+              : noLeidas > 0
+                ? `${noLeidas} aviso${noLeidas > 1 ? 's' : ''} sin leer`
+                : 'Al día, sin avisos pendientes'}
           </Text>
         </View>
 
-        {noLeidas > 0 ? (
+        {!notificacionesQuery.isError && noLeidas > 0 ? (
           <View style={estilos.accionMarcar}>
             <Boton
               titulo="Marcar leídas"
-              alPresionar={marcarTodasComoLeidas}
+              alPresionar={() => {
+                limpiarErrorMarcado();
+                marcarTodasComoLeidas();
+              }}
               cargando={estaMarcando}
               variante="secundario"
               estilo={estilos.botonMarcar}
@@ -54,6 +65,15 @@ export function PantallaNotificaciones() {
           </View>
         ) : null}
       </View>
+
+      {/* Aviso si falla la persistencia de lectura */}
+      {errorMarcado ? (
+        <View style={estilos.bannerError}>
+          <Text style={estilos.textoBannerError}>
+            No se pudo guardar el estado de lectura en el servidor. Inténtalo de nuevo.
+          </Text>
+        </View>
+      ) : null}
 
       {/* Barra de filtros reutilizando FiltroTemporal */}
       <View style={estilos.contenedorFiltros}>
@@ -91,9 +111,31 @@ export function PantallaNotificaciones() {
         showsVerticalScrollIndicator={false}
       >
         {notificacionesQuery.isPending ? (
-          <View style={estilos.cargando}>
+          <View
+            accessibilityLiveRegion="polite"
+            accessibilityState={{ busy: true }}
+            style={estilos.cargando}
+          >
             <ActivityIndicator color={colors.action} size="large" />
             <Text style={estilos.textoCargando}>Cargando avisos…</Text>
+          </View>
+        ) : notificacionesQuery.isError ? (
+          <View style={estilos.tarjetaError}>
+            <Text style={estilos.iconoVacio}>⚠️</Text>
+            <Text style={estilos.tituloError}>No se pudieron cargar tus notificaciones</Text>
+            <Text style={estilos.descripcionVacia}>
+              Ocurrió un problema al consultar tus avisos. Verifica tu conexión e inténtalo de
+              nuevo.
+            </Text>
+            <View style={estilos.accionReintentar}>
+              <Boton
+                titulo="Reintentar"
+                alPresionar={() => {
+                  void notificacionesQuery.refetch();
+                }}
+                variante="primario"
+              />
+            </View>
           </View>
         ) : notificacionesFiltradas.length > 0 ? (
           notificacionesFiltradas.map((notif) => (
@@ -102,6 +144,7 @@ export function PantallaNotificaciones() {
               notificacion={notif}
               alPresionar={(item: Notificacion) => {
                 if (!item.leida) {
+                  limpiarErrorMarcado();
                   marcarComoLeida(item.id);
                 }
               }}
@@ -124,6 +167,17 @@ export function PantallaNotificaciones() {
 const estilos = StyleSheet.create({
   accionMarcar: {
     minWidth: 120,
+  },
+  accionReintentar: {
+    marginTop: spacing.md,
+    width: '100%',
+  },
+  bannerError: {
+    backgroundColor: 'rgba(255, 107, 107, 0.14)',
+    borderBottomColor: colors.dangerLine,
+    borderBottomWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   botonMarcar: {
     height: 38,
@@ -183,21 +237,44 @@ const estilos = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
-  tarjetaVacia: {
+  tarjetaError: {
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
-    borderColor: colors.border,
-    borderRadius: 20,
+    borderColor: colors.dangerLine,
+    borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.sm,
     justifyContent: 'center',
     marginTop: spacing.sm,
     padding: spacing.xl,
   },
+  tarjetaVacia: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    gap: spacing.sm,
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+    padding: spacing.xl,
+  },
+  textoBannerError: {
+    color: colors.danger,
+    fontFamily: fontFamily.plusJakartaSans.medium,
+    fontSize: 12,
+    lineHeight: 16,
+  },
   textoCargando: {
     color: colors.textSecondary,
     fontFamily: fontFamily.plusJakartaSans.medium,
     fontSize: 13,
+  },
+  tituloError: {
+    color: colors.danger,
+    fontFamily: fontFamily.outfit.bold,
+    fontSize: 16,
+    textAlign: 'center',
   },
   tituloSeccion: {
     color: colors.text,

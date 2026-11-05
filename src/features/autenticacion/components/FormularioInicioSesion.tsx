@@ -5,7 +5,7 @@ import { Link } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
 import { CampoConEtiqueta } from '@/components/molecules/CampoConEtiqueta';
-import { colors, fontFamily, spacing, typography } from '@/theme';
+import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
 import { esquemaCredencialesInicioSesion } from '../domain/credencialesInicioSesion';
 import { useIniciarSesion } from '../hooks/useIniciarSesion';
@@ -186,11 +186,11 @@ const estilos = StyleSheet.create({
   botonGoogle: {
     alignItems: 'center',
     backgroundColor: colors.surfaceOverlay,
-    borderRadius: 12,
+    borderRadius: radii.md,
     flexDirection: 'row',
     height: 48,
     justifyContent: 'center',
-    shadowColor: '#000000',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
@@ -208,7 +208,7 @@ const estilos = StyleSheet.create({
   campo: {
     alignItems: 'center',
     backgroundColor: colors.surfaceOverlay,
-    borderRadius: 8,
+    borderRadius: radii.sm,
     flexDirection: 'row',
     height: 48,
     position: 'relative',
@@ -229,7 +229,7 @@ const estilos = StyleSheet.create({
     color: colors.text,
     flex: 1,
     height: '100%',
-    paddingLeft: 48,
+    paddingLeft: spacing.xxl,
     paddingRight: spacing.md,
   },
   errorAutenticacion: {
@@ -245,7 +245,7 @@ const estilos = StyleSheet.create({
     tintColor: colors.textMuted,
     width: 17,
   },
-  iconoGoogle: { height: 20, marginRight: 12, width: 20 },
+  iconoGoogle: { height: 20, marginRight: spacing.smPlus, width: 20 },
   iconoVisibilidad: {
     height: 13,
     tintColor: colors.textMuted,

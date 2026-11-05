@@ -77,7 +77,11 @@ Usá `--db-url` solo si una persona administradora te proporciona la URL por un 
 
 El checkout no queda vinculado a un proyecto por configurar `project_id`. Antes de consultar o modificar un proyecto remoto, identificá la referencia y obtené autorización explícita; nunca adivines entre proyectos. Los comandos de reinicio, borrado y cambios ajenos al alcance autorizado no están permitidos.
 
-La base remota de prueba compartida es `innova-fitness-gym`. Allí están aplicadas las migraciones #00–#05 y su historial coincide con el local. Es el destino de prueba del equipo; cualquier cambio remoto nuevo requiere autorización explícita.
+La base remota de prueba compartida es `innova-fitness-gym`. Es el destino de prueba del equipo; cualquier cambio remoto nuevo requiere autorización explícita.
+
+Estado verificado el 4 de noviembre de 2026: la base remota tiene aplicadas las migraciones #00–#11 y la #13 (`sesiones_sala_detalle`), y la #12 (reconciliación de notificaciones) sigue pendiente. La #12 es idempotente, así que el próximo `db push` autorizado la aplicará sin reejecutar las demás.
+
+Los datos de demostración del inicio se sembraron en esa base con el MCP de Supabase, con autorización explícita de la persona titular del proyecto; el script queda versionado en `supabase/seed-inicio-demo.sql` y se documenta en [Datos de demostración](./datos-demostracion.md).
 
 Para publicar migraciones nuevas en la base remota de prueba, la secuencia es:
 

@@ -1,7 +1,7 @@
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 import { FormularioInicioSesion } from '../components/FormularioInicioSesion';
 
@@ -43,9 +43,9 @@ const estilos = StyleSheet.create({
   contenedor: { flex: 1, position: 'relative' },
   contenido: {
     flexGrow: 1,
-    paddingBottom: 16,
-    paddingHorizontal: 24,
-    paddingTop: 32,
+    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xl,
   },
   logo: { height: 96, width: 256 },
   marca: {

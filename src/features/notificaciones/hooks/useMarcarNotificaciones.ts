@@ -15,7 +15,7 @@ export function useMarcarNotificaciones() {
       await repositorio.marcarComoLeida(id);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: claveConsultaNotificaciones });
+      void queryClient.invalidateQueries({ queryKey: claveConsultaNotificaciones });
     },
   });
 
@@ -25,7 +25,7 @@ export function useMarcarNotificaciones() {
       await repositorio.marcarTodasComoLeidas();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: claveConsultaNotificaciones });
+      void queryClient.invalidateQueries({ queryKey: claveConsultaNotificaciones });
     },
   });
 
@@ -33,5 +33,10 @@ export function useMarcarNotificaciones() {
     marcarComoLeida: (id: string) => marcarUna.mutate(id),
     marcarTodasComoLeidas: () => marcarTodas.mutate(),
     estaMarcando: marcarUna.isPending || marcarTodas.isPending,
+    errorMarcado: marcarUna.error ?? marcarTodas.error ?? null,
+    limpiarErrorMarcado: () => {
+      marcarUna.reset();
+      marcarTodas.reset();
+    },
   };
 }

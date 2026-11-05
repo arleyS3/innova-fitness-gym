@@ -1,9 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Boton } from '@/components/atoms/Boton';
-import { colors, fontFamily, spacing, typography } from '@/theme';
+import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
-import type { Membresia } from '../domain/Membresia';
+import { type Membresia, obtenerPresentacionMembresia } from '../domain/Membresia';
 
 type TarjetaMembresiaDigitalProps = {
   membresia: Membresia;
@@ -17,17 +17,28 @@ export function TarjetaMembresiaDigital({
   nombreTitular,
   alRenovar,
 }: TarjetaMembresiaDigitalProps) {
-  const estaActiva = membresia.estado === 'activa';
-  const diasTotales = (membresia.condiciones.periodoMeses || 1) * 30;
-  const porcentajeRestante = Math.min(
-    100,
-    Math.max(0, Math.round((membresia.diasRestantes / diasTotales) * 100)),
-  );
+  const presentacion = obtenerPresentacionMembresia(membresia);
+  const esActiva = membresia.estado === 'activa';
+  const esProxima = membresia.estado === 'proxima';
+
+  const colorEstado = esActiva
+    ? colors.successBright
+    : esProxima
+      ? colors.supportBlue
+      : colors.danger;
+
+  const colorBarra = esActiva ? colors.selection : esProxima ? colors.supportBlue : colors.danger;
+
+  const estiloInsignia = esActiva
+    ? estilos.insigniaActiva
+    : esProxima
+      ? estilos.insigniaProxima
+      : estilos.insigniaVencida;
 
   return (
     <View style={estilos.tarjeta}>
       {/* Resplandor superior decorativo */}
-      <View style={estilos.resplandor} />
+      <View accessible={false} style={estilos.resplandor} />
 
       {/* Cabecera */}
       <View style={estilos.cabecera}>
@@ -36,32 +47,17 @@ export function TarjetaMembresiaDigital({
           <Text style={estilos.nombrePlan}>{membresia.condiciones.nombre}</Text>
         </View>
 
-        <View
-          style={[
-            estilos.insigniaEstado,
-            estaActiva ? estilos.insigniaActiva : estilos.insigniaVencida,
-          ]}
-        >
-          <View
-            style={[
-              estilos.puntoEstado,
-              { backgroundColor: estaActiva ? colors.successBright : colors.danger },
-            ]}
-          />
-          <Text
-            style={[
-              estilos.textoInsignia,
-              { color: estaActiva ? colors.successBright : colors.danger },
-            ]}
-          >
-            {estaActiva ? 'ACTIVA' : 'VENCIDA'}
+        <View style={[estilos.insigniaEstado, estiloInsignia]}>
+          <View style={[estilos.puntoEstado, { backgroundColor: colorEstado }]} />
+          <Text style={[estilos.textoInsignia, { color: colorEstado }]}>
+            {presentacion.etiquetaEstado}
           </Text>
         </View>
       </View>
 
       {/* Identificación de socio */}
       <View style={estilos.filaIdentificacion}>
-        <View style={estilos.chip}>
+        <View accessible={false} style={estilos.chip}>
           <View style={estilos.lineaChip} />
           <View style={estilos.lineaChip} />
         </View>
@@ -70,7 +66,7 @@ export function TarjetaMembresiaDigital({
         </Text>
       </View>
 
-      {/* Datos del titular y vencimiento */}
+      {/* Datos del titular y fecha de referencia */}
       <View style={estilos.filaDatos}>
         <View style={estilos.columnaDato}>
           <Text style={estilos.etiquetaDato}>TITULAR</Text>
@@ -80,20 +76,16 @@ export function TarjetaMembresiaDigital({
         </View>
 
         <View style={[estilos.columnaDato, { alignItems: 'flex-end' }]}>
-          <Text style={estilos.etiquetaDato}>VENCE EL</Text>
-          <Text style={estilos.valorDato}>{membresia.fechaFin}</Text>
+          <Text style={estilos.etiquetaDato}>{presentacion.etiquetaFecha}</Text>
+          <Text style={estilos.valorDato}>{presentacion.fechaMostrada}</Text>
         </View>
       </View>
 
       {/* Barra de progreso de días restantes */}
       <View style={estilos.seccionProgreso}>
         <View style={estilos.cabeceraProgreso}>
-          <Text style={estilos.textoDiasRestantes}>
-            {membresia.diasRestantes > 0
-              ? `${membresia.diasRestantes} días restantes de entrenamiento`
-              : 'Período finalizado'}
-          </Text>
-          <Text style={estilos.porcentajeProgreso}>{porcentajeRestante}%</Text>
+          <Text style={estilos.textoDiasRestantes}>{presentacion.textoProgreso}</Text>
+          <Text style={estilos.porcentajeProgreso}>{presentacion.porcentajeRestante}%</Text>
         </View>
 
         <View style={estilos.rielProgreso}>
@@ -101,8 +93,8 @@ export function TarjetaMembresiaDigital({
             style={[
               estilos.barraProgreso,
               {
-                width: `${porcentajeRestante}%`,
-                backgroundColor: estaActiva ? colors.selection : colors.danger,
+                width: `${presentacion.porcentajeRestante}%`,
+                backgroundColor: colorBarra,
               },
             ]}
           />
@@ -126,9 +118,9 @@ export function TarjetaMembresiaDigital({
       {alRenovar ? (
         <View style={estilos.contenedorBoton}>
           <Boton
-            titulo={estaActiva ? 'Renovar Membresía' : 'Reactivar Membresía'}
+            titulo={presentacion.tituloBoton}
             alPresionar={alRenovar}
-            variante={estaActiva ? 'secundario' : 'primario'}
+            variante={presentacion.varianteBoton}
           />
         </View>
       ) : null}
@@ -152,13 +144,13 @@ const estilos = StyleSheet.create({
     marginBottom: 6,
   },
   chip: {
-    backgroundColor: '#C8A355',
-    borderColor: '#E6C67E',
+    backgroundColor: colors.goldDeep,
+    borderColor: colors.gold,
     borderRadius: 6,
     borderWidth: 1,
     height: 26,
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: spacing.xs,
     width: 34,
   },
   columnaDato: {
@@ -176,7 +168,7 @@ const estilos = StyleSheet.create({
   filaBeneficio: {
     alignItems: 'flex-start',
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
     marginBottom: 6,
   },
   filaDatos: {
@@ -187,7 +179,7 @@ const estilos = StyleSheet.create({
   filaIdentificacion: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.smPlus,
     marginVertical: spacing.sm,
   },
   idSocio: {
@@ -200,24 +192,28 @@ const estilos = StyleSheet.create({
     flex: 1,
   },
   insigniaActiva: {
-    backgroundColor: 'rgba(77, 224, 130, 0.12)',
-    borderColor: 'rgba(77, 224, 130, 0.3)',
+    backgroundColor: colors.successVeil,
+    borderColor: colors.successGlow,
   },
   insigniaEstado: {
     alignItems: 'center',
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 6,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
+  },
+  insigniaProxima: {
+    backgroundColor: 'rgba(188, 194, 255, 0.14)',
+    borderColor: 'rgba(188, 194, 255, 0.35)',
   },
   insigniaVencida: {
-    backgroundColor: 'rgba(255, 107, 107, 0.12)',
+    backgroundColor: colors.dangerVeil,
     borderColor: 'rgba(255, 107, 107, 0.3)',
   },
   lineaChip: {
-    backgroundColor: '#8B6A2B',
+    backgroundColor: colors.goldDark,
     height: 1,
     marginVertical: 2,
     width: '100%',
@@ -276,7 +272,7 @@ const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
     borderColor: 'rgba(188, 194, 255, 0.15)',
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     overflow: 'hidden',
     padding: spacing.md,

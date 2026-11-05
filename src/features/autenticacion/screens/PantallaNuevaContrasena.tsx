@@ -14,7 +14,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
-import { colors, fontFamily, typography } from '@/theme';
+import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
 import { SupabaseAutenticacionRepository } from '../data/SupabaseAutenticacionRepository';
 import { esquemaNuevaContrasena } from '../domain/recuperacionContrasena';
@@ -184,12 +184,12 @@ export function PantallaNuevaContrasena() {
 
 const estilos = StyleSheet.create({
   fondo: { backgroundColor: colors.background, flex: 1 },
-  contenedor: { flex: 1, justifyContent: 'center', padding: 24 },
-  estado: { alignItems: 'center', gap: 16 },
+  contenedor: { flex: 1, justifyContent: 'center', padding: spacing.lg },
+  estado: { alignItems: 'center', gap: spacing.md },
   formulario: {
     backgroundColor: colors.surfaceRaised,
-    borderColor: 'rgba(26, 59, 255, 0.2)',
-    borderRadius: 16,
+    borderColor: colors.selectionSoft,
+    borderRadius: radii.lg,
     borderWidth: 1,
     gap: 18,
     padding: 20,
@@ -206,7 +206,7 @@ const estilos = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
   },
-  grupoCampo: { gap: 8 },
+  grupoCampo: { gap: spacing.sm },
   etiqueta: {
     color: colors.text,
     fontFamily: fontFamily.plusJakartaSans.medium,
@@ -215,7 +215,7 @@ const estilos = StyleSheet.create({
   entrada: {
     backgroundColor: colors.surfaceOverlay,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: radii.sm,
     borderWidth: 1,
     color: colors.text,
     fontFamily: fontFamily.plusJakartaSans.regular,
@@ -227,7 +227,7 @@ const estilos = StyleSheet.create({
   botonPrimario: {
     alignItems: 'center',
     backgroundColor: colors.action,
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 52,
     justifyContent: 'center',
   },
@@ -241,9 +241,9 @@ const estilos = StyleSheet.create({
   botonSecundario: {
     alignItems: 'center',
     backgroundColor: colors.action,
-    borderRadius: 12,
+    borderRadius: radii.md,
     justifyContent: 'center',
-    marginTop: 8,
+    marginTop: spacing.sm,
     minHeight: 48,
     paddingHorizontal: 20,
   },

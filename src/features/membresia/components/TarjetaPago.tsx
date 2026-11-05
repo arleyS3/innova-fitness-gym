@@ -1,23 +1,44 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
-import type { Pago } from '../domain/Pago';
+import { obtenerPresentacionEstadoPago, type Pago } from '../domain/Pago';
 
 type TarjetaPagoProps = {
   pago: Pago;
 };
 
-/** Tarjeta que presenta un pago confirmado o recibo de membresía. */
+/** Tarjeta que presenta un registro de pago o recibo de membresía con su estado real. */
 export function TarjetaPago({ pago }: TarjetaPagoProps) {
   const fecha = new Date(pago.confirmadoEn);
   const fechaFormateada = isNaN(fecha.getTime())
     ? pago.confirmadoEn
     : fecha.toLocaleDateString('es-PE', {
+        timeZone: 'America/Lima',
         day: '2-digit',
         month: 'short',
         year: 'numeric',
       });
+
+  const presentacionEstado = obtenerPresentacionEstadoPago(pago.estado);
+
+  const estiloBadge =
+    presentacionEstado.estado === 'confirmado'
+      ? estilos.badgeConfirmado
+      : presentacionEstado.estado === 'pendiente'
+        ? estilos.badgePendiente
+        : presentacionEstado.estado === 'reembolsado'
+          ? estilos.badgeReembolsado
+          : estilos.badgeFallido;
+
+  const colorTextoBadge =
+    presentacionEstado.estado === 'confirmado'
+      ? colors.successBright
+      : presentacionEstado.estado === 'pendiente'
+        ? colors.supportViolet
+        : presentacionEstado.estado === 'reembolsado'
+          ? colors.supportBlue
+          : colors.danger;
 
   return (
     <View style={estilos.tarjeta}>
@@ -39,8 +60,10 @@ export function TarjetaPago({ pago }: TarjetaPagoProps) {
           <Text style={estilos.monto}>
             {pago.moneda === 'PEN' ? 'S/' : '$'} {pago.monto.toFixed(2)}
           </Text>
-          <View style={estilos.badgeConfirmado}>
-            <Text style={estilos.textoBadge}>CONFIRMADO</Text>
+          <View style={[estilos.badgeBase, estiloBadge]}>
+            <Text style={[estilos.textoBadge, { color: colorTextoBadge }]}>
+              {presentacionEstado.etiqueta}
+            </Text>
           </View>
         </View>
       </View>
@@ -55,14 +78,28 @@ export function TarjetaPago({ pago }: TarjetaPagoProps) {
 }
 
 const estilos = StyleSheet.create({
-  badgeConfirmado: {
-    backgroundColor: 'rgba(77, 224, 130, 0.12)',
-    borderColor: 'rgba(77, 224, 130, 0.25)',
+  badgeBase: {
     borderRadius: 6,
     borderWidth: 1,
-    marginTop: 4,
+    marginTop: spacing.xs,
     paddingHorizontal: 6,
     paddingVertical: 2,
+  },
+  badgeConfirmado: {
+    backgroundColor: colors.successVeil,
+    borderColor: 'rgba(77, 224, 130, 0.25)',
+  },
+  badgeFallido: {
+    backgroundColor: colors.dangerVeil,
+    borderColor: 'rgba(255, 107, 107, 0.28)',
+  },
+  badgePendiente: {
+    backgroundColor: 'rgba(224, 182, 255, 0.12)',
+    borderColor: 'rgba(224, 182, 255, 0.28)',
+  },
+  badgeReembolsado: {
+    backgroundColor: 'rgba(188, 194, 255, 0.12)',
+    borderColor: 'rgba(188, 194, 255, 0.28)',
   },
   cabecera: {
     alignItems: 'center',
@@ -76,10 +113,10 @@ const estilos = StyleSheet.create({
   contenedorIcono: {
     alignItems: 'center',
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 42,
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: spacing.smPlus,
     width: 42,
   },
   fechaYMetodo: {
@@ -96,7 +133,7 @@ const estilos = StyleSheet.create({
   },
   infoMonto: {
     alignItems: 'flex-end',
-    marginLeft: 8,
+    marginLeft: spacing.sm,
   },
   monto: {
     color: colors.text,
@@ -107,7 +144,7 @@ const estilos = StyleSheet.create({
     borderTopColor: colors.divider,
     borderTopWidth: 1,
     marginTop: 10,
-    paddingTop: 8,
+    paddingTop: spacing.sm,
   },
   referencia: {
     color: colors.textSecondary,
@@ -117,13 +154,12 @@ const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radii.lg,
     borderWidth: 1,
     marginBottom: spacing.sm,
     padding: spacing.md,
   },
   textoBadge: {
-    color: colors.successBright,
     fontFamily: fontFamily.plusJakartaSans.bold,
     fontSize: 9,
     letterSpacing: 0.5,

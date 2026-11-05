@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import type { AntiguedadEntrenando } from '../domain/progresoPersonal';
 
@@ -73,14 +73,14 @@ const estilos = StyleSheet.create({
   icono: {
     alignItems: 'center',
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 10,
+    borderRadius: radii.smPlus,
     height: 28,
     justifyContent: 'center',
     width: 28,
   },
   insignia: {
     backgroundColor: colors.action,
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 24,
     width: 24,
   },
@@ -121,7 +121,7 @@ const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     flex: 1,
     padding: spacing.md,

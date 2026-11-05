@@ -1,6 +1,6 @@
 # Arquitectura — Innova Fitness Gym
 
-App móvil con React Native, Expo Router y Supabase. La organización sigue la convención híbrida: nombres estructurales en inglés y conceptos de negocio en español. La autenticación está implementada; Inicio está implementada parcialmente, el pase QR está implementado y las demás pantallas siguen siendo placeholders. El esquema T1–T3 de perfiles, membresías, clases, reservas y progreso está versionado en `supabase/migrations/`; el dashboard y la lógica de negocio del gimnasio todavía no forman parte del alcance.
+App móvil con React Native, Expo Router y Supabase. La organización sigue la convención híbrida: nombres estructurales en inglés y conceptos de negocio en español. la autenticación está implementada; Inicio está implementada con datos reales de membresía, asistencias, racha y próxima clase, el pase QR está implementado y Clases, Reservas y Asistencias están implementadas. El esquema T1–T3 de perfiles, membresías, clases, reservas y progreso está versionado en `supabase/migrations/`; el dashboard y la lógica de negocio del gimnasio todavía no forman parte del alcance.
 
 ## Inicio rápido
 
@@ -54,32 +54,32 @@ No agregues carpetas vacías `context/`, `navigation/`, `types/`, `utils/` o `va
 
 Estado verificado en `src/features/`:
 
-| Feature          | Estado       | Detalle                                                                             |
-| ---------------- | ------------ | ----------------------------------------------------------------------------------- |
-| `autenticacion`  | Implementada | Login, registro, confirmación, recuperación y Google OAuth.                         |
-| `inicio`         | Parcial      | Muestra el nombre desde Supabase; membresía, métricas y próximas clases pendientes. |
-| `acceso-qr`      | Implementada | Pase de un solo uso y 5 minutos emitido por Supabase; el personal lo valida.        |
-| `clases`         | Placeholder  | Usa `PantallaPlaceholder`.                                                          |
-| `membresia`      | Placeholder  | Usa `PantallaPlaceholder`.                                                          |
-| `notificaciones` | Placeholder  | Usa `PantallaPlaceholder`.                                                          |
-| `perfil`         | Placeholder  | Usa `PantallaPlaceholder`.                                                          |
-| `progreso`       | Placeholder  | Usa `PantallaPlaceholder`.                                                          |
-| `reservas`       | Placeholder  | Usa `PantallaPlaceholder`.                                                          |
+| Feature          | Estado       | Detalle                                                                                              |
+| ---------------- | ------------ | ---------------------------------------------------------------------------------------------------- |
+| `autenticacion`  | Implementada | Login, registro, confirmación, recuperación y Google OAuth.                                          |
+| `inicio`         | Implementada | Frame `28:986`. Membresía, asistencias del mes, racha semanal y próxima clase con instructor y sala. |
+| `acceso-qr`      | Implementada | Pase de un solo uso y 5 minutos emitido por Supabase; el personal lo valida.                         |
+| `clases`         | Implementada | Catálogo del frame `28:843` con filtros, instructor, sala, intensidad y reserva desde la tarjeta.    |
+| `membresia`      | Placeholder  | Usa `PantallaPlaceholder`.                                                                           |
+| `notificaciones` | Placeholder  | Usa `PantallaPlaceholder`.                                                                           |
+| `perfil`         | Placeholder  | Usa `PantallaPlaceholder`.                                                                           |
+| `progreso`       | Placeholder  | Usa `PantallaPlaceholder`.                                                                           |
+| `reservas`       | Placeholder  | Usa `PantallaPlaceholder`.                                                                           |
 
 ## Límites
 
-| Área          | Regla                                                                                                                                                                 |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rutas         | Los archivos de `src/app/` componen pantallas de características; no alojan reglas de negocio.                                                                        |
-| Features      | Cada capacidad vive en `src/features/<nombre-en-espanol>/`. Importá una característica por su `index.ts`, no por archivos internos.                                   |
-| Dominio       | `domain/` contiene entidades, reglas y repositorios abstractos sin imports de React Native ni SDKs.                                                                   |
-| Adaptadores   | `autenticacion` ya usa `data/SupabaseAutenticacionRepository.ts`; las demás características no tienen adaptador hasta que dejen de ser placeholders.                  |
-| UI            | Componentes de negocio viven en `features/<feature>/components/`; los átomos genéricos y reutilizables viven en `components/atoms/`. Usá React Native y `StyleSheet`. |
-| Atomic Design | Aplicalo donde ayude al diseño. No agregues moléculas u organismos vacíos ni muevas componentes solo para cumplir una taxonomía.                                      |
-| Servicios     | Supabase y otros SDK viven en `services/`; la UI los consume mediante adaptadores, no directamente.                                                                   |
-| Estado remoto | TanStack Query administra caché e invalidación de datos remotos. El estado efímero permanece local salvo que realmente se comparta.                                   |
-| Persistencia  | `storage/` contiene persistencia local; mantenela separada de la red.                                                                                                 |
-| Tema          | `theme/` es la fuente de verdad para colores, espaciado y tipografía.                                                                                                 |
+| Área          | Regla                                                                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rutas         | Los archivos de `src/app/` componen pantallas de características; no alojan reglas de negocio.                                                                                                               |
+| Features      | Cada capacidad vive en `src/features/<nombre-en-espanol>/`. Importá una característica por su `index.ts`, no por archivos internos.                                                                          |
+| Dominio       | `domain/` contiene entidades, reglas y repositorios abstractos sin imports de React Native ni SDKs.                                                                                                          |
+| Adaptadores   | `autenticacion`, `membresia`, `notificaciones`, `clases`, `reservas` y `asistencia` usan adaptadores Supabase en `data/`; las demás características no tienen adaptador hasta que dejen de ser placeholders. |
+| UI            | Componentes de negocio viven en `features/<feature>/components/`; los átomos genéricos y reutilizables viven en `components/atoms/`. Usá React Native y `StyleSheet`.                                        |
+| Atomic Design | Aplicalo donde ayude al diseño. No agregues moléculas u organismos vacíos ni muevas componentes solo para cumplir una taxonomía.                                                                             |
+| Servicios     | Supabase y otros SDK viven en `services/`; la UI los consume mediante adaptadores, no directamente.                                                                                                          |
+| Estado remoto | TanStack Query administra caché e invalidación de datos remotos. El estado efímero permanece local salvo que realmente se comparta.                                                                          |
+| Persistencia  | `storage/` contiene persistencia local; mantenela separada de la red.                                                                                                                                        |
+| Tema          | `theme/` es la fuente de verdad para colores, espaciado y tipografía.                                                                                                                                        |
 
 ## Autenticación y Supabase
 
@@ -98,7 +98,7 @@ La clave anon solo es segura para incluir en una app móvil si las tablas usan R
 
 ## Fuera del alcance actual
 
-Quedan fuera del alcance actual el dashboard, la lógica de negocio de clases, reservas y pagos, las funciones administrativas y la configuración de release/EAS. Inicio y las demás pantallas todavía no tienen datos conectados.
+Quedan fuera del alcance actual el dashboard, la lógica de negocio de clases, reservas y pagos, las funciones administrativas y la configuración de release/EAS.
 
 ## Documentación
 

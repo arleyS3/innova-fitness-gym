@@ -1,6 +1,6 @@
 # Innova Fitness Gym
 
-App móvil multiplataforma con React Native, Expo Router y Supabase. La autenticación está implementada: inicio de sesión, registro, confirmación de correo, recuperación de contraseña y Google OAuth con PKCE. El esquema inicial de perfiles, membresías, clases, reservas y progreso está versionado en `supabase/migrations/`. La pantalla de Inicio está implementada parcialmente: falta conectar membresía, métricas y próximas clases; El pase QR está implementado con un pase efímero emitido por Supabase; las demás pantallas del gimnasio siguen siendo placeholders. Para probar la autenticación en vivo hay que configurar el proyecto Supabase y sus proveedores.
+App móvil multiplataforma con React Native, Expo Router y Supabase. La autenticación está implementada: inicio de sesión, registro, confirmación de correo, recuperación de contraseña y Google OAuth con PKCE. El esquema inicial de perfiles, membresías, clases, reservas y progreso está versionado en `supabase/migrations/`. La pantalla de Inicio está implementada con la tarjeta de membresía, las métricas de asistencias y racha, y la próxima clase del socio; El pase QR está implementado con un pase efímero emitido por Supabase; Clases, Reservas y Asistencias están implementadas; el dashboard y la lógica de negocio del gimnasio todavía no forman parte del alcance. Para probar la autenticación en vivo hay que configurar el proyecto Supabase y sus proveedores.
 
 ## Tecnologías utilizadas y para qué sirven
 
@@ -14,6 +14,7 @@ App móvil multiplataforma con React Native, Expo Router y Supabase. La autentic
 | **AsyncStorage**                             | Persistir localmente la sesión de Supabase en el dispositivo.                                                                                  |
 | **Zod**                                      | Validar el formato del correo y las credenciales antes de enviarlas.                                                                           |
 | **Expo Linking y WebBrowser**                | Abrir Google OAuth y volver a la app mediante el callback de PKCE.                                                                             |
+| **Expo Calendar**                            | Agregar la clase reservada al calendario del dispositivo con permiso explícito.                                                                |
 | **Expo Font, Outfit y Plus Jakarta Sans**    | Cargar las tipografías usadas por el diseño de Innova Fitness.                                                                                 |
 | **React Native `StyleSheet` y `src/theme/`** | Aplicar estilos nativos y mantener tokens compartidos de color, espaciado y tipografía.                                                        |
 | **Supabase CLI**                             | Levantar una instancia local, crear migraciones SQL y ejecutar pruebas. El esquema T1–T3 y las pruebas pgTAP están versionados en `supabase/`. |

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { colors, spacing, typography } from '@/theme';
+import { colors, radii, spacing, typography } from '@/theme';
 
 type FiltroTemporalProps = {
   etiqueta: string;
@@ -41,7 +41,7 @@ export function FiltroTemporal({
 const estilos = StyleSheet.create({
   base: {
     alignItems: 'center',
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     justifyContent: 'center',
     minHeight: 44,
