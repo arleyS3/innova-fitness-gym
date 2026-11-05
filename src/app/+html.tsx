@@ -1,6 +1,8 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 import type { ReactNode } from 'react';
 
+import { colors } from '@/theme';
+
 // Esta función se ejecuta durante el renderizado web y no accede a APIs del navegador.
 export default function RaizWeb({ children }: { children: ReactNode }) {
   return (
@@ -19,6 +21,6 @@ export default function RaizWeb({ children }: { children: ReactNode }) {
 
 const fondoWeb = `
 body {
-  background-color: #101411;
+  background-color: ${colors.background};
 }
 `;
