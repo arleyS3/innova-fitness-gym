@@ -85,6 +85,10 @@ Después de entrar, la ruta inicial decide el destino:
 Precio en soles con hasta dos decimales, período de 1 a 36 meses y beneficios escritos uno por
 línea (hasta 10, de 120 caracteres cada uno). La moneda la fija el servidor en `PEN`.
 
+El **código del plan se genera desde el nombre**: se quitan los acentos, se pasa a mayúsculas y
+los separadores se vuelven guiones (`Plan Pro Mensual` → `PLAN-PRO-MENSUAL`). No se escribe a
+mano, así el catálogo queda consistente entre planes.
+
 ### Socios
 
 La lista sale de `public.listar_socios_membresia()`, una función del servidor que exige el rol
