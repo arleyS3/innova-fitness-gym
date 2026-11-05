@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,7 +16,13 @@ import { colors, radii, spacing, typography } from '@/theme';
 import { Campo } from '../components/Campo';
 import type { CampoCoach } from '../domain/validacionCoach';
 import { validarCoach } from '../domain/validacionCoach';
-import { useCoachesAdministracion, useCrearCoach } from '../hooks/useCoachesAdministracion';
+import type { Coach } from '../domain/Coach';
+import { validarFichaCoach } from '../domain/fichaCoach';
+import {
+  useActualizarCoach,
+  useCoachesAdministracion,
+  useCrearCoach,
+} from '../hooks/useCoachesAdministracion';
 
 /** Ancho a partir del cual el panel muestra la lista y el formulario en dos columnas. */
 const ANCHO_DOS_COLUMNAS = 900;
@@ -26,6 +33,7 @@ type Formulario = {
   password: string;
   especialidad: string;
   telefono: string;
+  activo: boolean;
 };
 
 const FORMULARIO_VACIO: Formulario = {
@@ -34,6 +42,7 @@ const FORMULARIO_VACIO: Formulario = {
   password: '',
   especialidad: '',
   telefono: '',
+  activo: true,
 };
 
 /**
@@ -51,17 +60,35 @@ export function PantallaCoachesAdministracion() {
   const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
   const coaches = useCoachesAdministracion();
   const crear = useCrearCoach();
+  const actualizarFicha = useActualizarCoach();
+  const [editando, setEditando] = useState<string | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [errores, setErrores] = useState<Partial<Record<CampoCoach, string>>>({});
   const [aviso, setAviso] = useState<string | null>(null);
 
   const abrirAlta = () => {
+    setEditando(null);
     setFormulario(FORMULARIO_VACIO);
     setErrores({});
     setAviso(null);
   };
 
+  const abrirEdicion = (coach: Coach) => {
+    setEditando(coach.userId);
+    setFormulario({
+      nombre: coach.nombre,
+      email: coach.email ?? '',
+      password: '',
+      especialidad: coach.especialidad ?? '',
+      telefono: coach.telefono ?? '',
+      activo: coach.activo,
+    });
+    setErrores({});
+    setAviso(null);
+  };
+
   const cerrar = () => {
+    setEditando(null);
     setFormulario(null);
     setErrores({});
   };
@@ -75,6 +102,29 @@ export function PantallaCoachesAdministracion() {
       return;
     }
 
+    setErrores({});
+
+    if (editando !== null) {
+      const ficha = validarFichaCoach(formulario);
+
+      if (!ficha.valido) {
+        setErrores(ficha.errores);
+        return;
+      }
+
+      actualizarFicha.mutate(
+        { userId: editando, ficha: ficha.valor },
+        {
+          onSuccess: () => {
+            setAviso(`Ficha de ${formulario.nombre} actualizada`);
+            cerrar();
+          },
+        },
+      );
+
+      return;
+    }
+
     const validacion = validarCoach(formulario);
 
     if (!validacion.valido) {
@@ -82,7 +132,6 @@ export function PantallaCoachesAdministracion() {
       return;
     }
 
-    setErrores({});
     crear.mutate(validacion.valor, {
       onSuccess: () => {
         setAviso(`${validacion.valor.nombre} ya tiene cuenta de coach`);
@@ -159,7 +208,13 @@ export function PantallaCoachesAdministracion() {
           ) : null}
 
           {coaches.data?.map((coach) => (
-            <View key={coach.userId} style={estilos.fila}>
+            <Pressable
+              accessibilityLabel={`Editar la ficha de ${coach.nombre}`}
+              accessibilityRole="button"
+              key={coach.userId}
+              onPress={() => abrirEdicion(coach)}
+              style={({ pressed }) => [estilos.fila, pressed && estilos.filaPresionada]}
+            >
               <View style={estilos.filaPrincipal}>
                 <Text style={estilos.nombreFila}>{coach.nombre}</Text>
                 <Text style={estilos.metaFila}>
@@ -170,13 +225,13 @@ export function PantallaCoachesAdministracion() {
               <Text style={coach.activo ? estilos.estadoActiva : estilos.estadoInactiva}>
                 {coach.activo ? 'Activo' : 'Inactivo'}
               </Text>
-            </View>
+            </Pressable>
           ))}
         </View>
 
         {formulario ? (
           <View style={estilos.columnaFormulario}>
-            <Text style={estilos.subtitulo}>Nuevo coach</Text>
+            <Text style={estilos.subtitulo}>{editando ? 'Editar coach' : 'Nuevo coach'}</Text>
 
             <Campo
               error={errores.nombre}
@@ -186,24 +241,28 @@ export function PantallaCoachesAdministracion() {
               value={formulario.nombre}
             />
 
-            <Campo
-              autoCapitalize="none"
-              error={errores.email}
-              etiqueta="Correo"
-              keyboardType="default"
-              onChangeText={(texto) => actualizar('email', texto)}
-              placeholder="diego@innovafitness.pe"
-              value={formulario.email}
-            />
+            {editando === null ? (
+              <>
+                <Campo
+                  autoCapitalize="none"
+                  error={errores.email}
+                  etiqueta="Correo"
+                  keyboardType="default"
+                  onChangeText={(texto) => actualizar('email', texto)}
+                  placeholder="diego@innovafitness.pe"
+                  value={formulario.email}
+                />
 
-            <Campo
-              autoCapitalize="none"
-              error={errores.password}
-              etiqueta="Contraseña temporal"
-              onChangeText={(texto) => actualizar('password', texto)}
-              placeholder="Mínimo 8 caracteres"
-              value={formulario.password}
-            />
+                <Campo
+                  autoCapitalize="none"
+                  error={errores.password}
+                  etiqueta="Contraseña temporal"
+                  onChangeText={(texto) => actualizar('password', texto)}
+                  placeholder="Mínimo 8 caracteres"
+                  value={formulario.password}
+                />
+              </>
+            ) : null}
 
             <Campo
               error={errores.especialidad}
@@ -222,17 +281,34 @@ export function PantallaCoachesAdministracion() {
               value={formulario.telefono}
             />
 
-            <Text style={estilos.nota}>
-              La cuenta se crea confirmada. Pedile al coach que cambie la contraseña al entrar.
-            </Text>
+            {editando === null ? (
+              <Text style={estilos.nota}>
+                La cuenta se crea confirmada. Pedile al coach que cambie la contraseña al entrar.
+              </Text>
+            ) : (
+              <Pressable
+                accessibilityLabel="El coach sigue dictando clases"
+                accessibilityRole="switch"
+                accessibilityState={{ checked: formulario.activo }}
+                onPress={() => actualizar('activo', !formulario.activo)}
+                style={estilos.interruptor}
+              >
+                <View style={[estilos.casilla, formulario.activo && estilos.casillaMarcada]}>
+                  {formulario.activo ? <Text style={estilos.tilde}>✓</Text> : null}
+                </View>
+                <Text style={estilos.textoInterruptor}>Sigue dictando clases</Text>
+              </Pressable>
+            )}
 
             <View style={estilos.acciones}>
               <Boton
                 alPresionar={enviar}
-                cargando={crear.isPending}
-                etiquetaAccesible="Crear la cuenta del coach"
+                cargando={crear.isPending || actualizarFicha.isPending}
+                etiquetaAccesible={
+                  editando ? 'Guardar la ficha del coach' : 'Crear la cuenta del coach'
+                }
                 estilo={estilos.accionPrincipal}
-                titulo="Crear coach"
+                titulo={editando ? 'Guardar cambios' : 'Crear coach'}
               />
               <Boton alPresionar={cerrar} titulo="Cancelar" variante="secundario" />
             </View>
@@ -380,5 +456,37 @@ const estilos = StyleSheet.create({
   },
   accionPrincipal: {
     flex: 1,
+  },
+  filaPresionada: {
+    backgroundColor: colors.surface,
+  },
+  interruptor: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    minHeight: 44,
+  },
+  casilla: {
+    alignItems: 'center',
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    height: 22,
+    justifyContent: 'center',
+    width: 22,
+  },
+  casillaMarcada: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  tilde: {
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '700',
+    lineHeight: 16,
+  },
+  textoInterruptor: {
+    ...typography.body,
+    color: colors.textSecondary,
   },
 });

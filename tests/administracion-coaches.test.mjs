@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { SupabaseCoachRepository } from '../src/features/administracion/data/SupabaseCoachRepository.ts';
 import { validarCoach } from '../src/features/administracion/domain/validacionCoach.ts';
+import { validarFichaCoach } from '../src/features/administracion/domain/fichaCoach.ts';
 
 const FILA_COACH = {
   user_id: 'coach-1',
@@ -132,4 +133,45 @@ test('propaga el mensaje que devuelve la función al rechazar el alta', async ()
       }),
     /already registered/,
   );
+});
+
+test('normaliza la ficha del coach y vacía los opcionales', () => {
+  const resultado = validarFichaCoach({ especialidad: '  Fuerza  ', telefono: '', activo: false });
+
+  assert.equal(resultado.valido, true);
+  assert.deepEqual(resultado.valor, { especialidad: 'Fuerza', telefono: null, activo: false });
+});
+
+test('rechaza una especialidad demasiado larga', () => {
+  const resultado = validarFichaCoach({ especialidad: 'x'.repeat(61) });
+
+  assert.equal(resultado.valido, false);
+  assert.ok(resultado.errores.especialidad);
+});
+
+test('actualiza la ficha por la cuenta del coach', async () => {
+  let actualizado = null;
+  let filtro = null;
+  const cliente = {
+    from() {
+      return {
+        update(fila) {
+          actualizado = fila;
+          return {
+            eq(campo, valor) {
+              filtro = [campo, valor];
+              return Promise.resolve({ error: null });
+            },
+          };
+        },
+      };
+    },
+  };
+
+  const repositorio = new SupabaseCoachRepository(cliente);
+  await repositorio.actualizar('coach-1', { especialidad: 'Yoga', telefono: null, activo: false });
+
+  assert.deepEqual(filtro, ['user_id', 'coach-1']);
+  assert.equal(actualizado.especialidad, 'Yoga');
+  assert.equal(actualizado.activo, false);
 });

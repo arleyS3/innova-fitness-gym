@@ -4,6 +4,7 @@ import { obtenerClienteSupabase } from '@/services/supabaseClient';
 
 import { SupabaseCoachRepository } from '../data/SupabaseCoachRepository';
 import type { Coach, EntradaCoach } from '../domain/Coach';
+import type { FichaCoach } from '../domain/fichaCoach';
 
 export const claveCoachesAdministracion = ['administracion', 'coaches'] as const;
 
@@ -25,6 +26,18 @@ export function useCrearCoach() {
 
   return useMutation<string, Error, EntradaCoach>({
     mutationFn: (entrada) => new SupabaseCoachRepository(obtenerClienteSupabase()).crear(entrada),
+    retry: false,
+    onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: claveCoachesAdministracion }),
+  });
+}
+
+/** Actualiza la ficha de un coach y refresca la lista. */
+export function useActualizarCoach() {
+  const clienteConsultas = useQueryClient();
+
+  return useMutation<void, Error, { userId: string; ficha: FichaCoach }>({
+    mutationFn: ({ userId, ficha }) =>
+      new SupabaseCoachRepository(obtenerClienteSupabase()).actualizar(userId, ficha),
     retry: false,
     onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: claveCoachesAdministracion }),
   });

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { Coach, EntradaCoach } from '../domain/Coach';
+import type { FichaCoach } from '../domain/fichaCoach';
 import type { CoachRepository } from '../domain/CoachRepository';
 
 type FilaCoach = {
@@ -79,5 +80,20 @@ export class SupabaseCoachRepository implements CoachRepository {
     }
 
     return respuesta.userId;
+  }
+
+  async actualizar(userId: string, ficha: FichaCoach): Promise<void> {
+    const { error } = await this.cliente
+      .from('coaches')
+      .update({
+        activo: ficha.activo,
+        especialidad: ficha.especialidad,
+        telefono: ficha.telefono,
+      })
+      .eq('user_id', userId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
   }
 }
