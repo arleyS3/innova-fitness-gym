@@ -12,11 +12,9 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { useMembresiaActual, type Membresia } from '@/features/membresia';
-import { useNotificaciones } from '@/features/notificaciones';
 import { colors } from '@/theme';
 
-import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
-import { useAvatarPerfil } from '@/features/perfil';
+import { EncabezadoConectado } from '@/features/perfil';
 import type { DetalleSesion } from '../domain/DetalleSesion';
 import { formatearDiaYHora, type ReservaResumen } from '../domain/resumenInicio';
 import { useResumenInicio } from '../hooks/useResumenInicio';
@@ -35,12 +33,6 @@ const ESPACIO_SUPERIOR_HERO = 47;
  */
 export function PantallaInicio() {
   const usuarioQuery = useUsuarioActual();
-  const nombre = usuarioQuery.data?.nombreVisible?.trim();
-  const avatarQuery = useAvatarPerfil(usuarioQuery.data?.identificador);
-  const notificacionesQuery = useNotificaciones();
-  const hayNotificacionesSinLeer = (notificacionesQuery.data ?? []).some(
-    (notificacion) => !notificacion.leida,
-  );
 
   const membresiaQuery = useMembresiaActual();
   const membresia = membresiaQuery.data ?? null;
@@ -53,12 +45,7 @@ export function PantallaInicio() {
 
   return (
     <View style={estilos.pantalla}>
-      <EncabezadoPrincipal
-        avatarUrl={avatarQuery.data}
-        cargandoPerfil={usuarioQuery.isPending}
-        hayNotificacionesSinLeer={hayNotificacionesSinLeer}
-        nombre={nombre}
-      />
+      <EncabezadoConectado />
 
       <ScrollView contentContainerStyle={contenido} showsVerticalScrollIndicator={false}>
         {usuarioQuery.isPending ? (
@@ -314,31 +301,32 @@ function TarjetaProximaClase({ reserva, detalle }: TarjetaProximaClaseProps) {
 
   return (
     <Link href={{ pathname: '/clase/[sesionId]', params: { sesionId: reserva.sesionId } }} asChild>
-      <Pressable
-        accessibilityLabel={`${nombreClase}, ${dia} ${hora}. ${subtitulo}`}
-        style={({ pressed }) => [estilos.tarjetaClase, pressed && estilos.presionado]}
-      >
-        <View style={estilos.insigniaClase}>
-          <Text style={estilos.diaClase}>{dia}</Text>
-          <Text style={estilos.horaClase}>{hora}</Text>
-        </View>
-        <View style={estilos.detalleClase}>
-          <View style={estilos.filaNombreClase}>
-            <Text numberOfLines={1} style={estilos.nombreClase}>
-              {nombreClase}
-            </Text>
-            <View accessible={false} style={estilos.puntoClase} />
+      <Pressable accessibilityLabel={`${nombreClase}, ${dia} ${hora}. ${subtitulo}`}>
+        {({ pressed }) => (
+          <View style={[estilos.tarjetaClase, pressed && estilos.presionado]}>
+            <View style={estilos.insigniaClase}>
+              <Text style={estilos.diaClase}>{dia}</Text>
+              <Text style={estilos.horaClase}>{hora}</Text>
+            </View>
+            <View style={estilos.detalleClase}>
+              <View style={estilos.filaNombreClase}>
+                <Text numberOfLines={1} style={estilos.nombreClase}>
+                  {nombreClase}
+                </Text>
+                <View accessible={false} style={estilos.puntoClase} />
+              </View>
+              <Text numberOfLines={1} style={estilos.subtituloClase}>
+                {subtitulo}
+              </Text>
+            </View>
+            <Image
+              accessible={false}
+              resizeMode="contain"
+              source={require('../../../../assets/icons/inicio/chevron.png')}
+              style={estilos.chevronClase}
+            />
           </View>
-          <Text numberOfLines={1} style={estilos.subtituloClase}>
-            {subtitulo}
-          </Text>
-        </View>
-        <Image
-          accessible={false}
-          resizeMode="contain"
-          source={require('../../../../assets/icons/inicio/chevron.png')}
-          style={estilos.chevronClase}
-        />
+        )}
       </Pressable>
     </Link>
   );
@@ -640,6 +628,7 @@ const estilos = StyleSheet.create({
     borderRadius: 12,
     elevation: 4,
     flexDirection: 'row',
+    flexWrap: 'nowrap',
     overflow: 'hidden',
     padding: 16,
     shadowColor: '#000000',
@@ -671,7 +660,9 @@ const estilos = StyleSheet.create({
   },
   detalleClase: {
     flex: 1,
+    flexShrink: 1,
     gap: 2,
+    minWidth: 0,
     paddingLeft: 16,
   },
   filaNombreClase: {
@@ -726,6 +717,8 @@ const estilos = StyleSheet.create({
     lineHeight: 19,
   },
   chevronClase: {
+    alignSelf: 'center',
+    flexShrink: 0,
     height: 12,
     marginLeft: 8,
     tintColor: colors.textMuted,

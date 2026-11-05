@@ -1,9 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Boton } from '@/components/atoms/Boton';
-import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
-import { useUsuarioActual } from '@/features/autenticacion';
-import { useAvatarPerfil } from '@/features/perfil';
+import { EncabezadoConectado } from '@/features/perfil';
 import { colors, fontFamily, spacing, typography } from '@/theme';
 
 import { EsqueletoProgreso } from '../components/EsqueletoProgreso';
@@ -119,17 +117,10 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 /** Pantalla de progreso del socio, según el diseño de Figma. */
 export function PantallaProgreso() {
   const progresoQuery = useProgresoPersonal();
-  const usuarioQuery = useUsuarioActual();
-  const nombre = usuarioQuery.data?.nombreVisible?.trim();
-  const avatarQuery = useAvatarPerfil(usuarioQuery.data?.identificador);
 
   return (
     <View style={estilos.areaSegura}>
-      <EncabezadoPrincipal
-        avatarUrl={avatarQuery.data}
-        cargandoPerfil={usuarioQuery.isPending}
-        nombre={nombre}
-      />
+      <EncabezadoConectado />
       <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
         {progresoQuery.isPending ? <EsqueletoProgreso /> : null}
 

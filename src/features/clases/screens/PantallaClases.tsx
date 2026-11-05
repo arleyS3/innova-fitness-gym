@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { Boton } from '@/components/atoms/Boton';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
-import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
+import { EncabezadoConectado } from '@/features/perfil';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { mensajeErrorReserva } from '@/features/reservas/domain/mensajeErrorReserva';
 import { useReservarSesion } from '@/features/reservas/hooks/useReservarSesion';
@@ -83,7 +83,7 @@ export function PantallaClases() {
 
   return (
     <View style={estilos.pantalla}>
-      <EncabezadoPrincipal />
+      <EncabezadoConectado />
       <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" style={estilos.titulo}>
           CLASES GRUPALES

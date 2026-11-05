@@ -2,11 +2,11 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
-import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
 import { useMembresiaActual } from '@/features/membresia';
 import { colors } from '@/theme';
 
+import { EncabezadoConectado } from '../components/EncabezadoConectado';
 import { useAvatarPerfil } from '../hooks/useAvatarPerfil';
 import { useCambiarAvatar } from '../hooks/useCambiarAvatar';
 
@@ -40,11 +40,7 @@ export function PantallaPerfil() {
 
   return (
     <View style={estilos.pantalla}>
-      <EncabezadoPrincipal
-        avatarUrl={avatarQuery.data}
-        cargandoPerfil={usuarioQuery.isPending}
-        nombre={nombre}
-      />
+      <EncabezadoConectado />
 
       <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" style={estilos.tituloPantalla}>
