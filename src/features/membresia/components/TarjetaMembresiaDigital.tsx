@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Boton } from '@/components/atoms/Boton';
-import { colors, fontFamily, spacing, typography } from '@/theme';
+import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
 import { type Membresia, obtenerPresentacionMembresia } from '../domain/Membresia';
 
@@ -144,13 +144,13 @@ const estilos = StyleSheet.create({
     marginBottom: 6,
   },
   chip: {
-    backgroundColor: '#C8A355',
-    borderColor: '#E6C67E',
+    backgroundColor: colors.goldDeep,
+    borderColor: colors.gold,
     borderRadius: 6,
     borderWidth: 1,
     height: 26,
     justifyContent: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: spacing.xs,
     width: 34,
   },
   columnaDato: {
@@ -168,7 +168,7 @@ const estilos = StyleSheet.create({
   filaBeneficio: {
     alignItems: 'flex-start',
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
     marginBottom: 6,
   },
   filaDatos: {
@@ -179,7 +179,7 @@ const estilos = StyleSheet.create({
   filaIdentificacion: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.smPlus,
     marginVertical: spacing.sm,
   },
   idSocio: {
@@ -192,28 +192,28 @@ const estilos = StyleSheet.create({
     flex: 1,
   },
   insigniaActiva: {
-    backgroundColor: 'rgba(77, 224, 130, 0.12)',
-    borderColor: 'rgba(77, 224, 130, 0.3)',
+    backgroundColor: colors.successVeil,
+    borderColor: colors.successGlow,
   },
   insigniaEstado: {
     alignItems: 'center',
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 6,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
   },
   insigniaProxima: {
     backgroundColor: 'rgba(188, 194, 255, 0.14)',
     borderColor: 'rgba(188, 194, 255, 0.35)',
   },
   insigniaVencida: {
-    backgroundColor: 'rgba(255, 107, 107, 0.12)',
+    backgroundColor: colors.dangerVeil,
     borderColor: 'rgba(255, 107, 107, 0.3)',
   },
   lineaChip: {
-    backgroundColor: '#8B6A2B',
+    backgroundColor: colors.goldDark,
     height: 1,
     marginVertical: 2,
     width: '100%',
@@ -272,7 +272,7 @@ const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
     borderColor: 'rgba(188, 194, 255, 0.15)',
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     overflow: 'hidden',
     padding: spacing.md,

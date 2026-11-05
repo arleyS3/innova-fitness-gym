@@ -6,7 +6,7 @@ import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useUsuarioActual } from '@/features/autenticacion';
-import { colors, fontFamily, spacing, typography } from '@/theme';
+import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
 import { TarjetaMembresiaDigital } from '../components/TarjetaMembresiaDigital';
 import { TarjetaPago } from '../components/TarjetaPago';
@@ -278,7 +278,7 @@ const estilos = StyleSheet.create({
     fontFamily: fontFamily.plusJakartaSans.regular,
     fontSize: 13,
     lineHeight: 18,
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   descripcionVacia: {
     color: colors.textSecondary,
@@ -316,8 +316,8 @@ const estilos = StyleSheet.create({
   tarjetaError: {
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
-    borderColor: 'rgba(255, 107, 107, 0.35)',
-    borderRadius: 20,
+    borderColor: colors.dangerLine,
+    borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.sm,
     justifyContent: 'center',
@@ -328,7 +328,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.sm,
     justifyContent: 'center',

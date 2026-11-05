@@ -12,7 +12,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
 import type { DetalleSesion } from '@/features/inicio/domain/DetalleSesion';
-import { colors, fontFamily } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import type { Reserva } from '../domain/Reserva';
 
@@ -377,7 +377,7 @@ const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colors.surfaceGlass,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radii.lg,
     borderWidth: 1,
     overflow: 'hidden',
   },
@@ -411,11 +411,11 @@ const estilos = StyleSheet.create({
   },
   pildoraSala: {
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(11, 13, 29, 0.8)',
-    borderRadius: 999,
+    backgroundColor: colors.surfaceChip,
+    borderRadius: radii.pill,
     flexShrink: 1,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
   },
   textoSala: {
     color: colors.supportBlue,
@@ -429,13 +429,13 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.success,
     borderColor: colors.successBright,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     borderWidth: 1,
     flexDirection: 'row',
     flexShrink: 0,
-    gap: 4,
+    gap: spacing.xs,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
     shadowColor: colors.successBright,
     shadowOffset: { height: 0, width: 0 },
     shadowOpacity: 0.35,
@@ -475,19 +475,19 @@ const estilos = StyleSheet.create({
     textShadowRadius: 8,
   },
   cuerpo: {
-    paddingBottom: 16,
-    paddingHorizontal: 16,
+    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.md,
     paddingTop: 14,
   },
   filaFecha: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 16,
+    gap: spacing.md,
   },
   insigniaFecha: {
     alignItems: 'center',
     backgroundColor: colors.surfaceBadge,
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 64,
     justifyContent: 'center',
     width: 64,
@@ -514,7 +514,7 @@ const estilos = StyleSheet.create({
   },
   bloqueHorario: {
     flex: 1,
-    gap: 4,
+    gap: spacing.xs,
   },
   fecha: {
     color: colors.textMuted,
@@ -541,12 +541,12 @@ const estilos = StyleSheet.create({
   divisor: {
     backgroundColor: colors.divider,
     height: 1,
-    marginVertical: 12,
+    marginVertical: spacing.smPlus,
   },
   filaDetalles: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.smPlus,
   },
   columnaDetalle: {
     alignItems: 'center',
@@ -558,7 +558,7 @@ const estilos = StyleSheet.create({
   cajaIcono: {
     alignItems: 'center',
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 10,
+    borderRadius: radii.smPlus,
     height: 36,
     justifyContent: 'center',
     width: 36,
@@ -592,13 +592,13 @@ const estilos = StyleSheet.create({
   },
   recordatorio: {
     alignItems: 'center',
-    backgroundColor: 'rgba(26, 59, 255, 0.08)',
-    borderColor: 'rgba(26, 59, 255, 0.35)',
-    borderRadius: 12,
+    backgroundColor: colors.selectionVeil,
+    borderColor: colors.selectionLine,
+    borderRadius: radii.md,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 6,
-    marginTop: 12,
+    marginTop: spacing.smPlus,
     paddingHorizontal: 10,
     paddingVertical: 10,
   },
@@ -615,24 +615,24 @@ const estilos = StyleSheet.create({
     lineHeight: 17,
   },
   botonDetalle: {
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 48,
-    marginTop: 16,
+    marginTop: spacing.md,
   },
   filaAcciones: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 12,
+    gap: spacing.smPlus,
+    marginTop: spacing.smPlus,
   },
   accionCalendario: {
     alignItems: 'center',
-    backgroundColor: 'rgba(26, 59, 255, 0.08)',
+    backgroundColor: colors.selectionVeil,
     borderColor: 'rgba(26, 59, 255, 0.3)',
-    borderRadius: 12,
+    borderRadius: radii.md,
     borderWidth: 1,
     flex: 1,
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
     height: 46,
     justifyContent: 'center',
   },
@@ -640,11 +640,11 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'rgba(255, 107, 107, 0.08)',
     borderColor: 'rgba(255, 107, 107, 0.4)',
-    borderRadius: 12,
+    borderRadius: radii.md,
     borderWidth: 1,
     flex: 1,
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
     height: 46,
     justifyContent: 'center',
   },
@@ -676,16 +676,16 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceGlass,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radii.lg,
     borderWidth: 1,
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.smPlus,
     padding: 14,
   },
   insigniaFechaCompacta: {
     alignItems: 'center',
     backgroundColor: colors.surfaceBadge,
-    borderRadius: 10,
+    borderRadius: radii.smPlus,
     height: 58,
     justifyContent: 'center',
     width: 54,
@@ -717,7 +717,7 @@ const estilos = StyleSheet.create({
   filaCompacta: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
     justifyContent: 'space-between',
   },
   nombreCompacto: {

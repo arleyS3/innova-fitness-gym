@@ -24,7 +24,7 @@ import { SupabaseDetallesSesionesRepository } from '@/features/clases/data/Supab
 import { claveConsultaDetallesSesiones } from '@/features/clases/hooks/useCatalogoClases';
 import type { DetalleSesion } from '@/features/inicio/domain/DetalleSesion';
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
-import { colors, fontFamily, spacing, typography } from '@/theme';
+import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
 import {
   agregarClaseAlCalendario,
@@ -577,14 +577,14 @@ const estilos = StyleSheet.create({
   },
   encabezado: {
     alignItems: 'center',
-    backgroundColor: 'rgba(19, 24, 54, 0.95)',
-    borderBottomColor: 'rgba(26, 59, 255, 0.2)',
+    backgroundColor: colors.surfaceBarStrong,
+    borderBottomColor: colors.selectionSoft,
     borderBottomWidth: 1,
     flexDirection: 'row',
     height: 64,
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    shadowColor: '#000000',
+    shadowColor: colors.shadow,
     shadowOffset: { height: 8, width: 0 },
     shadowOpacity: 0.35,
     shadowRadius: 24,
@@ -592,7 +592,7 @@ const estilos = StyleSheet.create({
   },
   botonEncabezado: {
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 48,
     justifyContent: 'center',
     width: 48,
@@ -612,7 +612,7 @@ const estilos = StyleSheet.create({
   circuloAyuda: {
     alignItems: 'center',
     borderColor: colors.textSecondary,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     borderWidth: 1.5,
     height: 24,
     justifyContent: 'center',
@@ -647,18 +647,18 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     borderWidth: 1,
     flexDirection: 'row',
     height: 46,
-    padding: 4,
+    padding: spacing.xs,
   },
   segmento: {
     alignItems: 'center',
-    borderRadius: 999,
+    borderRadius: radii.pill,
     flex: 1,
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
     height: 36,
     justifyContent: 'center',
   },
@@ -682,7 +682,7 @@ const estilos = StyleSheet.create({
   contador: {
     alignItems: 'center',
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     height: 22,
     justifyContent: 'center',
     width: 22,
@@ -735,11 +735,11 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderColor: 'rgba(26, 59, 255, 0.25)',
-    borderRadius: 12,
+    borderRadius: radii.md,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 10,
-    padding: 12,
+    padding: spacing.smPlus,
   },
   iconoAviso: {
     height: 18,

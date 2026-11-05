@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import { obtenerPresentacionEstadoPago, type Pago } from '../domain/Pago';
 
@@ -81,16 +81,16 @@ const estilos = StyleSheet.create({
   badgeBase: {
     borderRadius: 6,
     borderWidth: 1,
-    marginTop: 4,
+    marginTop: spacing.xs,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
   badgeConfirmado: {
-    backgroundColor: 'rgba(77, 224, 130, 0.12)',
+    backgroundColor: colors.successVeil,
     borderColor: 'rgba(77, 224, 130, 0.25)',
   },
   badgeFallido: {
-    backgroundColor: 'rgba(255, 107, 107, 0.12)',
+    backgroundColor: colors.dangerVeil,
     borderColor: 'rgba(255, 107, 107, 0.28)',
   },
   badgePendiente: {
@@ -113,10 +113,10 @@ const estilos = StyleSheet.create({
   contenedorIcono: {
     alignItems: 'center',
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 42,
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: spacing.smPlus,
     width: 42,
   },
   fechaYMetodo: {
@@ -133,7 +133,7 @@ const estilos = StyleSheet.create({
   },
   infoMonto: {
     alignItems: 'flex-end',
-    marginLeft: 8,
+    marginLeft: spacing.sm,
   },
   monto: {
     color: colors.text,
@@ -144,7 +144,7 @@ const estilos = StyleSheet.create({
     borderTopColor: colors.divider,
     borderTopWidth: 1,
     marginTop: 10,
-    paddingTop: 8,
+    paddingTop: spacing.sm,
   },
   referencia: {
     color: colors.textSecondary,
@@ -154,7 +154,7 @@ const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radii.lg,
     borderWidth: 1,
     marginBottom: spacing.sm,
     padding: spacing.md,

@@ -14,7 +14,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
-import { colors, fontFamily } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import { agregarClaseAlCalendario } from '../calendar/agregarClaseAlCalendario';
 import { formatearSesionEnLima } from '../../clases/domain/filtrarSesionesPorFecha';
@@ -163,7 +163,7 @@ export function PantallaReservaConfirmada() {
 
       <ScrollView
         contentContainerStyle={{
-          paddingBottom: ALTO_ACCIONES + insets.bottom + 12,
+          paddingBottom: ALTO_ACCIONES + insets.bottom + spacing.smPlus,
           paddingTop: ESPACIO_SOBRE_CONTENIDO,
         }}
         showsVerticalScrollIndicator={false}
@@ -204,8 +204,8 @@ export function PantallaReservaConfirmada() {
                   <Svg height="100%" width="100%">
                     <Defs>
                       <LinearGradient id="degradadoTicket" x1="0" x2="1" y1="0" y2="0">
-                        <Stop offset="0" stopColor="#1A3BFF" />
-                        <Stop offset="1" stopColor="#6D11AD" />
+                        <Stop offset="0" stopColor={colors.selection} />
+                        <Stop offset="1" stopColor={colors.action} />
                       </LinearGradient>
                     </Defs>
                     <Rect fill="url(#degradadoTicket)" height="100%" width="100%" />
@@ -352,14 +352,14 @@ const estilos = StyleSheet.create({
   },
   encabezado: {
     alignItems: 'center',
-    backgroundColor: 'rgba(19, 24, 54, 0.91)',
-    borderBottomColor: 'rgba(26, 59, 255, 0.2)',
+    backgroundColor: colors.surfaceBarDeep,
+    borderBottomColor: colors.selectionSoft,
     borderBottomWidth: 1,
     flexDirection: 'row',
     height: 64,
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    shadowColor: '#000000',
+    paddingHorizontal: spacing.md,
+    shadowColor: colors.shadow,
     shadowOffset: { height: 8, width: 0 },
     shadowOpacity: 0.35,
     shadowRadius: 32,
@@ -367,7 +367,7 @@ const estilos = StyleSheet.create({
   },
   botonEncabezado: {
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 48,
     justifyContent: 'center',
     width: 48,
@@ -404,7 +404,7 @@ const estilos = StyleSheet.create({
   halo: {
     alignItems: 'center',
     backgroundColor: 'rgba(77, 224, 130, 0.1)',
-    borderRadius: 999,
+    borderRadius: radii.pill,
     height: 90.75,
     justifyContent: 'center',
     shadowColor: colors.successBright,
@@ -417,7 +417,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.success,
     borderColor: colors.successBright,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     borderWidth: 1.75,
     height: 62.83,
     justifyContent: 'center',
@@ -446,8 +446,8 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceGlass,
     borderRadius: 13.96,
-    gap: 8,
-    padding: 16,
+    gap: spacing.sm,
+    padding: spacing.md,
   },
   textoEstadoTicket: {
     color: colors.textMuted,
@@ -457,8 +457,8 @@ const estilos = StyleSheet.create({
     textAlign: 'center',
   },
   ticket: {
-    backgroundColor: 'rgba(28, 30, 47, 0.91)',
-    borderColor: 'rgba(26, 59, 255, 0.2)',
+    backgroundColor: colors.surfaceGlassDeep,
+    borderColor: colors.selectionSoft,
     borderRadius: 13.96,
     borderWidth: 0.87,
     overflow: 'hidden',
@@ -479,8 +479,8 @@ const estilos = StyleSheet.create({
   },
   pildoraEstado: {
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 106, 52, 0.8)',
-    borderRadius: 999,
+    backgroundColor: colors.successChipStrong,
+    borderRadius: radii.pill,
     flexDirection: 'row',
     gap: 5.24,
     paddingHorizontal: 10.47,
@@ -565,7 +565,7 @@ const estilos = StyleSheet.create({
     lineHeight: 17.45,
   },
   perforacion: {
-    borderColor: 'rgba(26, 59, 255, 0.2)',
+    borderColor: colors.selectionSoft,
     borderStyle: 'dashed',
     borderTopWidth: 0.87,
   },
@@ -576,7 +576,7 @@ const estilos = StyleSheet.create({
   },
   fondoRecordatorio: {
     alignItems: 'center',
-    backgroundColor: 'rgba(26, 59, 255, 0.15)',
+    backgroundColor: colors.selectionVeilStrong,
     borderRadius: 6.98,
     height: 27.92,
     justifyContent: 'center',
@@ -601,7 +601,7 @@ const estilos = StyleSheet.create({
   notaCancelacion: {
     alignItems: 'center',
     backgroundColor: 'rgba(24, 26, 43, 0.8)',
-    borderColor: 'rgba(26, 59, 255, 0.2)',
+    borderColor: colors.selectionSoft,
     borderRadius: 10.47,
     borderWidth: 0.87,
     flexDirection: 'row',
@@ -622,27 +622,27 @@ const estilos = StyleSheet.create({
     lineHeight: 14.83,
   },
   acciones: {
-    backgroundColor: 'rgba(19, 24, 54, 0.95)',
-    borderTopColor: 'rgba(26, 59, 255, 0.2)',
+    backgroundColor: colors.surfaceBarStrong,
+    borderTopColor: colors.selectionSoft,
     borderTopWidth: 1,
     bottom: 0,
     gap: 10,
     left: 0,
-    paddingHorizontal: 24,
-    paddingTop: 12,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.smPlus,
     position: 'absolute',
     right: 0,
   },
   botonPrimario: {
     alignItems: 'center',
     backgroundColor: colors.action,
-    borderRadius: 12,
+    borderRadius: radii.md,
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
     height: 52,
     justifyContent: 'center',
     paddingHorizontal: 20,
-    shadowColor: '#9D4EDD',
+    shadowColor: colors.actionGlow,
     shadowOffset: { height: 0, width: 0 },
     shadowOpacity: 0.45,
     shadowRadius: 20,
@@ -662,11 +662,11 @@ const estilos = StyleSheet.create({
   botonSecundario: {
     alignItems: 'center',
     backgroundColor: colors.surfaceOverlay,
-    borderColor: 'rgba(26, 59, 255, 0.2)',
-    borderRadius: 12,
+    borderColor: colors.selectionSoft,
+    borderRadius: radii.md,
     borderWidth: 1,
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
     height: 52,
     justifyContent: 'center',
     paddingHorizontal: 20,

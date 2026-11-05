@@ -16,7 +16,7 @@ import { useHistorialAsistencias } from '@/features/asistencia/hooks/useHistoria
 import { useResumenInicio } from '@/features/inicio/hooks/useResumenInicio';
 import { useMembresiaActual, type EstadoMembresia } from '@/features/membresia';
 import { useMisReservas } from '@/features/reservas/hooks/useMisReservas';
-import { colors, fontFamily, spacing, typography } from '@/theme';
+import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
 import { EncabezadoConectado } from '../components/EncabezadoConectado';
 import { useAvatarPerfil } from '../hooks/useAvatarPerfil';
@@ -365,7 +365,7 @@ function obtenerInsigniaMembresia(estado?: EstadoMembresia): InsigniaMembresia |
     return {
       texto: 'ACTIVA',
       color: colors.successBright,
-      fondo: 'rgba(0, 106, 52, 0.8)',
+      fondo: colors.successChipStrong,
     };
   }
 
@@ -373,7 +373,7 @@ function obtenerInsigniaMembresia(estado?: EstadoMembresia): InsigniaMembresia |
     return {
       texto: 'PRÓXIMA',
       color: colors.supportBlue,
-      fondo: 'rgba(26, 59, 255, 0.35)',
+      fondo: colors.selectionLine,
     };
   }
 
@@ -453,7 +453,7 @@ const estilos = StyleSheet.create({
   botonCamara: {
     alignItems: 'center',
     backgroundColor: 'rgba(224, 225, 248, 0.16)',
-    borderRadius: 16,
+    borderRadius: radii.lg,
     bottom: 0,
     height: 32,
     justifyContent: 'center',
@@ -485,7 +485,7 @@ const estilos = StyleSheet.create({
   tarjetaMetrica: {
     alignItems: 'center',
     backgroundColor: colors.surfaceGlass,
-    borderRadius: 12,
+    borderRadius: radii.md,
     flex: 1,
     gap: spacing.xs,
     height: 66,
@@ -513,7 +513,7 @@ const estilos = StyleSheet.create({
   filaOpcion: {
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
-    borderRadius: 12,
+    borderRadius: radii.md,
     flexDirection: 'row',
     height: ALTO_FILA,
     paddingHorizontal: 18,
@@ -521,7 +521,7 @@ const estilos = StyleSheet.create({
   cajaIcono: {
     alignItems: 'center',
     backgroundColor: colors.divider,
-    borderRadius: 10,
+    borderRadius: radii.smPlus,
     height: 40,
     justifyContent: 'center',
     width: 40,
@@ -540,7 +540,7 @@ const estilos = StyleSheet.create({
     marginLeft: 15,
   },
   insignia: {
-    borderRadius: 999,
+    borderRadius: radii.pill,
     marginLeft: 10,
     paddingHorizontal: 10,
     paddingVertical: 3,
