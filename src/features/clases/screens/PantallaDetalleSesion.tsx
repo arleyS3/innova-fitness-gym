@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
+import { CajaIcono } from '@/components/atoms/CajaIcono';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { mensajeErrorReserva } from '@/features/reservas/domain/mensajeErrorReserva';
@@ -300,14 +301,14 @@ export function PantallaDetalleSesion() {
               <View style={estilos.tarjetaAgenda}>
                 <View style={estilos.filaAgenda}>
                   <View style={estilos.info}>
-                    <View style={estilos.fondoIcono}>
-                      <Image
-                        accessible={false}
-                        resizeMode="contain"
-                        source={ICONOS.calendario}
-                        style={estilos.iconoInfo}
-                      />
-                    </View>
+                    <CajaIcono
+                      colorIcono={colors.textSecondary}
+                      fondo={colors.divider}
+                      icono={ICONOS.calendario}
+                      radio={6.64}
+                      tamano={29.9}
+                      tamanoIcono={14.12}
+                    />
                     <View style={estilos.textosInfo}>
                       <Text style={estilos.etiquetaInfo}>{horario.fecha}</Text>
                       <Text style={estilos.valorInfo}>
@@ -319,14 +320,14 @@ export function PantallaDetalleSesion() {
                   <View style={estilos.divisorVertical} />
 
                   <View style={estilos.info}>
-                    <View style={estilos.fondoIcono}>
-                      <Image
-                        accessible={false}
-                        resizeMode="contain"
-                        source={ICONOS.ubicacion}
-                        style={estilos.iconoInfo}
-                      />
-                    </View>
+                    <CajaIcono
+                      colorIcono={colors.textSecondary}
+                      fondo={colors.divider}
+                      icono={ICONOS.ubicacion}
+                      radio={6.64}
+                      tamano={29.9}
+                      tamanoIcono={14.12}
+                    />
                     <View style={estilos.textosInfo}>
                       <Text style={estilos.etiquetaInfo}>Sala</Text>
                       <Text style={estilos.valorInfo}>
@@ -340,14 +341,14 @@ export function PantallaDetalleSesion() {
 
                 <View style={estilos.filaCoach}>
                   <View style={estilos.coach}>
-                    <View style={estilos.avatarCoach}>
-                      <Image
-                        accessible={false}
-                        resizeMode="contain"
-                        source={ICONOS.persona}
-                        style={estilos.iconoPersona}
-                      />
-                    </View>
+                    <CajaIcono
+                      colorIcono={colors.textSecondary}
+                      fondo={colors.surfaceBadgeDeep}
+                      icono={ICONOS.persona}
+                      radio={radii.pill}
+                      tamano={28.24}
+                      tamanoIcono={14.12}
+                    />
                     <View style={estilos.datosCoach}>
                       <Text style={estilos.etiquetaCoach}>ENTRENADOR</Text>
                       <Text style={estilos.nombreCoach}>
@@ -617,19 +618,6 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     gap: 9.97,
   },
-  fondoIcono: {
-    alignItems: 'center',
-    backgroundColor: colors.divider,
-    borderRadius: 6.64,
-    height: 29.9,
-    justifyContent: 'center',
-    width: 29.9,
-  },
-  iconoInfo: {
-    height: 14.12,
-    tintColor: colors.textSecondary,
-    width: 14.12,
-  },
   textosInfo: {
     flexShrink: 1,
     gap: 1.66,
@@ -663,19 +651,6 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: 8.3,
-  },
-  avatarCoach: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceBadgeDeep,
-    borderRadius: radii.pill,
-    height: 28.24,
-    justifyContent: 'center',
-    width: 28.24,
-  },
-  iconoPersona: {
-    height: 14.12,
-    tintColor: colors.textSecondary,
-    width: 14.12,
   },
   datosCoach: {
     gap: 0.83,

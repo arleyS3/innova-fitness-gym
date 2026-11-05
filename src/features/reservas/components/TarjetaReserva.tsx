@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
+import { CajaIcono } from '@/components/atoms/CajaIcono';
 import type { DetalleSesion } from '@/features/inicio/domain/DetalleSesion';
 import { colors, fontFamily, radii, spacing } from '@/theme';
 
@@ -232,14 +233,14 @@ export function TarjetaReserva({
 
         <View style={estilos.filaDetalles}>
           <View style={estilos.columnaDetalle}>
-            <View style={estilos.cajaIcono}>
-              <Image
-                accessible={false}
-                resizeMode="contain"
-                source={ICONOS.ubicacion}
-                style={estilos.iconoDetalle}
-              />
-            </View>
+            <CajaIcono
+              colorIcono={colors.supportViolet}
+              fondo={colors.surfaceElevated}
+              icono={ICONOS.ubicacion}
+              radio={radii.smPlus}
+              tamano={36}
+              tamanoIcono={18}
+            />
             <View style={estilos.textoDetalle}>
               <Text style={estilos.etiquetaDetalle}>SALA</Text>
               <Text numberOfLines={1} style={estilos.valorDetalle}>
@@ -251,14 +252,14 @@ export function TarjetaReserva({
           <View style={estilos.separadorVertical} />
 
           <View style={estilos.columnaDetalle}>
-            <View style={estilos.cajaIcono}>
-              <Image
-                accessible={false}
-                resizeMode="contain"
-                source={ICONOS.persona}
-                style={estilos.iconoDetalle}
-              />
-            </View>
+            <CajaIcono
+              colorIcono={colors.supportViolet}
+              fondo={colors.surfaceElevated}
+              icono={ICONOS.persona}
+              radio={radii.smPlus}
+              tamano={36}
+              tamanoIcono={18}
+            />
             <View style={estilos.textoDetalle}>
               <Text style={estilos.etiquetaDetalle}>ENTRENADOR</Text>
               <Text numberOfLines={1} style={estilos.valorDetalle}>
@@ -554,19 +555,6 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     minWidth: 0,
-  },
-  cajaIcono: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.smPlus,
-    height: 36,
-    justifyContent: 'center',
-    width: 36,
-  },
-  iconoDetalle: {
-    height: 18,
-    tintColor: colors.supportViolet,
-    width: 18,
   },
   textoDetalle: {
     flex: 1,

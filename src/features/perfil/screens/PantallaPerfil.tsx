@@ -10,6 +10,7 @@ import {
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
+import { CajaIcono } from '@/components/atoms/CajaIcono';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
 import { useHistorialAsistencias } from '@/features/asistencia/hooks/useHistorialAsistencias';
@@ -305,14 +306,14 @@ function FilaOpcion({
       onPress={alPresionar}
       style={({ pressed }) => [estilos.filaOpcion, pressed && estilos.presionado]}
     >
-      <View accessible={false} style={estilos.cajaIcono}>
-        <Image
-          accessible={false}
-          resizeMode="contain"
-          source={icono}
-          style={[estilos.iconoFila, { tintColor: colors.text }]}
-        />
-      </View>
+      <CajaIcono
+        colorIcono={colors.text}
+        fondo={colors.divider}
+        icono={icono}
+        radio={radii.smPlus}
+        tamano={40}
+        tamanoIcono={19}
+      />
 
       <Text numberOfLines={1} style={estilos.tituloFila}>
         {etiqueta}
@@ -517,18 +518,6 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     height: ALTO_FILA,
     paddingHorizontal: 18,
-  },
-  cajaIcono: {
-    alignItems: 'center',
-    backgroundColor: colors.divider,
-    borderRadius: radii.smPlus,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
-  },
-  iconoFila: {
-    height: 19,
-    width: 19,
   },
   tituloFila: {
     color: colors.text,
