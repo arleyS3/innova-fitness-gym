@@ -10,6 +10,7 @@ const ANCHO_BARRA = 232;
 /** Enlaces del panel que muestra la barra lateral. */
 const ENLACES = [
   { ruta: '/administracion/clases', etiqueta: 'Clases' },
+  { ruta: '/administracion/agenda', etiqueta: 'Agenda' },
   { ruta: '/administracion/membresias', etiqueta: 'Membresías' },
   { ruta: '/administracion/coaches', etiqueta: 'Coaches' },
 ] as const;

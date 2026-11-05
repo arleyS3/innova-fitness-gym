@@ -1,6 +1,8 @@
+export { PantallaAgendaAdministracion } from './screens/PantallaAgendaAdministracion';
 export { PantallaClasesAdministracion } from './screens/PantallaClasesAdministracion';
 export { PantallaCoachesAdministracion } from './screens/PantallaCoachesAdministracion';
 export { PantallaMembresiasAdministracion } from './screens/PantallaMembresiasAdministracion';
+export { useCrearSesiones, useSesionesAgenda } from './hooks/useAgendaAdministracion';
 export { useClasesAdministracion, useGuardarClase } from './hooks/useClasesAdministracion';
 export { useCoachesAdministracion, useCrearCoach } from './hooks/useCoachesAdministracion';
 export { useGuardarPlan, usePlanesAdministracion } from './hooks/usePlanesAdministracion';

@@ -1,0 +1,611 @@
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Boton } from '@/components/atoms/Boton';
+import { colors, radii, spacing, typography } from '@/theme';
+
+import { Campo } from '../components/Campo';
+import type { CampoSesion, SesionAgenda } from '../domain/agenda';
+import { validarSesion } from '../domain/agenda';
+import { useClasesAdministracion } from '../hooks/useClasesAdministracion';
+import { useCoachesAdministracion } from '../hooks/useCoachesAdministracion';
+import { useCrearSesiones, useSesionesAgenda } from '../hooks/useAgendaAdministracion';
+
+/** Ancho a partir del cual la agenda muestra la lista y el formulario en dos columnas. */
+const ANCHO_DOS_COLUMNAS = 900;
+
+/** Días de la semana en el orden en que se muestran; el valor es el de `Date.getDay()`. */
+const DIAS = [
+  { valor: 1, etiqueta: 'L' },
+  { valor: 2, etiqueta: 'M' },
+  { valor: 3, etiqueta: 'X' },
+  { valor: 4, etiqueta: 'J' },
+  { valor: 5, etiqueta: 'V' },
+  { valor: 6, etiqueta: 'S' },
+  { valor: 0, etiqueta: 'D' },
+];
+
+type Formulario = {
+  claseId: string;
+  instructorId: string;
+  sala: string;
+  cupo: string;
+  fecha: string;
+  hora: string;
+  duracionMinutos: string;
+  dias: number[];
+  hasta: string;
+};
+
+const FORMULARIO_VACIO: Formulario = {
+  claseId: '',
+  instructorId: '',
+  sala: '',
+  cupo: '18',
+  fecha: '',
+  hora: '18:30',
+  duracionMinutos: '60',
+  dias: [],
+  hasta: '',
+};
+
+const FORMATO_DIA = new Intl.DateTimeFormat('es-PE', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
+
+const FORMATO_HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
+
+/** Agrupa las sesiones por día para leerlas como una agenda. */
+function agruparPorDia(sesiones: SesionAgenda[]): [string, SesionAgenda[]][] {
+  const grupos = new Map<string, SesionAgenda[]>();
+
+  for (const sesion of sesiones) {
+    const dia = sesion.inicio.slice(0, 10);
+    const lista = grupos.get(dia) ?? [];
+    lista.push(sesion);
+    grupos.set(dia, lista);
+  }
+
+  return Array.from(grupos.entries());
+}
+
+/**
+ * Panel de la agenda: lista las próximas sesiones y permite programar una o una serie semanal.
+ *
+ * La serie se calcula en el cliente y se inserta como lote; el servidor valida cupo, fechas y
+ * permisos. Sin días elegidos se crea una sola sesión.
+ *
+ * @returns La pantalla de agenda del panel administrativo.
+ */
+export function PantallaAgendaAdministracion() {
+  const margenes = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
+
+  const sesiones = useSesionesAgenda();
+  const clases = useClasesAdministracion();
+  const coaches = useCoachesAdministracion();
+  const crear = useCrearSesiones();
+
+  const [formulario, setFormulario] = useState<Formulario | null>(null);
+  const [errores, setErrores] = useState<Partial<Record<CampoSesion, string>>>({});
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const clasesActivas = (clases.data ?? []).filter((clase) => clase.activa);
+  const nombreCoach = (userId: string) =>
+    coaches.data?.find((coach) => coach.userId === userId)?.nombre ?? 'Sin instructor';
+
+  const abrir = () => {
+    cerrar();
+    setFormulario(FORMULARIO_VACIO);
+  };
+
+  const cerrar = () => {
+    setFormulario(null);
+    setErrores({});
+  };
+
+  const actualizar = <C extends keyof Formulario>(campo: C, valor: Formulario[C]) => {
+    setFormulario((actual) => (actual === null ? actual : { ...actual, [campo]: valor }));
+  };
+
+  const alternarDia = (dia: number) => {
+    setFormulario((actual) => {
+      if (actual === null) {
+        return actual;
+      }
+
+      const dias = actual.dias.includes(dia)
+        ? actual.dias.filter((elegido) => elegido !== dia)
+        : [...actual.dias, dia];
+
+      return { ...actual, dias };
+    });
+  };
+
+  const enviar = () => {
+    if (formulario === null) {
+      return;
+    }
+
+    const validacion = validarSesion(formulario);
+
+    if (!validacion.valido) {
+      setErrores(validacion.errores);
+      return;
+    }
+
+    setErrores({});
+    crear.mutate(validacion.valor, {
+      onSuccess: (cantidad) => {
+        setAviso(cantidad === 1 ? 'Sesión programada' : `${cantidad} sesiones programadas`);
+        cerrar();
+      },
+    });
+  };
+
+  return (
+    <ScrollView
+      contentContainerStyle={[
+        estilos.contenido,
+        { paddingTop: margenes.top + spacing.lg, paddingBottom: margenes.bottom + spacing.xl },
+      ]}
+      style={estilos.pantalla}
+    >
+      <View style={estilos.cabecera}>
+        <View style={estilos.cabeceraTexto}>
+          <Text style={estilos.etiqueta}>Administración</Text>
+          <Text accessibilityRole="header" style={estilos.titulo}>
+            Agenda
+          </Text>
+          <Text style={estilos.entradilla}>
+            Próximas sesiones del gimnasio. Podés programar una sola o repetirla todas las semanas.
+          </Text>
+        </View>
+        <Boton etiquetaAccesible="Programar una sesión" alPresionar={abrir} titulo="Nueva sesión" />
+      </View>
+
+      {aviso ? (
+        <Text accessibilityLiveRegion="polite" style={estilos.aviso}>
+          {aviso}
+        </Text>
+      ) : null}
+
+      {crear.error ? (
+        <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
+          No se pudo programar: {crear.error.message}
+        </Text>
+      ) : null}
+
+      <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
+        <View style={estilos.columnaLista}>
+          <View style={estilos.filaSecundaria}>
+            <Text style={estilos.subtitulo}>Próximas</Text>
+            <Text style={estilos.contador}>
+              {sesiones.data ? `${sesiones.data.length} sesiones` : ''}
+            </Text>
+          </View>
+
+          {sesiones.isPending ? (
+            <ActivityIndicator accessibilityLabel="Cargando la agenda" color={colors.text} />
+          ) : null}
+
+          {sesiones.error ? (
+            <View style={estilos.bloqueError}>
+              <Text style={estilos.errorGeneral}>No se pudo leer la agenda</Text>
+              <Text style={estilos.detalleError}>{sesiones.error.message}</Text>
+              <Boton
+                alPresionar={() => void sesiones.refetch()}
+                titulo="Reintentar"
+                variante="secundario"
+              />
+            </View>
+          ) : null}
+
+          {sesiones.data?.length === 0 ? (
+            <Text style={estilos.vacio}>No hay sesiones próximas. Programá la primera.</Text>
+          ) : null}
+
+          {agruparPorDia(sesiones.data ?? []).map(([dia, lista]) => (
+            <View key={dia} style={estilos.grupoDia}>
+              <Text style={estilos.tituloDia}>
+                {FORMATO_DIA.format(new Date(`${dia}T12:00:00`))}
+              </Text>
+
+              {lista.map((sesion) => (
+                <View key={sesion.id} style={estilos.fila}>
+                  <Text style={estilos.hora}>{FORMATO_HORA.format(new Date(sesion.inicio))}</Text>
+                  <View style={estilos.filaPrincipal}>
+                    <Text style={estilos.nombreFila}>{sesion.claseNombre}</Text>
+                    <Text style={estilos.metaFila}>
+                      {[sesion.sala, nombreCoach(sesion.instructorId)].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                  <Text style={estilos.cupo}>{sesion.cupo} cupos</Text>
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
+
+        {formulario ? (
+          <View style={estilos.columnaFormulario}>
+            <Text style={estilos.subtitulo}>Nueva sesión</Text>
+
+            <View style={estilos.grupo}>
+              <Text style={estilos.etiquetaCampo}>Clase</Text>
+              {clasesActivas.length === 0 ? (
+                <Text style={estilos.vacio}>No hay clases activas en el catálogo.</Text>
+              ) : (
+                <View style={estilos.opcionesColumna}>
+                  {clasesActivas.map((clase) => {
+                    const activa = formulario.claseId === clase.id;
+
+                    return (
+                      <Pressable
+                        accessibilityLabel={`Clase ${clase.nombre}`}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: activa }}
+                        key={clase.id}
+                        onPress={() => actualizar('claseId', clase.id)}
+                        style={[estilos.opcion, activa && estilos.opcionActiva]}
+                      >
+                        <Text style={[estilos.textoOpcion, activa && estilos.textoOpcionActiva]}>
+                          {clase.nombre}
+                        </Text>
+                        <Text style={estilos.metaFila}>{clase.codigo}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+              {errores.claseId ? <Text style={estilos.errorCampo}>{errores.claseId}</Text> : null}
+            </View>
+
+            <View style={estilos.grupo}>
+              <Text style={estilos.etiquetaCampo}>Instructor</Text>
+              {coaches.data?.length === 0 ? (
+                <Text style={estilos.vacio}>Todavía no hay coaches con cuenta.</Text>
+              ) : (
+                <View style={estilos.opcionesColumna}>
+                  {(coaches.data ?? []).map((coach) => {
+                    const activo = formulario.instructorId === coach.userId;
+
+                    return (
+                      <Pressable
+                        accessibilityLabel={`Instructor ${coach.nombre}`}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: activo }}
+                        key={coach.userId}
+                        onPress={() => actualizar('instructorId', coach.userId)}
+                        style={[estilos.opcion, activo && estilos.opcionActiva]}
+                      >
+                        <Text style={[estilos.textoOpcion, activo && estilos.textoOpcionActiva]}>
+                          {coach.nombre}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+              {errores.instructorId ? (
+                <Text style={estilos.errorCampo}>{errores.instructorId}</Text>
+              ) : null}
+            </View>
+
+            <Campo
+              error={errores.sala}
+              etiqueta="Sala"
+              onChangeText={(texto) => actualizar('sala', texto)}
+              placeholder="Sala A"
+              value={formulario.sala}
+            />
+
+            <View style={estilos.dosCampos}>
+              <View style={estilos.campoMitad}>
+                <Campo
+                  error={errores.fecha}
+                  etiqueta="Fecha (AAAA-MM-DD)"
+                  onChangeText={(texto) => actualizar('fecha', texto)}
+                  placeholder="2026-11-10"
+                  value={formulario.fecha}
+                />
+              </View>
+              <View style={estilos.campoMitad}>
+                <Campo
+                  error={errores.hora}
+                  etiqueta="Hora (HH:MM)"
+                  onChangeText={(texto) => actualizar('hora', texto)}
+                  placeholder="18:30"
+                  value={formulario.hora}
+                />
+              </View>
+            </View>
+
+            <View style={estilos.dosCampos}>
+              <View style={estilos.campoMitad}>
+                <Campo
+                  error={errores.duracionMinutos}
+                  etiqueta="Duración (min)"
+                  keyboardType="number-pad"
+                  onChangeText={(texto) => actualizar('duracionMinutos', texto)}
+                  placeholder="60"
+                  value={formulario.duracionMinutos}
+                />
+              </View>
+              <View style={estilos.campoMitad}>
+                <Campo
+                  error={errores.cupo}
+                  etiqueta="Cupo"
+                  keyboardType="number-pad"
+                  onChangeText={(texto) => actualizar('cupo', texto)}
+                  placeholder="18"
+                  value={formulario.cupo}
+                />
+              </View>
+            </View>
+
+            <View style={estilos.grupo}>
+              <Text style={estilos.etiquetaCampo}>Repetir</Text>
+              <View style={estilos.dias}>
+                {DIAS.map((dia) => {
+                  const activo = formulario.dias.includes(dia.valor);
+
+                  return (
+                    <Pressable
+                      accessibilityLabel={`Repetir el día ${dia.valor}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: activo }}
+                      key={dia.valor}
+                      onPress={() => alternarDia(dia.valor)}
+                      style={[estilos.dia, activo && estilos.opcionActiva]}
+                    >
+                      <Text style={[estilos.textoOpcion, activo && estilos.textoOpcionActiva]}>
+                        {dia.etiqueta}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {formulario.dias.length > 0 ? (
+                <Campo
+                  error={errores.hasta}
+                  etiqueta="Hasta (AAAA-MM-DD)"
+                  onChangeText={(texto) => actualizar('hasta', texto)}
+                  placeholder="2026-12-31"
+                  value={formulario.hasta}
+                />
+              ) : (
+                <Text style={estilos.metaFila}>Sin días elegidos se crea una sola sesión.</Text>
+              )}
+            </View>
+
+            <View style={estilos.acciones}>
+              <Boton
+                alPresionar={enviar}
+                cargando={crear.isPending}
+                etiquetaAccesible="Programar la sesión"
+                estilo={estilos.accionPrincipal}
+                titulo="Programar"
+              />
+              <Boton alPresionar={cerrar} titulo="Cancelar" variante="secundario" />
+            </View>
+          </View>
+        ) : null}
+      </View>
+    </ScrollView>
+  );
+}
+
+const estilos = StyleSheet.create({
+  pantalla: {
+    backgroundColor: colors.background,
+    flex: 1,
+  },
+  contenido: {
+    gap: spacing.lg,
+    paddingHorizontal: spacing.lg,
+  },
+  cabecera: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    justifyContent: 'space-between',
+  },
+  cabeceraTexto: {
+    flexShrink: 1,
+    gap: spacing.xs,
+    minWidth: 260,
+  },
+  etiqueta: {
+    ...typography.label,
+    color: colors.textMuted,
+    letterSpacing: 1.8,
+    textTransform: 'uppercase',
+  },
+  titulo: {
+    ...typography.title,
+    color: colors.text,
+    fontSize: 30,
+  },
+  entradilla: {
+    ...typography.body,
+    color: colors.textMuted,
+    maxWidth: 520,
+  },
+  aviso: {
+    ...typography.body,
+    color: colors.successBright,
+  },
+  errorGeneral: {
+    ...typography.body,
+    color: colors.danger,
+  },
+  detalleError: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  cuerpo: {
+    gap: spacing.lg,
+  },
+  cuerpoAncho: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+  },
+  columnaLista: {
+    flex: 2,
+    gap: spacing.sm,
+    minWidth: 0,
+  },
+  columnaFormulario: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    flex: 1,
+    gap: spacing.md,
+    minWidth: 300,
+    padding: spacing.lg,
+  },
+  filaSecundaria: {
+    alignItems: 'baseline',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xs,
+  },
+  subtitulo: {
+    ...typography.subtitle,
+    color: colors.text,
+  },
+  contador: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  grupoDia: {
+    gap: spacing.xs,
+    marginBottom: spacing.sm,
+  },
+  tituloDia: {
+    ...typography.label,
+    color: colors.textMuted,
+    letterSpacing: 1.2,
+    textTransform: 'capitalize',
+  },
+  fila: {
+    alignItems: 'center',
+    borderBottomColor: colors.divider,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    gap: spacing.md,
+    minHeight: 56,
+    paddingVertical: spacing.sm,
+  },
+  hora: {
+    ...typography.body,
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
+    width: 64,
+  },
+  filaPrincipal: {
+    flexShrink: 1,
+    gap: 2,
+  },
+  nombreFila: {
+    ...typography.body,
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  metaFila: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  cupo: {
+    ...typography.label,
+    color: colors.textMuted,
+    marginLeft: 'auto',
+  },
+  vacio: {
+    ...typography.body,
+    color: colors.textMuted,
+    marginTop: spacing.sm,
+  },
+  bloqueError: {
+    gap: spacing.sm,
+  },
+  grupo: {
+    gap: spacing.xs,
+  },
+  etiquetaCampo: {
+    ...typography.label,
+    color: colors.textSecondary,
+  },
+  errorCampo: {
+    ...typography.label,
+    color: colors.danger,
+  },
+  dosCampos: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  campoMitad: {
+    flex: 1,
+  },
+  opcionesColumna: {
+    gap: spacing.sm,
+  },
+  opcion: {
+    alignItems: 'center',
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    minHeight: 48,
+    paddingHorizontal: spacing.smPlus,
+  },
+  opcionActiva: {
+    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.supportBlue,
+  },
+  textoOpcion: {
+    ...typography.body,
+    color: colors.textMuted,
+  },
+  textoOpcionActiva: {
+    color: colors.text,
+  },
+  dias: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  dia: {
+    alignItems: 'center',
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+  },
+  acciones: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  accionPrincipal: {
+    flex: 1,
+  },
+});

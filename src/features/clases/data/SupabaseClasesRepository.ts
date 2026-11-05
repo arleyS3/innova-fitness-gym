@@ -86,6 +86,8 @@ export class SupabaseClasesRepository implements ClasesRepository {
       throw new Error(`No se pudieron cargar las clases: ${error.message}`);
     }
 
+    // SAFETY: `COLUMNAS_SESION` fija las columnas y el join, así que la forma que devuelve
+    // PostgREST coincide con `FilaSesion`; la base no tiene tipos generados para comprobarlo.
     return ((data ?? []) as unknown as FilaSesion[]).map(mapearSesion);
   }
 
@@ -102,6 +104,7 @@ export class SupabaseClasesRepository implements ClasesRepository {
       throw new Error(`No se pudo cargar el detalle de la clase: ${error.message}`);
     }
 
+    // SAFETY: misma selección que el listado, con una sola fila por identificador.
     return data ? mapearSesion(data as unknown as FilaSesion) : null;
   }
 }

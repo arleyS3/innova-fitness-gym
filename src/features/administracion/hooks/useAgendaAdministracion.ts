@@ -1,0 +1,32 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { obtenerClienteSupabase } from '@/services/supabaseClient';
+
+import { SupabaseAgendaRepository } from '../data/SupabaseAgendaRepository';
+import type { EntradaSesion, SesionAgenda } from '../domain/agenda';
+
+export const claveAgendaAdministracion = ['administracion', 'agenda'] as const;
+
+/** Lee las sesiones próximas de la agenda. */
+export function useSesionesAgenda() {
+  return useQuery<SesionAgenda[]>({
+    queryKey: claveAgendaAdministracion,
+    queryFn: () =>
+      new SupabaseAgendaRepository(obtenerClienteSupabase()).listarProximas(new Date()),
+  });
+}
+
+/**
+ * Crea una sesión o su serie semanal y refresca la agenda.
+ *
+ * No reintenta: si una fecha ya existe, repetir la escritura solo vuelve a fallar.
+ */
+export function useCrearSesiones() {
+  const clienteConsultas = useQueryClient();
+
+  return useMutation<number, Error, EntradaSesion>({
+    mutationFn: (entrada) => new SupabaseAgendaRepository(obtenerClienteSupabase()).crear(entrada),
+    retry: false,
+    onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: claveAgendaAdministracion }),
+  });
+}
