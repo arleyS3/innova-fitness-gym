@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, typography } from '@/theme';
+import { colors, radii, spacing, typography } from '@/theme';
 
 import { MENSAJE_PASE_NO_EMITIDO } from '../data/SupabasePaseAccesoRepository';
 import { usePaseAcceso } from '../hooks/usePaseAcceso';
@@ -161,11 +161,11 @@ const estilos = StyleSheet.create({
     flex: 1,
   },
   encabezado: {
-    backgroundColor: 'rgba(19, 24, 54, 0.75)',
+    backgroundColor: colors.surfaceBar,
     borderBottomColor: colors.divider,
     borderBottomWidth: StyleSheet.hairlineWidth,
     elevation: 8,
-    shadowColor: '#000000',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.35,
     shadowRadius: 16,
@@ -175,11 +175,11 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     height: 64,
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.md,
   },
   botonVolver: {
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 48,
     justifyContent: 'center',
     width: 48,
@@ -204,12 +204,12 @@ const estilos = StyleSheet.create({
   },
   contenido: {
     flexGrow: 1,
-    paddingBottom: 16,
-    paddingHorizontal: 16,
+    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.md,
   },
   zonaPase: {
     alignItems: 'center',
-    paddingVertical: 32,
+    paddingVertical: spacing.xl,
   },
   marcoPase: {
     alignItems: 'center',
@@ -226,12 +226,12 @@ const estilos = StyleSheet.create({
   },
   tarjetaPase: {
     backgroundColor: colors.surfaceLight,
-    borderRadius: 16,
+    borderRadius: radii.lg,
     elevation: 16,
-    paddingBottom: 16,
+    paddingBottom: spacing.md,
     paddingHorizontal: 28,
     paddingTop: 28,
-    shadowColor: '#000000',
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 16 },
     shadowOpacity: 0.5,
     shadowRadius: 20,
@@ -240,14 +240,14 @@ const estilos = StyleSheet.create({
   estadoCodigo: {
     alignItems: 'center',
     aspectRatio: 1,
-    gap: 16,
+    gap: spacing.md,
     justifyContent: 'center',
     width: '100%',
   },
   // Hueso de carga: conserva el hueco del código con la superficie del tema, sin brillo.
   hueso: {
     backgroundColor: colors.background,
-    borderRadius: 8,
+    borderRadius: radii.sm,
     flex: 1,
     opacity: 0.08,
     width: '100%',
@@ -259,7 +259,7 @@ const estilos = StyleSheet.create({
   },
   botonReintentar: {
     backgroundColor: colors.action,
-    borderRadius: 12,
+    borderRadius: radii.md,
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
@@ -274,7 +274,7 @@ const estilos = StyleSheet.create({
     ...typography.body,
     color: colors.textMuted,
     lineHeight: 23,
-    marginTop: 24,
+    marginTop: spacing.lg,
     maxWidth: 279,
     textAlign: 'center',
   },

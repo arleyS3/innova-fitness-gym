@@ -2,7 +2,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { Redirect } from 'expo-router';
 
 import { useUsuarioActual } from '@/features/autenticacion';
-import { colors, fontFamily } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 export default function RutaInicial() {
   const { data: usuario, isPending } = useUsuarioActual();
@@ -41,7 +41,7 @@ const estilos = StyleSheet.create({
     backgroundColor: colors.background,
     flex: 1,
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.lg,
   },
   logo: {
     aspectRatio: 8 / 3,
@@ -51,11 +51,11 @@ const estilos = StyleSheet.create({
   },
   estadoCarga: {
     alignItems: 'center',
-    gap: 12,
+    gap: spacing.smPlus,
   },
   indicador: {
     borderColor: colors.surfaceRaised,
-    borderRadius: 16,
+    borderRadius: radii.lg,
     borderTopColor: colors.action,
     borderWidth: 3,
     height: 32,

@@ -2,7 +2,7 @@ import { Image, StyleSheet, View, type ColorValue, type ImageSourcePropType } fr
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 type IconoPestanaProps = {
   color: ColorValue;
@@ -51,7 +51,7 @@ export default function NavegacionPrincipal() {
         tabBarItemStyle: {
           alignItems: 'center',
           justifyContent: 'center',
-          marginHorizontal: 4,
+          marginHorizontal: spacing.xs,
         },
         tabBarStyle: {
           backgroundColor: colors.background,
@@ -59,7 +59,7 @@ export default function NavegacionPrincipal() {
           elevation: 0,
           height: 64 + insets.bottom,
           paddingBottom: insets.bottom,
-          paddingHorizontal: 8,
+          paddingHorizontal: spacing.sm,
           paddingTop: 0,
           shadowColor: 'transparent',
         },

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import type { DimensionValue } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { colors, radii, spacing } from '@/theme';
 
 const DIAMETRO_ANILLO = 104;
 
@@ -92,14 +92,14 @@ const estilos = StyleSheet.create({
   },
   bloque: {
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 8,
+    borderRadius: radii.sm,
   },
   contenedor: {
     gap: spacing.md,
   },
   cuadroIcono: {
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 36,
     width: 36,
   },
@@ -137,14 +137,14 @@ const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     padding: spacing.md,
   },
   tarjetaCuadrada: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     flex: 1,
     gap: spacing.sm,
@@ -154,7 +154,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     flexDirection: 'row',
     gap: spacing.smPlus,

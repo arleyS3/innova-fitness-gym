@@ -3,7 +3,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
 import { EncabezadoConectado } from '@/features/perfil';
-import { colors, fontFamily, spacing, typography } from '@/theme';
+import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
 import { EsqueletoProgreso } from '../components/EsqueletoProgreso';
 import { GraficaPeso } from '../components/GraficaPeso';
@@ -217,7 +217,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.sm,
     padding: spacing.lg,
@@ -246,7 +246,7 @@ const estilos = StyleSheet.create({
   leyendaPar: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 4,
+    gap: spacing.xs,
   },
   mensajeFaltante: {
     color: colors.textMuted,
@@ -270,7 +270,7 @@ const estilos = StyleSheet.create({
   },
   puntoLeyenda: {
     backgroundColor: colors.supportViolet,
-    borderRadius: 4,
+    borderRadius: radii.xs,
     height: 8,
     width: 8,
   },
@@ -286,9 +286,9 @@ const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
-    gap: 12,
+    gap: spacing.smPlus,
     padding: 20,
   },
   textoEstado: {
