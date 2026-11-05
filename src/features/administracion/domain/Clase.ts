@@ -17,6 +17,8 @@ export type Clase = {
   kcalEstimadas: number | null;
   /** Indica si la clase se ofrece a los socios. */
   activa: boolean;
+  /** URL pública de la portada ya subida, o `null` cuando la app usa su imagen propia. */
+  imagenUrl: string | null;
 };
 
 /** Datos normalizados que se escriben en el catálogo. */

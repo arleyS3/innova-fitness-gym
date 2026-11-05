@@ -4,7 +4,7 @@ import type { Clase, EntradaClase, IntensidadClase } from '../domain/Clase';
 import type { ClaseRepository } from '../domain/ClaseRepository';
 
 /** Columnas que consume el panel; se listan para no depender del orden de la tabla. */
-const COLUMNAS = 'id, codigo, nombre, descripcion, intensidad, kcal_estimadas, activa';
+const COLUMNAS = 'id, codigo, nombre, descripcion, intensidad, kcal_estimadas, activa, imagen_url';
 
 type FilaClase = {
   id: string;
@@ -14,6 +14,7 @@ type FilaClase = {
   intensidad: string | null;
   kcal_estimadas: number | null;
   activa: boolean;
+  imagen_url: string | null;
 };
 
 /** Traduce una fila de Supabase al modelo del dominio. */
@@ -26,6 +27,7 @@ function aClase(fila: FilaClase): Clase {
     intensidad: (fila.intensidad as IntensidadClase | null) ?? null,
     kcalEstimadas: fila.kcal_estimadas,
     activa: fila.activa,
+    imagenUrl: fila.imagen_url,
   };
 }
 
@@ -38,6 +40,7 @@ function aFila(entrada: EntradaClase) {
     intensidad: entrada.intensidad,
     kcal_estimadas: entrada.kcalEstimadas,
     activa: entrada.activa,
+    imagen_url: entrada.imagenUrl,
   };
 }
 

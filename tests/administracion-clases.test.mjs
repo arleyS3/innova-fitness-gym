@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { SupabaseClaseRepository } from '../src/features/administracion/data/SupabaseClaseRepository.ts';
+import { extensionPortada } from '../src/features/administracion/data/portadasClases.ts';
 import { validarClase } from '../src/features/administracion/domain/validacionClase.ts';
 
 const FILA_CLASE = {
@@ -12,6 +13,7 @@ const FILA_CLASE = {
   intensidad: 'alta',
   kcal_estimadas: 450,
   activa: true,
+  imagen_url: null,
 };
 
 test('acepta una clase con nombre, código y valores válidos', () => {
@@ -89,6 +91,7 @@ test('lista las clases ordenadas y traducidas al dominio', async () => {
       intensidad: 'alta',
       kcalEstimadas: 450,
       activa: true,
+      imagenUrl: null,
     },
   ]);
   assert.equal(llamadas[0], 'clases');
@@ -210,4 +213,13 @@ test('propaga el mensaje del servidor cuando la escritura falla', async () => {
       }),
     /row-level security/,
   );
+});
+
+test('resuelve la extensión de la portada por tipo o por nombre', () => {
+  assert.equal(extensionPortada('image/png'), 'png');
+  assert.equal(extensionPortada('image/jpeg'), 'jpg');
+  assert.equal(extensionPortada(null, 'portada.webp'), 'webp');
+  assert.equal(extensionPortada(null, 'foto.jpeg'), 'jpg');
+  assert.equal(extensionPortada(null, 'archivo-desconocido'), 'jpg');
+  assert.equal(extensionPortada('text/plain', 'foto.png'), 'png');
 });

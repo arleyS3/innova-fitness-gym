@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import * as ImagePicker from 'expo-image-picker';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +20,7 @@ import type { Clase, IntensidadClase } from '../domain/Clase';
 import type { CampoClase } from '../domain/validacionClase';
 import { validarClase } from '../domain/validacionClase';
 import { useClasesAdministracion, useGuardarClase } from '../hooks/useClasesAdministracion';
+import { useSubirPortadaClase } from '../hooks/useSubirPortadaClase';
 
 /** Ancho a partir del cual el panel muestra la lista y el formulario en dos columnas. */
 const ANCHO_DOS_COLUMNAS = 900;
@@ -29,6 +32,7 @@ type Formulario = {
   intensidad: string;
   kcalEstimadas: string;
   activa: boolean;
+  imagenUrl: string | null;
 };
 
 const FORMULARIO_VACIO: Formulario = {
@@ -38,6 +42,7 @@ const FORMULARIO_VACIO: Formulario = {
   intensidad: '',
   kcalEstimadas: '',
   activa: true,
+  imagenUrl: null,
 };
 
 const INTENSIDADES: IntensidadClase[] = ['baja', 'media', 'alta'];
@@ -61,6 +66,7 @@ export function PantallaClasesAdministracion() {
   const [idEdicion, setIdEdicion] = useState<string | null>(null);
   const [errores, setErrores] = useState<Partial<Record<CampoClase, string>>>({});
   const [aviso, setAviso] = useState<string | null>(null);
+  const subirPortada = useSubirPortadaClase();
 
   const abrirNueva = () => {
     setFormulario(FORMULARIO_VACIO);
@@ -77,6 +83,7 @@ export function PantallaClasesAdministracion() {
       intensidad: clase.intensidad ?? '',
       kcalEstimadas: clase.kcalEstimadas === null ? '' : String(clase.kcalEstimadas),
       activa: clase.activa,
+      imagenUrl: clase.imagenUrl,
     });
     setIdEdicion(clase.id);
     setErrores({});
@@ -86,6 +93,34 @@ export function PantallaClasesAdministracion() {
   const cerrarFormulario = () => {
     setFormulario(null);
     setErrores({});
+  };
+
+  const elegirPortada = async () => {
+    const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (!permiso.granted) {
+      return;
+    }
+
+    const seleccion = await ImagePicker.launchImageLibraryAsync({
+      allowsEditing: true,
+      aspect: [16, 9],
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+
+    const archivo = seleccion.assets?.[0];
+
+    if (seleccion.canceled || !archivo) {
+      return;
+    }
+
+    const url = await subirPortada.mutateAsync({
+      archivo: { mimeType: archivo.mimeType, nombre: archivo.fileName, uri: archivo.uri },
+      codigo: formulario?.codigo ?? '',
+    });
+
+    actualizarCampo('imagenUrl', url);
   };
 
   const actualizarCampo = <C extends keyof Formulario>(campo: C, valor: Formulario[C]) => {
@@ -204,6 +239,46 @@ export function PantallaClasesAdministracion() {
         {formulario ? (
           <View style={estilos.columnaFormulario}>
             <Text style={estilos.subtitulo}>{idEdicion ? 'Editar clase' : 'Nueva clase'}</Text>
+
+            <View style={estilos.portada}>
+              {formulario.imagenUrl ? (
+                <Image
+                  accessibilityLabel="Portada de la clase"
+                  resizeMode="cover"
+                  source={{ uri: formulario.imagenUrl }}
+                  style={estilos.portadaImagen}
+                />
+              ) : (
+                <View style={estilos.portadaVacia}>
+                  <Text style={estilos.portadaVaciaTexto}>Sin portada</Text>
+                </View>
+              )}
+
+              <View style={estilos.portadaAcciones}>
+                <Boton
+                  alPresionar={() => void elegirPortada()}
+                  cargando={subirPortada.isPending}
+                  estilo={estilos.accionPortada}
+                  etiquetaAccesible="Subir la portada de la clase"
+                  titulo={formulario.imagenUrl ? 'Cambiar portada' : 'Subir portada'}
+                  variante="secundario"
+                />
+                {formulario.imagenUrl ? (
+                  <Boton
+                    alPresionar={() => actualizarCampo('imagenUrl', null)}
+                    etiquetaAccesible="Quitar la portada"
+                    titulo="Quitar"
+                    variante="secundario"
+                  />
+                ) : null}
+              </View>
+
+              {subirPortada.error ? (
+                <Text style={estilos.errorGeneral}>
+                  No se pudo subir la portada: {subirPortada.error.message}
+                </Text>
+              ) : null}
+            </View>
 
             <Campo
               error={errores.nombre}
@@ -515,6 +590,34 @@ const estilos = StyleSheet.create({
     marginTop: spacing.xs,
   },
   accionPrincipal: {
+    flex: 1,
+  },
+  portada: {
+    gap: spacing.sm,
+  },
+  portadaImagen: {
+    borderRadius: radii.md,
+    height: 120,
+    width: '100%',
+  },
+  portadaVacia: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    height: 120,
+    justifyContent: 'center',
+  },
+  portadaVaciaTexto: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  portadaAcciones: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  accionPortada: {
     flex: 1,
   },
 });

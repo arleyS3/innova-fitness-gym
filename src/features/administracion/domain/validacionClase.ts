@@ -8,6 +8,7 @@ export type CamposClase = {
   intensidad?: string | null;
   kcalEstimadas?: string | null;
   activa?: boolean;
+  imagenUrl?: string | null;
 };
 
 /** Campos que pueden quedar con un error visible. */
@@ -90,6 +91,7 @@ export function validarClase(campos: CamposClase): ValidacionClase {
       intensidad: errores.intensidad ? null : (intensidad as IntensidadClase | null),
       kcalEstimadas,
       activa: campos.activa ?? true,
+      imagenUrl: campos.imagenUrl ?? null,
     },
   };
 }
