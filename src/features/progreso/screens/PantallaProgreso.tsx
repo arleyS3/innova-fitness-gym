@@ -180,9 +180,9 @@ const estilos = StyleSheet.create({
   },
   contenido: {
     paddingBottom: spacing.xxl,
-    // Medidas del frame 236:380: columna de 284,65 px dentro de 390.
-    paddingHorizontal: 53,
-    paddingTop: 10,
+    // Frame 186:1023 (escala real): márgenes de 24 y título 16 px bajo el encabezado.
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
   },
   detalleError: {
     color: colors.textMuted,
@@ -194,7 +194,6 @@ const estilos = StyleSheet.create({
   divisor: {
     backgroundColor: colors.divider,
     height: 1,
-    marginVertical: 12,
   },
   estado: {
     alignItems: 'center',
@@ -213,7 +212,7 @@ const estilos = StyleSheet.create({
   },
   filaTarjetas: {
     flexDirection: 'row',
-    gap: 13,
+    gap: spacing.md,
   },
   guionLeyenda: {
     borderTopColor: colors.textMuted,
@@ -264,14 +263,15 @@ const estilos = StyleSheet.create({
     flexShrink: 1,
   },
   secciones: {
-    gap: spacing.md,
+    gap: 20,
   },
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
     borderRadius: 20,
     borderWidth: 1,
-    padding: spacing.md,
+    gap: 12,
+    padding: 20,
   },
   textoEstado: {
     color: colors.textSecondary,
@@ -307,9 +307,9 @@ const estilos = StyleSheet.create({
     ...typography.title,
     color: colors.text,
     flexShrink: 1,
-    fontSize: 23,
-    letterSpacing: 0.6,
-    lineHeight: 30,
+    fontSize: 28,
+    letterSpacing: 0.8,
+    lineHeight: 34,
     textTransform: 'uppercase',
   },
 });
