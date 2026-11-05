@@ -10,13 +10,13 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Calendar from 'expo-calendar';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { colors, fontFamily } from '@/theme';
 
+import { agregarClaseAlCalendario } from '../calendar/agregarClaseAlCalendario';
 import { formatearSesionEnLima } from '../../clases/domain/filtrarSesionesPorFecha';
 import { esSesionIdValido, useDetalleSesion } from '../../clases/hooks/useDetalleSesion';
 import { useDetalleSesionInstructor } from '../../clases/hooks/useDetalleSesionInstructor';
@@ -90,50 +90,39 @@ export function PantallaReservaConfirmada() {
     setAgregando(true);
 
     try {
-      const permiso = await Calendar.requestCalendarPermissions();
+      const resultado = await agregarClaseAlCalendario({
+        clase: { nombre: sesion.clase.nombre },
+        fin: sesion.fin,
+        inicio: sesion.inicio,
+        instructor,
+        sala,
+      });
 
-      if (!permiso.granted) {
+      if (resultado === 'agregado') {
+        aviso.mostrar({
+          mensaje: 'La clase quedó agendada en tu calendario.',
+          titulo: 'Agregado',
+          tono: 'exito',
+        });
+      } else if (resultado === 'sin-permiso') {
         aviso.mostrar({
           mensaje: 'Habilita el acceso al calendario para agregar tus clases reservadas.',
           titulo: 'Permiso necesario',
           tono: 'error',
         });
-        return;
-      }
-
-      const calendarios = await Calendar.getCalendars(Calendar.EntityTypes.EVENT);
-      const esEditable = (calendario: object) =>
-        (calendario as { allowsModifications?: boolean }).allowsModifications === true;
-      const destino =
-        calendarios.find(
-          (calendario) =>
-            esEditable(calendario) && (calendario as { isPrimary?: boolean }).isPrimary === true,
-        ) ??
-        calendarios.find(esEditable) ??
-        calendarios[0];
-
-      if (!destino) {
+      } else if (resultado === 'sin-calendario') {
         aviso.mostrar({
           mensaje: 'No encontramos un calendario editable en este dispositivo.',
           titulo: 'Sin calendario',
           tono: 'error',
         });
-        return;
+      } else {
+        aviso.mostrar({
+          mensaje: 'Esta clase no tiene un horario completo para agendar.',
+          titulo: 'No se pudo agregar',
+          tono: 'error',
+        });
       }
-
-      await destino.createEvent({
-        endDate: new Date(sesion.fin),
-        location: sala ?? undefined,
-        notes: instructor ? `Coach ${instructor} · Innova Fitness` : 'Innova Fitness',
-        startDate: new Date(sesion.inicio),
-        title: `Innova Fitness · ${sesion.clase.nombre}`,
-      });
-
-      aviso.mostrar({
-        mensaje: 'La clase quedó agendada en tu calendario.',
-        titulo: 'Agregado',
-        tono: 'exito',
-      });
     } catch {
       aviso.mostrar({
         mensaje: 'Tu calendario no está disponible en este dispositivo.',
