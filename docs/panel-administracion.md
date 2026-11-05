@@ -60,6 +60,8 @@ Después de entrar, la ruta inicial decide el destino:
 ## Agenda
 
 - Lista las próximas sesiones agrupadas por día, con hora, clase, sala, instructor y cupo.
+- Cada sesión se puede **editar** (cupo, sala e instructor) o **cancelar**. Cancelar exige
+  confirmación y se bloquea si la sesión ya tiene reservas: primero hay que avisar a los socios.
 - «Nueva sesión» pide clase, instructor, sala, fecha, hora, duración y cupo.
 - La **repetición** genera una sesión por cada día elegido entre la fecha inicial y el corte,
   ambas inclusive, con un tope de 60 sesiones. Sin días elegidos se crea una sola.
@@ -123,6 +125,6 @@ Usá `innova.admin.demo@gmail.com` / `Innova2026!` y abrí `/administracion/clas
 
 ## Límites actuales
 
-- La agenda no permite editar ni cancelar una sesión ya creada, y la repetición no excluye feriados.
+- La repetición no excluye feriados: si el gimnasio cierra un día, hay que cancelar esa sesión a mano.
 - La ficha del coach se edita desde el panel, pero la contraseña y el correo se administran en Supabase.
 - No hay edición de datos del socio desde el panel: nombres y contactos viven en su perfil.
