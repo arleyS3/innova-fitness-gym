@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { Boton } from '../atoms/Boton';
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 /** Tono del diálogo: cambia el halo del ícono y nada más. */
 export type TonoDialogo = 'neutral' | 'exito' | 'error';
@@ -44,8 +44,8 @@ type ModalDialogoProps = {
 
 const FONDOS_TONO: Record<TonoDialogo, string> = {
   neutral: colors.surfaceOverlay,
-  exito: 'rgba(77, 224, 130, 0.12)',
-  error: 'rgba(255, 107, 107, 0.12)',
+  exito: colors.successVeil,
+  error: colors.dangerVeil,
 };
 
 const BORDES_TONO: Record<TonoDialogo, string> = {
@@ -156,7 +156,7 @@ export function useMensajeModal() {
 const estilos = StyleSheet.create({
   capa: {
     alignItems: 'center',
-    backgroundColor: 'rgba(8, 10, 26, 0.72)',
+    backgroundColor: colors.backdrop,
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
@@ -165,12 +165,12 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.md,
     maxWidth: 342,
     padding: spacing.lg,
-    shadowColor: '#000000',
+    shadowColor: colors.shadow,
     shadowOffset: { height: 16, width: 0 },
     shadowOpacity: 0.45,
     shadowRadius: 32,
@@ -178,7 +178,7 @@ const estilos = StyleSheet.create({
   },
   halo: {
     alignItems: 'center',
-    borderRadius: 999,
+    borderRadius: radii.pill,
     borderWidth: 1,
     height: 64,
     justifyContent: 'center',

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Boton } from '@/components/atoms/Boton';
-import { colors, spacing, typography } from '@/theme';
+import { colors, radii, spacing, typography } from '@/theme';
 
 type TarjetaClaseProps = {
   nombre: string;
@@ -57,7 +57,7 @@ const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colors.surface,
     borderColor: colors.divider,
-    borderRadius: 16,
+    borderRadius: radii.lg,
     borderWidth: 1,
     gap: spacing.md,
     padding: spacing.md,
@@ -73,7 +73,7 @@ const estilos = StyleSheet.create({
   nivel: { ...typography.label, color: colors.textSecondary },
   insignia: {
     backgroundColor: colors.surfaceRaised,
-    borderRadius: 12,
+    borderRadius: radii.md,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },

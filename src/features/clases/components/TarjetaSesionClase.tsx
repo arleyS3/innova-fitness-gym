@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { colors, fontFamily } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import type { SesionClase } from '../domain/Clase';
 import type { PresentacionSesion } from '../domain/presentacionCatalogo';
@@ -83,9 +83,9 @@ export function TarjetaSesionClase({
             <Svg height="100%" width="100%">
               <Defs>
                 <LinearGradient id={ID_GRADIENTE} x1="0" x2="0" y1="0" y2="1">
-                  <Stop offset="0" stopColor="#080A1A" stopOpacity={0} />
-                  <Stop offset={0.28} stopColor="#080A1A" stopOpacity={0.5} />
-                  <Stop offset="1" stopColor="#080A1A" />
+                  <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
+                  <Stop offset={0.28} stopColor={colors.background} stopOpacity={0.5} />
+                  <Stop offset="1" stopColor={colors.background} />
                 </LinearGradient>
               </Defs>
               <Rect fill={`url(#${ID_GRADIENTE})`} height="100%" width="100%" />
@@ -176,7 +176,7 @@ export function TarjetaSesionClase({
           ]}
         >
           {reservando ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
+            <ActivityIndicator color={colors.surfaceLight} size="small" />
           ) : reservada ? null : (
             <Image
               accessible={false}
@@ -195,10 +195,10 @@ export function TarjetaSesionClase({
 const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colors.surfaceGlass,
-    borderRadius: 16,
+    borderRadius: radii.lg,
     elevation: 8,
     overflow: 'hidden',
-    shadowColor: '#000000',
+    shadowColor: colors.shadow,
     shadowOffset: { height: 9, width: 0 },
     shadowOpacity: 0.4,
     shadowRadius: 20,
@@ -232,10 +232,10 @@ const estilos = StyleSheet.create({
   },
   etiquetaSala: {
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(11,13,29,0.8)',
-    borderRadius: 999,
+    backgroundColor: colors.surfaceChip,
+    borderRadius: radii.pill,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
   },
   textoSala: {
     color: colors.supportBlue,
@@ -248,33 +248,33 @@ const estilos = StyleSheet.create({
   etiquetaIntensidad: {
     alignItems: 'center',
     backgroundColor: 'rgba(109,17,173,0.9)',
-    borderRadius: 999,
+    borderRadius: radii.pill,
     flexDirection: 'row',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
   },
   etiquetaIntensidadSola: {
     marginLeft: 'auto',
   },
   iconoIntensidad: {
     height: 10.5,
-    tintColor: '#D7A4FF',
+    tintColor: colors.supportVioletSoft,
     width: 9,
   },
   textoIntensidad: {
-    color: '#D7A4FF',
+    color: colors.supportVioletSoft,
     fontFamily: fontFamily.outfit.semiBold,
     fontSize: 10,
     lineHeight: 14,
   },
   cuerpo: {
-    padding: 16,
+    padding: spacing.md,
   },
   filaNombre: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
   },
   nombre: {
     color: colors.text,
@@ -285,7 +285,7 @@ const estilos = StyleSheet.create({
   },
   pildoraKcal: {
     backgroundColor: colors.success,
-    borderRadius: 4,
+    borderRadius: radii.xs,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
@@ -299,7 +299,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: 6,
-    marginTop: 8,
+    marginTop: spacing.sm,
   },
   iconoReloj: {
     height: 14,
@@ -345,13 +345,13 @@ const estilos = StyleSheet.create({
     lineHeight: 18,
   },
   contenedorCta: {
-    paddingBottom: 16,
-    paddingHorizontal: 16,
+    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.md,
   },
   cta: {
     alignItems: 'center',
     backgroundColor: colors.action,
-    borderRadius: 12,
+    borderRadius: radii.md,
     flexDirection: 'row',
     gap: 6,
     height: 44,
@@ -359,7 +359,7 @@ const estilos = StyleSheet.create({
   },
   ctaBrillo: {
     elevation: 6,
-    shadowColor: '#9D4EDD',
+    shadowColor: colors.actionGlow,
     shadowOffset: { height: 0, width: 0 },
     shadowOpacity: 0.45,
     shadowRadius: 16,
@@ -369,11 +369,11 @@ const estilos = StyleSheet.create({
   },
   iconoCta: {
     height: 15,
-    tintColor: '#FFFFFF',
+    tintColor: colors.surfaceLight,
     width: 13,
   },
   textoCta: {
-    color: '#FFFFFF',
+    color: colors.surfaceLight,
     fontFamily: fontFamily.outfit.semiBold,
     fontSize: 14,
     letterSpacing: 0.7,

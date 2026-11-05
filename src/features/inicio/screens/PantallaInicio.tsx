@@ -12,7 +12,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { useMembresiaActual, type Membresia } from '@/features/membresia';
-import { colors } from '@/theme';
+import { colors, radii, spacing } from '@/theme';
 
 import { EncabezadoConectado } from '@/features/perfil';
 import type { DetalleSesion } from '../domain/DetalleSesion';
@@ -182,9 +182,9 @@ function TarjetaMembresia({
         <Svg height="100%" width="100%">
           <Defs>
             <LinearGradient id="gradienteMembresia" x1="0" x2="0.35" y1="0" y2="1">
-              <Stop offset="0" stopColor="#1A3BFF" />
-              <Stop offset="0.5" stopColor="#4E22CC" />
-              <Stop offset="1" stopColor="#6D11AD" />
+              <Stop offset="0" stopColor={colors.selection} />
+              <Stop offset="0.5" stopColor={colors.actionGradientMid} />
+              <Stop offset="1" stopColor={colors.action} />
             </LinearGradient>
           </Defs>
           <Rect fill="url(#gradienteMembresia)" height="100%" rx={16} ry={16} width="100%" />
@@ -362,16 +362,16 @@ const estilos = StyleSheet.create({
   },
   contenido: {
     gap: 20,
-    paddingBottom: 32,
-    paddingHorizontal: 24,
+    paddingBottom: spacing.xl,
+    paddingHorizontal: spacing.lg,
   },
   estadoSesion: {
     alignItems: 'center',
     backgroundColor: colors.surfaceBar,
-    borderRadius: 12,
+    borderRadius: radii.md,
     flexDirection: 'row',
-    gap: 12,
-    padding: 16,
+    gap: spacing.smPlus,
+    padding: spacing.md,
   },
   textoEstadoSesion: {
     color: colors.textSecondary,
@@ -382,16 +382,16 @@ const estilos = StyleSheet.create({
   errorSesion: {
     alignItems: 'center',
     backgroundColor: colors.surfaceBar,
-    borderRadius: 12,
+    borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.danger,
     flexDirection: 'row',
-    gap: 12,
-    padding: 16,
+    gap: spacing.smPlus,
+    padding: spacing.md,
   },
   contenidoError: {
     flex: 1,
-    gap: 4,
+    gap: spacing.xs,
   },
   tituloError: {
     color: colors.text,
@@ -408,7 +408,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 44,
-    paddingHorizontal: 8,
+    paddingHorizontal: spacing.sm,
   },
   textoReintentar: {
     color: colors.supportBlue,
@@ -416,11 +416,11 @@ const estilos = StyleSheet.create({
     fontSize: 12,
   },
   tarjetaMembresia: {
-    borderRadius: 16,
+    borderRadius: radii.lg,
     elevation: 6,
     overflow: 'hidden',
     padding: 20,
-    shadowColor: '#000000',
+    shadowColor: colors.shadow,
     shadowOffset: { height: 12, width: 0 },
     shadowOpacity: 0.25,
     shadowRadius: 16,
@@ -454,12 +454,12 @@ const estilos = StyleSheet.create({
   },
   insigniaEstado: {
     alignItems: 'center',
-    backgroundColor: 'rgba(11, 13, 29, 0.85)',
-    borderRadius: 999,
+    backgroundColor: colors.surfaceChipStrong,
+    borderRadius: radii.pill,
     flexDirection: 'row',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.smPlus,
+    paddingVertical: spacing.xs,
   },
   iconoInsignia: {
     height: 11.67,
@@ -472,8 +472,8 @@ const estilos = StyleSheet.create({
     lineHeight: 16,
   },
   bloquePlan: {
-    gap: 4,
-    marginTop: 16,
+    gap: spacing.xs,
+    marginTop: spacing.md,
   },
   tituloMembresia: {
     color: colors.surfaceLight,
@@ -491,19 +491,19 @@ const estilos = StyleSheet.create({
   divisorMembresia: {
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
     height: StyleSheet.hairlineWidth,
-    marginTop: 16,
+    marginTop: spacing.md,
   },
   filaReservas: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: 10,
-    marginTop: 16,
+    marginTop: spacing.md,
     paddingTop: 2,
   },
   cajaIconoReservas: {
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 8,
+    borderRadius: radii.sm,
     height: 28,
     justifyContent: 'center',
     width: 28,
@@ -522,18 +522,18 @@ const estilos = StyleSheet.create({
   },
   seccionMetricas: {
     flexDirection: 'row',
-    gap: 16,
+    gap: spacing.md,
   },
   enlaceTarjeta: {
     flex: 1,
   },
   tarjetaMetrica: {
     backgroundColor: colors.surfaceBar,
-    borderRadius: 12,
+    borderRadius: radii.md,
     elevation: 4,
     overflow: 'hidden',
-    padding: 16,
-    shadowColor: '#000000',
+    padding: spacing.md,
+    shadowColor: colors.shadow,
     shadowOffset: { height: 8, width: 0 },
     shadowOpacity: 0.18,
     shadowRadius: 12,
@@ -542,12 +542,12 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: spacing.smPlus,
   },
   fondoIconoMetrica: {
     alignItems: 'center',
     backgroundColor: colors.divider,
-    borderRadius: 8,
+    borderRadius: radii.sm,
     height: 36,
     justifyContent: 'center',
     width: 36,
@@ -558,8 +558,8 @@ const estilos = StyleSheet.create({
   },
   insigniaPeriodo: {
     backgroundColor: colors.surfaceOverlay,
-    borderRadius: 999,
-    paddingHorizontal: 8,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.sm,
     paddingVertical: 2,
   },
   textoPeriodo: {
@@ -594,13 +594,13 @@ const estilos = StyleSheet.create({
     lineHeight: 20,
   },
   seccionClase: {
-    paddingTop: 4,
+    paddingTop: spacing.xs,
   },
   cabeceraSeccion: {
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: spacing.smPlus,
   },
   tituloSeccion: {
     color: colors.surfaceLight,
@@ -614,7 +614,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 44,
-    paddingLeft: 8,
+    paddingLeft: spacing.sm,
   },
   textoEnlaceAgenda: {
     color: colors.supportBlue,
@@ -625,13 +625,13 @@ const estilos = StyleSheet.create({
   tarjetaClase: {
     alignItems: 'center',
     backgroundColor: colors.surfaceBar,
-    borderRadius: 12,
+    borderRadius: radii.md,
     elevation: 4,
     flexDirection: 'row',
     flexWrap: 'nowrap',
     overflow: 'hidden',
-    padding: 16,
-    shadowColor: '#000000',
+    padding: spacing.md,
+    shadowColor: colors.shadow,
     shadowOffset: { height: 8, width: 0 },
     shadowOpacity: 0.18,
     shadowRadius: 12,
@@ -639,7 +639,7 @@ const estilos = StyleSheet.create({
   insigniaClase: {
     alignItems: 'center',
     backgroundColor: colors.surfaceBadge,
-    borderRadius: 10,
+    borderRadius: radii.smPlus,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
@@ -649,7 +649,7 @@ const estilos = StyleSheet.create({
     fontSize: 13,
     letterSpacing: 0.65,
     lineHeight: 13,
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
   horaClase: {
     color: colors.surfaceLight,
@@ -663,12 +663,12 @@ const estilos = StyleSheet.create({
     flexShrink: 1,
     gap: 2,
     minWidth: 0,
-    paddingLeft: 16,
+    paddingLeft: spacing.md,
   },
   filaNombreClase: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
   },
   nombreClase: {
     color: colors.surfaceLight,
@@ -681,7 +681,7 @@ const estilos = StyleSheet.create({
   },
   puntoClase: {
     backgroundColor: colors.successBright,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     height: 6,
     width: 6,
   },
@@ -694,7 +694,7 @@ const estilos = StyleSheet.create({
   marcaClase: {
     alignItems: 'center',
     backgroundColor: colors.surfaceBadge,
-    borderRadius: 10,
+    borderRadius: radii.smPlus,
     height: 55,
     justifyContent: 'center',
     width: 55,
@@ -720,7 +720,7 @@ const estilos = StyleSheet.create({
     alignSelf: 'center',
     flexShrink: 0,
     height: 12,
-    marginLeft: 8,
+    marginLeft: spacing.sm,
     tintColor: colors.textMuted,
     width: 8,
   },

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, typography } from '@/theme';
+import { colors, radii, typography } from '@/theme';
 
 type SelectorFechaProps = {
   fechaVisible: string;
@@ -57,7 +57,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceOverlay,
     borderColor: colors.divider,
-    borderRadius: 12,
+    borderRadius: radii.md,
     borderWidth: 1,
     height: 44,
     justifyContent: 'center',

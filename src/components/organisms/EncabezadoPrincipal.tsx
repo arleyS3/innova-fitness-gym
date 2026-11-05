@@ -10,7 +10,7 @@ import {
 import { Link } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme';
+import { colors, radii, spacing } from '@/theme';
 
 type PropiedadesEncabezado = {
   /** Nombre visible del titular, para la etiqueta accesible y las iniciales. */
@@ -173,10 +173,10 @@ function obtenerIniciales(nombre?: string | null): string | null {
 
 const estilos = StyleSheet.create({
   encabezado: {
-    backgroundColor: 'rgba(19, 24, 54, 0.75)',
+    backgroundColor: colors.surfaceBar,
     borderBottomColor: colors.border,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.md,
   },
   filaEncabezado: {
     alignItems: 'center',
@@ -192,7 +192,7 @@ const estilos = StyleSheet.create({
   },
   botonIcono: {
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 48,
     justifyContent: 'center',
     width: 48,
@@ -232,10 +232,10 @@ const estilos = StyleSheet.create({
   accionesEncabezado: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 4,
+    gap: spacing.xs,
   },
   accionesEncabezadoCompactas: {
-    gap: 8,
+    gap: spacing.sm,
   },
   iconoNotificaciones: {
     height: 20,
@@ -243,7 +243,7 @@ const estilos = StyleSheet.create({
   },
   puntoNotificaciones: {
     backgroundColor: colors.supportViolet,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     height: 8,
     position: 'absolute',
     right: 16,
@@ -282,7 +282,7 @@ const estilos = StyleSheet.create({
   contenidoAvatar: {
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: radii.lg,
     height: 32,
     justifyContent: 'center',
     left: 2,
@@ -291,7 +291,7 @@ const estilos = StyleSheet.create({
     width: 32,
   },
   fotoAvatar: {
-    borderRadius: 16,
+    borderRadius: radii.lg,
     height: 32,
     width: 32,
   },

@@ -20,7 +20,7 @@ import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActua
 import { mensajeErrorReserva } from '@/features/reservas/domain/mensajeErrorReserva';
 import { useMisReservas } from '@/features/reservas/hooks/useMisReservas';
 import { useReservarSesion } from '@/features/reservas/hooks/useReservarSesion';
-import { colors, fontFamily } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import { formatearSesionEnLima } from '../domain/filtrarSesionesPorFecha';
 import { esSesionIdValido, useDetalleSesion } from '../hooks/useDetalleSesion';
@@ -245,9 +245,9 @@ export function PantallaDetalleSesion() {
                 <Svg height="100%" width="100%">
                   <Defs>
                     <LinearGradient id="degradadoDetalle" x1="0" x2="0" y1="0" y2="1">
-                      <Stop offset="0" stopColor="#080A1A" stopOpacity={0} />
-                      <Stop offset="0.48" stopColor="#080A1A" stopOpacity={0.25} />
-                      <Stop offset="1" stopColor="#080A1A" stopOpacity={1} />
+                      <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
+                      <Stop offset="0.48" stopColor={colors.background} stopOpacity={0.25} />
+                      <Stop offset="1" stopColor={colors.background} stopOpacity={1} />
                     </LinearGradient>
                   </Defs>
                   <Rect fill="url(#degradadoDetalle)" height="100%" width="100%" />
@@ -467,12 +467,12 @@ const estilos = StyleSheet.create({
   },
   encabezado: {
     alignItems: 'center',
-    backgroundColor: 'rgba(19, 24, 54, 0.95)',
+    backgroundColor: colors.surfaceBarStrong,
     flexDirection: 'row',
     height: 64,
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    shadowColor: '#000000',
+    paddingHorizontal: spacing.md,
+    shadowColor: colors.shadow,
     shadowOffset: { height: 10, width: 0 },
     shadowOpacity: 0.4,
     shadowRadius: 24,
@@ -480,7 +480,7 @@ const estilos = StyleSheet.create({
   },
   botonEncabezado: {
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 48,
     justifyContent: 'center',
     width: 48,
@@ -508,7 +508,7 @@ const estilos = StyleSheet.create({
     overflow: 'hidden',
     paddingBottom: 18,
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: spacing.md,
   },
   filaEtiquetas: {
     alignItems: 'center',
@@ -517,9 +517,9 @@ const estilos = StyleSheet.create({
   },
   pildoraSala: {
     backgroundColor: 'rgba(28, 30, 47, 0.75)',
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.smPlus,
+    paddingVertical: spacing.xs,
   },
   textoSala: {
     color: colors.supportBlue,
@@ -532,23 +532,23 @@ const estilos = StyleSheet.create({
   pildoraIntensidad: {
     alignItems: 'center',
     backgroundColor: 'rgba(109, 17, 173, 0.8)',
-    borderRadius: 999,
+    borderRadius: radii.pill,
     flexDirection: 'row',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    shadowColor: '#6D11AD',
+    paddingHorizontal: spacing.smPlus,
+    paddingVertical: spacing.xs,
+    shadowColor: colors.action,
     shadowOffset: { height: 0, width: 0 },
     shadowOpacity: 0.5,
     shadowRadius: 12,
   },
   iconoIntensidad: {
     height: 12,
-    tintColor: '#D7A4FF',
+    tintColor: colors.supportVioletSoft,
     width: 12,
   },
   textoIntensidad: {
-    color: '#D7A4FF',
+    color: colors.supportVioletSoft,
     fontFamily: fontFamily.outfit.semiBold,
     fontSize: 10,
     letterSpacing: 0.5,
@@ -572,8 +572,8 @@ const estilos = StyleSheet.create({
   },
   pildoraKcal: {
     backgroundColor: colors.success,
-    borderRadius: 4,
-    paddingHorizontal: 8,
+    borderRadius: radii.xs,
+    paddingHorizontal: spacing.sm,
     paddingVertical: 3,
     shadowColor: colors.success,
     shadowOffset: { height: 0, width: 0 },
@@ -593,7 +593,7 @@ const estilos = StyleSheet.create({
   },
   detalles: {
     gap: 11.63,
-    paddingBottom: 12,
+    paddingBottom: spacing.smPlus,
     paddingHorizontal: MARGEN_DETALLES,
     paddingTop: 13.29,
   },
@@ -602,7 +602,7 @@ const estilos = StyleSheet.create({
     borderRadius: 13.29,
     gap: 8.3,
     padding: 11.63,
-    shadowColor: '#000000',
+    shadowColor: colors.shadow,
     shadowOffset: { height: 10, width: 0 },
     shadowOpacity: 0.4,
     shadowRadius: 26,
@@ -647,11 +647,11 @@ const estilos = StyleSheet.create({
     lineHeight: 16.61,
   },
   divisorVertical: {
-    backgroundColor: '#242D54',
+    backgroundColor: colors.surfaceBadgeDeep,
     width: 0.83,
   },
   divisor: {
-    backgroundColor: '#242D54',
+    backgroundColor: colors.surfaceBadgeDeep,
     height: 0.83,
   },
   filaCoach: {
@@ -666,8 +666,8 @@ const estilos = StyleSheet.create({
   },
   avatarCoach: {
     alignItems: 'center',
-    backgroundColor: '#242D54',
-    borderRadius: 999,
+    backgroundColor: colors.surfaceBadgeDeep,
+    borderRadius: radii.pill,
     height: 28.24,
     justifyContent: 'center',
     width: 28.24,
@@ -694,8 +694,8 @@ const estilos = StyleSheet.create({
   },
   pildoraCupos: {
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 106, 52, 0.8)',
-    borderRadius: 999,
+    backgroundColor: colors.successChipStrong,
+    borderRadius: radii.pill,
     flexDirection: 'row',
     gap: 4.98,
     paddingHorizontal: 9.97,
@@ -740,7 +740,7 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     gap: 6.64,
     padding: 6.64,
-    shadowColor: '#000000',
+    shadowColor: colors.shadow,
     shadowOffset: { height: 8, width: 0 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -766,14 +766,14 @@ const estilos = StyleSheet.create({
     fontSize: 8.3,
   },
   barraReserva: {
-    backgroundColor: 'rgba(19, 24, 54, 0.95)',
+    backgroundColor: colors.surfaceBarStrong,
     bottom: 0,
     left: 0,
-    paddingHorizontal: 24,
-    paddingTop: 12,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.smPlus,
     position: 'absolute',
     right: 0,
-    shadowColor: '#000000',
+    shadowColor: colors.shadow,
     shadowOffset: { height: -8, width: 0 },
     shadowOpacity: 0.4,
     shadowRadius: 32,
@@ -781,13 +781,13 @@ const estilos = StyleSheet.create({
   botonReservar: {
     alignItems: 'center',
     backgroundColor: colors.action,
-    borderRadius: 12,
+    borderRadius: radii.md,
     flexDirection: 'row',
-    gap: 8,
+    gap: spacing.sm,
     height: 52,
     justifyContent: 'center',
     paddingHorizontal: 20,
-    shadowColor: '#9D4EDD',
+    shadowColor: colors.actionGlow,
     shadowOffset: { height: 0, width: 0 },
     shadowOpacity: 0.45,
     shadowRadius: 20,
@@ -815,9 +815,9 @@ const estilos = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 18,
     borderWidth: 1,
-    gap: 8,
-    margin: 24,
-    padding: 24,
+    gap: spacing.sm,
+    margin: spacing.lg,
+    padding: spacing.lg,
   },
   tituloEstado: {
     color: colors.text,
@@ -833,7 +833,7 @@ const estilos = StyleSheet.create({
     textAlign: 'center',
   },
   reintentar: {
-    marginTop: 4,
+    marginTop: spacing.xs,
     minWidth: 160,
   },
 });
