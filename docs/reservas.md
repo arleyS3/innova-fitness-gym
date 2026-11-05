@@ -99,3 +99,17 @@ el mismo modal.
 
 Los avisos de la app (éxito, error, permisos y solicitudes) usan ese mismo
 componente en lugar de los `Alert` del sistema.
+
+## Pantalla Mis clases
+
+El frame `108:93` organiza las reservas en dos vistas (`Próximas` e `Historial`) con
+una tarjeta por reserva: portada de la clase, estado, fecha y horario, sala y
+entrenador (por lote con `detalles_sesiones_clase`), recordatorio de llegada, y las
+acciones `Ver detalle`, `Calendario` y `Cancelar`.
+
+La nota inferior calcula el límite de cancelación sin cargo como
+`inicio - horas_cancelacion_temprana` y lo muestra en America/Lima. El botón de
+calendario usa el módulo `src/features/reservas/calendar/agregarClaseAlCalendario.ts`,
+que pide permiso, elige un calendario editable y devuelve un resultado tipado
+(`agregado`, `sin-permiso`, `sin-calendario`, `no-disponible`) que la pantalla
+informa con el diálogo modal.

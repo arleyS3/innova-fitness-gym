@@ -17,7 +17,8 @@ import { PantallaInicio } from '@/features/inicio';
 import { claveConsultaDetalleSesion as claveDetalleSesionInicio } from '@/features/inicio/hooks/useResumenInicio';
 import { FIXTURE_INICIO } from '@/features/inicio/visual/fixtureInicio';
 import { claveConsultaMembresiaActual } from '@/features/membresia/hooks/useMembresiaActual';
-import { PantallaReservaConfirmada } from '@/features/reservas';
+import { PantallaReservaConfirmada, PantallaReservas } from '@/features/reservas';
+import { FIXTURE_MIS_CLASES } from '@/features/reservas/visual/fixtureMisClases';
 import { claveConsultaPoliticaCancelacion } from '@/features/reservas/hooks/usePoliticaCancelacion';
 import {
   FIXTURE_RESERVA_CONFIRMADA,
@@ -109,6 +110,18 @@ function sembrarPerfil() {
   cliente.setQueryData([...claveConsultaMisReservas, usuario.identificador], reservas);
 }
 
+function sembrarMisClases() {
+  const { usuario, reservas, sesiones, detalles, politicaCancelacion } = FIXTURE_MIS_CLASES;
+  const sesionIds = Array.from(new Set(reservas.map((reserva) => reserva.sesionId))).sort();
+
+  cliente.setQueryData(claveConsultaUsuarioActual, usuario);
+  cliente.setQueryData([...claveConsultaAvatar, usuario.identificador], null);
+  cliente.setQueryData(claveConsultaSesionesClases, sesiones);
+  cliente.setQueryData([...claveConsultaMisReservas, usuario.identificador], reservas);
+  cliente.setQueryData([...claveConsultaDetallesSesiones, sesionIds], detalles);
+  cliente.setQueryData(claveConsultaPoliticaCancelacion, politicaCancelacion);
+}
+
 function elegirPantalla() {
   if (nombrePantalla === 'inicio') {
     sembrarInicio();
@@ -123,6 +136,11 @@ function elegirPantalla() {
   if (nombrePantalla === 'clase-detalle') {
     sembrarClaseDetalle();
     return <PantallaDetalleSesion />;
+  }
+
+  if (nombrePantalla === 'mis-clases') {
+    sembrarMisClases();
+    return <PantallaReservas />;
   }
 
   if (nombrePantalla === 'perfil') {

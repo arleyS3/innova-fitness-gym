@@ -154,5 +154,31 @@
       "alto": 1544
     },
     "umbralRmse": 0.15
+  },
+  "mis-clases": {
+    "ruta": "/",
+    "referencia": "design/verificacion/mis-clases/figma.png",
+    "artefactos": "design/verificacion/mis-clases",
+    "viewport": {
+      "ancho": 390,
+      "alto": 844
+    },
+    "escala": 2,
+    "relojFijo": "2026-11-04T15:36:00Z",
+    "esperaTexto": "TUS RESERVAS",
+    "esperaHidratacion": "VER DETALLE",
+    "recorteReferencia": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "recorteCaptura": {
+      "x": 0,
+      "y": 0,
+      "ancho": 780,
+      "alto": 1544
+    },
+    "umbralRmse": 0.21
   }
 }
