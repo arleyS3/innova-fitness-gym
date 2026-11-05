@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import type { Notificacion } from '../domain/Notificacion';
 
@@ -70,13 +70,13 @@ function obtenerColorTipo(tipo: Notificacion['tipo']) {
       };
     case 'pago':
       return {
-        fondo: 'rgba(77, 224, 130, 0.12)',
-        borde: 'rgba(77, 224, 130, 0.3)',
+        fondo: colors.successVeil,
+        borde: colors.successGlow,
         texto: colors.successBright,
       };
     case 'clase':
       return {
-        fondo: 'rgba(26, 59, 255, 0.15)',
+        fondo: colors.selectionVeilStrong,
         borde: 'rgba(188, 194, 255, 0.3)',
         texto: colors.supportBlue,
       };
@@ -91,9 +91,9 @@ function obtenerColorTipo(tipo: Notificacion['tipo']) {
 
 const estilos = StyleSheet.create({
   badgeTipo: {
-    borderRadius: 8,
+    borderRadius: radii.sm,
     borderWidth: 1,
-    paddingHorizontal: 8,
+    paddingHorizontal: spacing.sm,
     paddingVertical: 3,
   },
   cabecera: {
@@ -118,20 +118,20 @@ const estilos = StyleSheet.create({
   },
   puntoNoLeido: {
     backgroundColor: colors.selection,
-    borderRadius: 4,
+    borderRadius: radii.xs,
     height: 8,
     width: 8,
   },
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: radii.lg,
     borderWidth: 1,
     marginBottom: spacing.sm,
     padding: spacing.md,
   },
   tarjetaNoLeida: {
-    borderColor: 'rgba(26, 59, 255, 0.35)',
+    borderColor: colors.selectionLine,
   },
   textoTipo: {
     fontFamily: fontFamily.plusJakartaSans.bold,
@@ -147,6 +147,6 @@ const estilos = StyleSheet.create({
     color: colors.text,
     fontFamily: fontFamily.outfit.semiBold,
     fontSize: 15,
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
 });

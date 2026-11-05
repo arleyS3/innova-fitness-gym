@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
+import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useUsuarioActual } from '@/features/autenticacion';
-import { colors, fontFamily, spacing, typography } from '@/theme';
+import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
 import { TarjetaMembresiaDigital } from '../components/TarjetaMembresiaDigital';
 import { TarjetaPago } from '../components/TarjetaPago';
@@ -21,6 +22,7 @@ type PestanaMembresia = 'mi-plan' | 'planes' | 'pagos';
 export function PantallaMembresia() {
   const insets = useSafeAreaInsets();
   const [pestanaActiva, setPestanaActiva] = useState<PestanaMembresia>('mi-plan');
+  const aviso = useMensajeModal();
 
   const usuarioQuery = useUsuarioActual();
   const membresiaQuery = useMembresiaActual();
@@ -33,11 +35,10 @@ export function PantallaMembresia() {
   const pagos = pagosQuery.data ?? [];
 
   function manejarSeleccionPlan(plan: PlanMembresia) {
-    Alert.alert(
-      'Solicitud de Membresía',
-      `Has seleccionado el ${plan.nombre} por S/ ${plan.precio.toFixed(2)}. Acércate a recepción o contacta con el staff para registrar tu pago confirmado.`,
-      [{ text: 'Entendido', style: 'default' }],
-    );
+    aviso.mostrar({
+      mensaje: `Has seleccionado el ${plan.nombre} por S/ ${plan.precio.toFixed(2)}. Acércate a recepción o contacta con el staff para registrar tu pago confirmado.`,
+      titulo: 'Solicitud de Membresía',
+    });
   }
 
   return (
@@ -243,6 +244,7 @@ export function PantallaMembresia() {
           </View>
         ) : null}
       </ScrollView>
+      <AvisoModal alCerrar={aviso.cerrar} mensaje={aviso.mensaje} />
     </View>
   );
 }
@@ -276,7 +278,7 @@ const estilos = StyleSheet.create({
     fontFamily: fontFamily.plusJakartaSans.regular,
     fontSize: 13,
     lineHeight: 18,
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   descripcionVacia: {
     color: colors.textSecondary,
@@ -314,8 +316,8 @@ const estilos = StyleSheet.create({
   tarjetaError: {
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
-    borderColor: 'rgba(255, 107, 107, 0.35)',
-    borderRadius: 20,
+    borderColor: colors.dangerLine,
+    borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.sm,
     justifyContent: 'center',
@@ -326,7 +328,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.sm,
     justifyContent: 'center',

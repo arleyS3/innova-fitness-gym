@@ -11,11 +11,14 @@ componentes a través de `react-native-web`.
    que manda. `react-native` se sustituye por `react-native-web` y los paquetes
    nativos toman sus variantes `.web.*`.
 2. **Servidor estático.** Node sirve `.visual` en el puerto 8099.
-3. **Captura.** Playwright abre Chromium a 390×844 con escala 2 (780×1688, la
+3. **Alto del harness.** `#root > * { height: 100% }` estira el árbol de
+   `react-native-web`: sin eso, una pantalla con barra inferior absoluta se ancla
+   al alto del contenido y la captura no representa un dispositivo real.
+4. **Captura.** Playwright abre Chromium a 390×844 con escala 2 (780×1688, la
    misma resolución del frame) y congela el reloj con `clock.setFixedTime`.
-4. **Comparación.** ImageMagick recorta ambas imágenes al área comparable, mide
+5. **Comparación.** ImageMagick recorta ambas imágenes al área comparable, mide
    `RMSE` y genera `diferencia.png` y `montaje.png` (Figma | app).
-5. **Código de salida.** `0` dentro del umbral, `1` fuera.
+6. **Código de salida.** `0` dentro del umbral, `1` fuera.
 
 ## Comando
 
@@ -43,13 +46,34 @@ Se calibra contra el estado actual de la pantalla: mientras la diferencia medida
 sea menor o igual, el gate pasa; si alguien mueve el layout, sube y falla.
 
 La paridad con Figma se sigue mirando en `montaje.png`, que queda como artefacto
-de cada corrida. Hoy `progreso` mide **~17 %** porque mantiene desvíos conocidos
+de cada corrida. Hoy `progreso` mide **~15 %** contra el frame `186:1023` (el mismo diseño a escala real; `236:380` estaba escalado 1,33×) porque mantiene desvíos conocidos
 (eje del gráfico derivado de los datos reales,
 íconos dibujados con formas del tema y el pill de tendencia redondeado a un decimal).
+
+`clases` mide **~22 %**. El frame `28:843` está escalado 1,526× respecto de su
+componente: sus márgenes de 64,5 px y sus etiquetas de 7,6 px no se copian
+literales, así que la pantalla usa los tokens del design system (márgenes 24,
+etiqueta 12) y conserva composición, colores y jerarquía. El resto del desvío son
+la foto de perfil ausente y los cupos, que muestran el máximo configurado porque
+RLS no expone las reservas de otras personas.
+
+`reserva-confirmada` mide **~14 %**. Su desvío conocido es el nombre de la clase:
+el frame lo superpone con la píldora `CONFIRMADA` y la app lo deja envolver en dos
+líneas, porque los nombres reales son más largos.
+
+`clase-detalle` mide **~11 %**: es el frame más fiel porque está a escala real
+(390 × 844). Su barra de reserva es fija y el hero arranca 47 px debajo del
+encabezado, igual que el frame.
+
+`inicio` mide **~15 %**. Sus desvíos conocidos son la foto de perfil (el fixture no
+tiene avatar y muestra iniciales), el resplandor ambiental de las tarjetas (Figma
+usa `blur` y React Native no lo soporta: se omite) y el ancho fijo de los íconos
+del encabezado.
 
 ## Agregar una pantalla
 
 1. Crear `visual/<pantalla>.tsx` con su fixture en `src/features/<feature>/visual/`.
+   `visual/main.tsx` elige la pantalla con `?pantalla=<nombre>` (por omisión, `progreso`).
 2. Copiar el export del frame con el MCP de Figma a `design/verificacion/<pantalla>/figma.png`.
 3. Agregar la entrada en `visual.config.json` con recortes, reloj y umbral.
 

@@ -10,7 +10,7 @@ import {
 import { Link } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme';
+import { colors, radii, spacing } from '@/theme';
 
 type PropiedadesEncabezado = {
   /** Nombre visible del titular, para la etiqueta accesible y las iniciales. */
@@ -19,6 +19,8 @@ type PropiedadesEncabezado = {
   cargandoPerfil?: boolean;
   /** URL firmada de la foto de perfil, si el titular ya cargó una. */
   avatarUrl?: string | null;
+  /** Indica si hay novedades sin leer para señalar la campana. */
+  hayNotificacionesSinLeer?: boolean;
 };
 
 /**
@@ -31,6 +33,7 @@ export function EncabezadoPrincipal({
   nombre,
   cargandoPerfil = false,
   avatarUrl = null,
+  hayNotificacionesSinLeer = false,
 }: PropiedadesEncabezado) {
   const insets = useSafeAreaInsets();
   const iniciales = obtenerIniciales(nombre);
@@ -80,7 +83,11 @@ export function EncabezadoPrincipal({
           >
             <Link href="/notificaciones" asChild>
               <Pressable
-                accessibilityLabel="Abrir notificaciones"
+                accessibilityLabel={
+                  hayNotificacionesSinLeer
+                    ? 'Abrir notificaciones, tenés novedades sin leer'
+                    : 'Abrir notificaciones'
+                }
                 accessibilityRole="button"
                 style={({ pressed }) => [
                   estilos.botonIcono,
@@ -94,6 +101,9 @@ export function EncabezadoPrincipal({
                   source={require('../../../assets/icons/inicio/notifications.png')}
                   style={estilos.iconoNotificaciones}
                 />
+                {hayNotificacionesSinLeer ? (
+                  <View accessible={false} style={estilos.puntoNotificaciones} />
+                ) : null}
               </Pressable>
             </Link>
             <Link href="/perfil" asChild>
@@ -163,10 +173,10 @@ function obtenerIniciales(nombre?: string | null): string | null {
 
 const estilos = StyleSheet.create({
   encabezado: {
-    backgroundColor: 'rgba(19, 24, 54, 0.75)',
+    backgroundColor: colors.surfaceBar,
     borderBottomColor: colors.border,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.md,
   },
   filaEncabezado: {
     alignItems: 'center',
@@ -182,7 +192,7 @@ const estilos = StyleSheet.create({
   },
   botonIcono: {
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 48,
     justifyContent: 'center',
     width: 48,
@@ -222,14 +232,27 @@ const estilos = StyleSheet.create({
   accionesEncabezado: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 4,
+    gap: spacing.xs,
   },
   accionesEncabezadoCompactas: {
-    gap: 8,
+    gap: spacing.sm,
   },
   iconoNotificaciones: {
     height: 20,
     width: 16,
+  },
+  puntoNotificaciones: {
+    backgroundColor: colors.supportViolet,
+    borderRadius: radii.pill,
+    height: 8,
+    position: 'absolute',
+    right: 16,
+    shadowColor: colors.supportViolet,
+    shadowOffset: { height: 0, width: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 8,
+    top: 14,
+    width: 8,
   },
   botonPerfil: {
     alignItems: 'center',
@@ -259,7 +282,7 @@ const estilos = StyleSheet.create({
   contenidoAvatar: {
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: radii.lg,
     height: 32,
     justifyContent: 'center',
     left: 2,
@@ -268,7 +291,7 @@ const estilos = StyleSheet.create({
     width: 32,
   },
   fotoAvatar: {
-    borderRadius: 16,
+    borderRadius: radii.lg,
     height: 32,
     width: 32,
   },

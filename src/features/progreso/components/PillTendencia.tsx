@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import type { TendenciaPeso } from '../domain/progresoPersonal';
 
@@ -82,7 +82,7 @@ const estilos = StyleSheet.create({
   pill: {
     alignItems: 'center',
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     flexDirection: 'row',
     gap: spacing.xs,
     paddingHorizontal: spacing.smPlus,

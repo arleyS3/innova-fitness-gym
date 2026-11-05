@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import { type CumplimientoSemanal, porcentajeCumplimiento } from '../domain/progresoPersonal';
 
@@ -95,7 +95,7 @@ const estilos = StyleSheet.create({
   iconoCaja: {
     alignItems: 'center',
     backgroundColor: colors.selection,
-    borderRadius: 12,
+    borderRadius: radii.md,
     height: 36,
     justifyContent: 'center',
     width: 36,
@@ -118,7 +118,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     flexDirection: 'row',
     gap: spacing.smPlus,

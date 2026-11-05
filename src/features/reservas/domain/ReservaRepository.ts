@@ -10,4 +10,7 @@ export interface ReservaRepository {
 
   /** Solicita la cancelación conservando el registro histórico en la base de datos. */
   cancelarReserva(reservaId: string): Promise<void>;
+
+  /** Devuelve las horas de antelación con las que la cancelación no tiene cargo. */
+  obtenerHorasCancelacionTemprana(): Promise<number | null>;
 }

@@ -13,7 +13,9 @@ const COLUMNAS_SESION = `
     id,
     codigo,
     nombre,
-    descripcion
+    descripcion,
+    intensidad,
+    kcal_estimadas
   )
 `;
 
@@ -22,6 +24,8 @@ type FilaClase = {
   codigo: string;
   nombre: string;
   descripcion: string | null;
+  intensidad: Clase['intensidad'];
+  kcal_estimadas: number | null;
 };
 
 type FilaSesion = {
@@ -45,6 +49,8 @@ function mapearSesion(fila: FilaSesion): SesionClase {
     codigo: claseRemota.codigo,
     nombre: claseRemota.nombre,
     descripcion: claseRemota.descripcion,
+    intensidad: claseRemota.intensidad,
+    kcalEstimadas: claseRemota.kcal_estimadas,
   };
 
   return {

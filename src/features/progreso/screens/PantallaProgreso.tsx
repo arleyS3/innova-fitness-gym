@@ -1,10 +1,9 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
-import { EncabezadoPrincipal } from '@/components/organisms/EncabezadoPrincipal';
-import { useUsuarioActual } from '@/features/autenticacion';
-import { useAvatarPerfil } from '@/features/perfil';
-import { colors, fontFamily, spacing, typography } from '@/theme';
+import { EncabezadoConectado } from '@/features/perfil';
+import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
 import { EsqueletoProgreso } from '../components/EsqueletoProgreso';
 import { GraficaPeso } from '../components/GraficaPeso';
@@ -72,7 +71,19 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 
       <View style={estilos.tarjeta}>
         <View style={estilos.cabeceraTarjeta}>
-          <Text style={estilos.tituloTarjeta}>Historial Semestral</Text>
+          <View style={estilos.tituloConIcono}>
+            <Svg height={14} width={14}>
+              <Path
+                d="M1 10.5 5.5 6 8.5 8.5 13 3"
+                fill="none"
+                stroke={colors.supportBlue}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.6}
+              />
+            </Svg>
+            <Text style={estilos.tituloTarjeta}>Historial Semestral</Text>
+          </View>
           <Leyenda />
         </View>
 
@@ -119,17 +130,10 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 /** Pantalla de progreso del socio, según el diseño de Figma. */
 export function PantallaProgreso() {
   const progresoQuery = useProgresoPersonal();
-  const usuarioQuery = useUsuarioActual();
-  const nombre = usuarioQuery.data?.nombreVisible?.trim();
-  const avatarQuery = useAvatarPerfil(usuarioQuery.data?.identificador);
 
   return (
     <View style={estilos.areaSegura}>
-      <EncabezadoPrincipal
-        avatarUrl={avatarQuery.data}
-        cargandoPerfil={usuarioQuery.isPending}
-        nombre={nombre}
-      />
+      <EncabezadoConectado />
       <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
         {progresoQuery.isPending ? <EsqueletoProgreso /> : null}
 
@@ -182,6 +186,11 @@ const estilos = StyleSheet.create({
     gap: spacing.sm,
     justifyContent: 'space-between',
   },
+  tituloConIcono: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
   cabeceraTarjeta: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -189,8 +198,9 @@ const estilos = StyleSheet.create({
   },
   contenido: {
     paddingBottom: spacing.xxl,
-    paddingHorizontal: spacing.xxl,
-    paddingTop: spacing.lg,
+    // Frame 186:1023 (escala real): márgenes de 24 y título 16 px bajo el encabezado.
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
   },
   detalleError: {
     color: colors.textMuted,
@@ -202,13 +212,12 @@ const estilos = StyleSheet.create({
   divisor: {
     backgroundColor: colors.divider,
     height: 1,
-    marginVertical: spacing.smPlus,
   },
   estado: {
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.sm,
     padding: spacing.lg,
@@ -221,7 +230,7 @@ const estilos = StyleSheet.create({
   },
   filaTarjetas: {
     flexDirection: 'row',
-    gap: spacing.smPlus,
+    gap: spacing.md,
   },
   guionLeyenda: {
     borderTopColor: colors.textMuted,
@@ -237,7 +246,7 @@ const estilos = StyleSheet.create({
   leyendaPar: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 4,
+    gap: spacing.xs,
   },
   mensajeFaltante: {
     color: colors.textMuted,
@@ -261,7 +270,7 @@ const estilos = StyleSheet.create({
   },
   puntoLeyenda: {
     backgroundColor: colors.supportViolet,
-    borderRadius: 4,
+    borderRadius: radii.xs,
     height: 8,
     width: 8,
   },
@@ -272,14 +281,15 @@ const estilos = StyleSheet.create({
     flexShrink: 1,
   },
   secciones: {
-    gap: spacing.md,
+    gap: 20,
   },
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
-    padding: spacing.md,
+    gap: spacing.smPlus,
+    padding: 20,
   },
   textoEstado: {
     color: colors.textSecondary,
@@ -315,9 +325,9 @@ const estilos = StyleSheet.create({
     ...typography.title,
     color: colors.text,
     flexShrink: 1,
-    fontSize: 23,
-    letterSpacing: 0.6,
-    lineHeight: 30,
+    fontSize: 28,
+    letterSpacing: 0.8,
+    lineHeight: 34,
     textTransform: 'uppercase',
   },
 });

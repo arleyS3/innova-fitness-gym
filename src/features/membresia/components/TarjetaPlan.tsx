@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Boton } from '@/components/atoms/Boton';
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import type { PlanMembresia } from '../domain/PlanMembresia';
 
@@ -69,9 +69,9 @@ export function TarjetaPlan({
 const estilos = StyleSheet.create({
   badgeDestacado: {
     backgroundColor: colors.action,
-    borderRadius: 8,
+    borderRadius: radii.sm,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
     position: 'absolute',
     right: 16,
     top: -12,
@@ -88,7 +88,7 @@ const estilos = StyleSheet.create({
     alignItems: 'flex-start',
     flexDirection: 'row',
     gap: 10,
-    marginBottom: 8,
+    marginBottom: spacing.sm,
   },
   filaPrecio: {
     alignItems: 'baseline',
@@ -104,7 +104,7 @@ const estilos = StyleSheet.create({
   iconoCheck: {
     alignItems: 'center',
     backgroundColor: 'rgba(77, 224, 130, 0.15)',
-    borderRadius: 10,
+    borderRadius: radii.smPlus,
     height: 18,
     justifyContent: 'center',
     marginTop: 1,
@@ -130,12 +130,12 @@ const estilos = StyleSheet.create({
     color: colors.supportBlue,
     fontFamily: fontFamily.outfit.bold,
     fontSize: 20,
-    marginRight: 4,
+    marginRight: spacing.xs,
   },
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     marginBottom: spacing.md,
     padding: spacing.md,

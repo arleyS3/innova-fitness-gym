@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import type { ObjetivoPeso } from '../domain/progresoPersonal';
 
@@ -158,7 +158,7 @@ const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     flex: 1,
     padding: spacing.md,

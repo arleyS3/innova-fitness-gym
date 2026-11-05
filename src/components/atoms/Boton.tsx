@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
-import { colors, spacing, typography } from '@/theme';
+import { colors, radii, spacing, typography } from '@/theme';
 
 type BotonProps = {
   titulo: string;
@@ -55,7 +55,7 @@ export function Boton({
 const estilos = StyleSheet.create({
   base: {
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: radii.md,
     borderWidth: 1,
     height: 52,
     justifyContent: 'center',
@@ -65,7 +65,7 @@ const estilos = StyleSheet.create({
     backgroundColor: colors.action,
     borderColor: colors.action,
     elevation: 4,
-    shadowColor: '#9D4EDD',
+    shadowColor: colors.actionGlow,
     shadowOffset: { height: 4, width: 0 },
     shadowOpacity: 0.24,
     shadowRadius: 12,

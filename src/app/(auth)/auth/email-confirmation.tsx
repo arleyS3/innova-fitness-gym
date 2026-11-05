@@ -4,7 +4,7 @@ import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme';
+import { colors, spacing } from '@/theme';
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
 import { SupabaseAutenticacionRepository } from '@/features/autenticacion/data/SupabaseAutenticacionRepository';
 import { claveConsultaUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
@@ -80,26 +80,26 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
     justifyContent: 'center',
-    padding: 24,
+    padding: spacing.lg,
   },
   titulo: {
     color: colors.text,
     fontSize: 22,
     fontWeight: '600',
-    marginBottom: 12,
+    marginBottom: spacing.smPlus,
     textAlign: 'center',
   },
   mensaje: {
     color: colors.textMuted,
     fontSize: 15,
     lineHeight: 22,
-    marginTop: 16,
+    marginTop: spacing.md,
     textAlign: 'center',
   },
   enlace: {
     color: colors.selection,
     fontSize: 15,
     fontWeight: '600',
-    marginTop: 24,
+    marginTop: spacing.lg,
   },
 });

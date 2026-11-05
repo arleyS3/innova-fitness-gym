@@ -6,8 +6,7 @@ import type { Asistencia } from '../domain/Asistencia';
 
 const FORMATO_FECHA_HORA = new Intl.DateTimeFormat('es-PE', {
   dateStyle: 'medium',
-  hour: '2-digit',
-  minute: '2-digit',
+  timeStyle: 'short',
   timeZone: 'America/Lima',
 });
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Innova Fitness Gym",
     "slug": "innova-fitness-gym",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "innovafitnessgym",
@@ -41,13 +41,20 @@
         "expo-navigation-bar",
         {
           "enforceContrast": false,
-          "style": "light"
+          "style": "dark"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Innova Fitness agrega tus clases reservadas a tu calendario."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "backgroundColor": "#080A1A"
   }
 }

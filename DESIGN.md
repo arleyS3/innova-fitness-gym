@@ -86,11 +86,47 @@ La biblioteca de Figma establece estos patrones:
 - **Checkbox:** estados sin marcar y marcado.
 - **Selector de fechas:** reutilizar el componente de la biblioteca cuando el flujo permita filtrar por fecha.
 - **Tarjeta de clase:** agrupar nombre y nivel, fecha y horario, cupos disponibles y acción de reserva. No ocultar datos esenciales detrás de iconos.
+- **Diálogos:** `ModalDialogo` (`src/components/organisms/ModalDialogo.tsx`) reemplaza los `Alert` del sistema para confirmaciones y avisos. Usa `Modal` de React Native con fondo `rgba(8, 10, 26, 0.72)`, tarjeta `surfaceRaised` de radio 20 y padding 24, título Outfit SemiBold 20, mensaje Plus Jakarta Sans 14 y acciones con el átomo `Boton` (principal y secundario, 52 px de alto). El tono (`neutral`, `exito`, `error`) sólo cambia el halo del ícono; nunca comunica estado sin texto. `useMensajeModal` + `AvisoModal` cubren el aviso de una sola acción.
 - **Navegación inferior:** cuatro destinos estables (Inicio, Clases, Progreso y Perfil), con el estado activo reconocible.
 
 En el repo, las piezas compartidas se ubican en `src/components/atoms/`, `src/components/molecules/` y `src/components/organisms/`. El botón, el campo con etiqueta, el filtro temporal, el selector de fecha y la tarjeta de clase son patrones reutilizables; Expo Router implementa la navegación inferior.
 
 Figma recomienda un objetivo táctil mínimo de `44 × 44 px`. Mantener reglas consistentes de color, forma, tipografía y estado. Para otros controles, muestra estados claros: normal, presionado/activo, enfocado/error y deshabilitado. Cuando una decisión visual no esté especificada, documentar la extensión antes de replicarla en otros módulos.
+
+## Organización atómica
+
+El sistema se organiza en tres capas compartidas más los componentes propios de cada
+característica. La regla es simple: **si la misma estructura visual aparece en dos
+características, se promueve a la capa compartida**; si sólo existe en una, se queda
+en `features/<feature>/components/`.
+
+| Capa       | Ubicación                   | Qué vive ahí                                                | Ejemplos                                                     |
+| ---------- | --------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
+| Átomos     | `src/components/atoms/`     | Piezas sin lógica de negocio, con variantes y estados       | `Boton`, `Etiqueta`, `CajaIcono`, `FiltroTemporal`           |
+| Moléculas  | `src/components/molecules/` | Combinaciones de átomos con una responsabilidad de interfaz | `CampoConEtiqueta`, `SelectorFecha`                          |
+| Organismos | `src/components/organisms/` | Bloques de pantalla reutilizables entre rutas               | `EncabezadoPrincipal`, `EncabezadoConectado`, `ModalDialogo` |
+| Feature    | `features/*/components/`    | Componentes con datos y reglas de esa característica        | `TarjetaSesionClase`, `TarjetaReserva`, `PillTendencia`      |
+
+### Inventario de piezas compartidas
+
+- **Átomos**: `Boton` (primario/secundario, carga y deshabilitado), `Etiqueta` (píldoras de estado y metadatos con cinco tonos), `CajaIcono` (ícono en caja redondeada), `FiltroTemporal` (píldora seleccionable de una sola opción).
+- **Moléculas**: `CampoConEtiqueta` (campo con etiqueta visible y error), `SelectorFecha` (selector del sistema con formato del gimnasio).
+- **Organismos**: `EncabezadoPrincipal` (tope de las pestañas), `EncabezadoConectado` (el mismo tope con sesión, avatar y novedades resueltos), `ModalDialogo` (avisos y confirmaciones).
+
+### Cuándo crear y cuándo no
+
+- Un componente se promueve cuando **el mismo patrón visual** ya existe en dos características distintas; no por parecido superficial.
+- Los componentes de una feature pueden ser grandes: `TarjetaReserva` y `TarjetaSesionClase` mezclan portada, metadatos y acciones porque representan una tarjeta completa del producto.
+- No se agregan carpetas ni capas vacías: primero aparece la necesidad, después la carpeta.
+- Los componentes compartidos **no** consultan datos ni conocen Supabase; reciben props y emiten callbacks. La conexión con datos vive en `hooks/` o en un organismo conectado como `EncabezadoConectado`.
+- Un componente sin consumidores se elimina en el mismo cambio que lo deja sin uso.
+
+### Deuda identificada
+
+- **Encabezados de pantalla**: seis rutas dibujan su propio tope con volver, título y acción opcional (`PantallaDetalleSesion`, `PantallaReservaConfirmada`, `PantallaReservas`, `PantallaAccesoQR`, `PantallaRegistro`, `PantallaRecuperarContrasena`). Deben converger en un `EncabezadoPantalla` con variantes de superficie.
+- **Píldoras (resuelto)**: las diez píldoras dibujadas a mano ya usan `Etiqueta`. El átomo acepta `estilo`, `estiloTexto`, `tamanoIcono`, `colorFondo`, `colorTexto` y `transformarTexto` para reproducir cada variante del frame sin mover un píxel; el esqueleto (forma, fila, ícono, tono por defecto) queda compartido.
+- **Filas de dato**: el patrón ícono + etiqueta + valor se repite en detalle de clase, reserva y confirmación; el siguiente paso es una molécula `FilaInfo`.
+- **Tarjetas grandes**: `TarjetaReserva` (767 líneas) y `TarjetaSesionClase` (386) concentran portada, insignias, acciones y estilos; conviene partirlas en subcomponentes cuando vuelvan a cambiar.
 
 ## Carga y skeletons
 

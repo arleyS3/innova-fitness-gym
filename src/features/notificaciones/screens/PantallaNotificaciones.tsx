@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import { TarjetaNotificacion } from '../components/TarjetaNotificacion';
 import type { Notificacion, TipoNotificacion } from '../domain/Notificacion';
@@ -174,7 +174,7 @@ const estilos = StyleSheet.create({
   },
   bannerError: {
     backgroundColor: 'rgba(255, 107, 107, 0.14)',
-    borderBottomColor: 'rgba(255, 107, 107, 0.35)',
+    borderBottomColor: colors.dangerLine,
     borderBottomWidth: 1,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -240,8 +240,8 @@ const estilos = StyleSheet.create({
   tarjetaError: {
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
-    borderColor: 'rgba(255, 107, 107, 0.35)',
-    borderRadius: 20,
+    borderColor: colors.dangerLine,
+    borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.sm,
     justifyContent: 'center',
@@ -252,7 +252,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.border,
-    borderRadius: 20,
+    borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.sm,
     justifyContent: 'center',

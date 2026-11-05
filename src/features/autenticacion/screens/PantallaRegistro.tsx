@@ -16,7 +16,7 @@ import * as Linking from 'expo-linking';
 import { Link, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
-import { colors, fontFamily, typography } from '@/theme';
+import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
 import { SupabaseAutenticacionRepository } from '../data/SupabaseAutenticacionRepository';
 import { esquemaDatosRegistro, obtenerEstadosCamposRegistro } from '../domain/credencialesRegistro';
@@ -122,7 +122,7 @@ export function PantallaRegistro() {
             secureTextEntry={Boolean(secreto && !secreto.visible)}
             onChangeText={change}
             placeholder={placeholder}
-            placeholderTextColor="#8E8FA3"
+            placeholderTextColor={colors.textMuted}
             style={s.input}
             value={value}
           />
@@ -264,10 +264,10 @@ export function PantallaRegistro() {
   );
 }
 const s = StyleSheet.create({
-  fondo: { flex: 1, backgroundColor: '#080A1A' },
+  fondo: { flex: 1, backgroundColor: colors.background },
   header: {
     height: 64,
-    backgroundColor: 'rgba(19,24,54,.75)',
+    backgroundColor: colors.surfaceBar,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -277,7 +277,7 @@ const s = StyleSheet.create({
   flechaVolver: { width: 12, height: 20 },
 
   titulo: { fontFamily: fontFamily.outfit.semiBold, fontSize: 18, color: colors.text },
-  contenido: { paddingHorizontal: 30, paddingTop: 28, paddingBottom: 24 },
+  contenido: { paddingHorizontal: 30, paddingTop: 28, paddingBottom: spacing.lg },
   encabezadoContenido: { position: 'relative' },
   resplandor: {
     position: 'absolute',
@@ -286,19 +286,23 @@ const s = StyleSheet.create({
     width: 190,
     height: 58,
     borderRadius: 100,
-    backgroundColor: '#246BFE',
+    backgroundColor: colors.infoLink,
     opacity: 0.3,
-    shadowColor: '#246BFE',
+    shadowColor: colors.infoLink,
     shadowOpacity: 0.9,
     shadowRadius: 32,
     elevation: 12,
   },
   kicker: { fontFamily: fontFamily.outfit.semiBold, fontSize: 22, color: colors.text },
-  heading: { ...typography.body, color: colors.textMuted, marginTop: 4, marginBottom: 22 },
-  grupo: { marginBottom: 16 },
+  heading: { ...typography.body, color: colors.textMuted, marginTop: spacing.xs, marginBottom: 22 },
+  grupo: { marginBottom: spacing.md },
   meta: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 7 },
   etiqueta: { fontFamily: fontFamily.outfit.semiBold, fontSize: 12, color: colors.text },
-  hint: { fontFamily: fontFamily.plusJakartaSans.regular, fontSize: 10, color: '#4DE082' },
+  hint: {
+    fontFamily: fontFamily.plusJakartaSans.regular,
+    fontSize: 10,
+    color: colors.successBright,
+  },
   hintError: { color: colors.danger },
   control: { position: 'relative' },
   inputIcon: { position: 'absolute', right: 16 },
@@ -313,28 +317,28 @@ const s = StyleSheet.create({
   },
   input: {
     height: 48,
-    borderRadius: 8,
-    backgroundColor: '#1C1E2F',
+    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceElevated,
     paddingHorizontal: 14,
-    paddingRight: 48,
+    paddingRight: spacing.xxl,
     color: colors.text,
     fontFamily: fontFamily.plusJakartaSans.regular,
     fontSize: 14,
   },
   error: { ...typography.label, color: colors.danger, marginBottom: 10 },
-  aviso: { ...typography.label, color: '#4DE082', marginBottom: 10 },
+  aviso: { ...typography.label, color: colors.successBright, marginBottom: 10 },
   cta: {
     height: 52,
-    borderRadius: 12,
-    backgroundColor: '#6D11AD',
+    borderRadius: radii.md,
+    backgroundColor: colors.action,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 6,
   },
-  ctaContent: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  ctaContent: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   ctaText: { fontFamily: fontFamily.outfit.semiBold, fontSize: 18, color: colors.onPrimary },
   ctaIcon: { width: 14, height: 14 },
-  footer: { marginTop: 24, flexDirection: 'row', justifyContent: 'center' },
+  footer: { marginTop: spacing.lg, flexDirection: 'row', justifyContent: 'center' },
   pie: { ...typography.body, color: colors.textMuted },
   link: {
     ...typography.body,
