@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -14,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Boton } from '@/components/atoms/Boton';
 import { colors, radii, spacing, typography } from '@/theme';
 
+import { Campo } from '../components/Campo';
 import type { Clase, IntensidadClase } from '../domain/Clase';
 import type { CampoClase } from '../domain/validacionClase';
 import { validarClase } from '../domain/validacionClase';
@@ -294,51 +294,6 @@ export function PantallaClasesAdministracion() {
         ) : null}
       </View>
     </ScrollView>
-  );
-}
-
-type CampoProps = {
-  etiqueta: string;
-  value: string;
-  onChangeText: (texto: string) => void;
-  placeholder?: string;
-  error?: string;
-  multiline?: boolean;
-  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
-  keyboardType?: 'default' | 'number-pad';
-};
-
-/** Campo de texto con etiqueta visible y mensaje de error asociado. */
-function Campo({
-  etiqueta,
-  value,
-  onChangeText,
-  placeholder,
-  error,
-  multiline = false,
-  autoCapitalize = 'sentences',
-  keyboardType = 'default',
-}: CampoProps) {
-  return (
-    <View style={estilos.grupo}>
-      <Text style={estilos.etiquetaCampo}>{etiqueta}</Text>
-      <TextInput
-        accessibilityLabel={etiqueta}
-        autoCapitalize={autoCapitalize}
-        keyboardType={keyboardType}
-        multiline={multiline}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
-        style={[
-          estilos.entrada,
-          multiline && estilos.entradaMultilinea,
-          error && estilos.entradaConError,
-        ]}
-        value={value}
-      />
-      {error ? <Text style={estilos.errorCampo}>{error}</Text> : null}
-    </View>
   );
 }
 
