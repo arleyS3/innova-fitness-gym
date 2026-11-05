@@ -208,6 +208,6 @@ test('propaga el mensaje del servidor cuando la escritura falla', async () => {
         kcalEstimadas: null,
         activa: true,
       }),
-    /row-level security/
+    /row-level security/,
   );
 });
