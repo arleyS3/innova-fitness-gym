@@ -8,32 +8,42 @@ Innova Fitness distingue dos roles de personal en `public.roles_personal`:
 | `admin` | Administración del gimnasio. Además de lo anterior, gestiona clases, membresías y coaches. |
 
 Una cuenta puede tener los dos roles porque la clave primaria es la pareja `(user_id, rol)`.
-Los roles nunca se asignan desde la app: la tabla solo se escribe con credenciales elevadas,
-y la función `public.es_personal_autorizado()` es la que consultan las operaciones del servidor.
+Los roles nunca se asignan desde la app: la tabla solo se escribe con credenciales elevadas.
 
-## Qué habilita el rol
+Las operaciones del servidor consultan dos funciones distintas:
+
+- `public.es_personal_autorizado()`: hay fila en `roles_personal`, con cualquier rol.
+- `public.es_administrador()`: la fila es de rol `admin`.
+
+## Qué habilita cada rol
 
 Sin una fila en `roles_personal`, estas operaciones responden
 `Personal autorizado requerido` y no registran nada:
 
 - `validar_pase_acceso(token)`: valida el pase, registra el ingreso y consume el pase.
 - `registrar_acceso_gimnasio(user_id, resultado)`.
+- `registrar_membresia_y_pago(...)`: cobrar una membresía en mostrador.
 
-La app móvil no decide nada por su cuenta: la pantalla `/recepcion/ingreso` envía el token y
-muestra la respuesta del servidor, incluido el rechazo por falta de permiso.
+La escritura del catálogo y la agenda exige `es_administrador()`:
 
-## Cuenta de demostración (solo desarrollo local)
+- `clases`: crear y editar el catálogo.
+- `sesiones_clase`: programar horarios.
+- `planes_membresia`: editar precios y beneficios.
 
-El archivo `supabase/seed-personal-demo.sql` crea una cuenta de recepción idempotente:
+Recepción conserva la lectura de esas tablas, así que puede consultar horarios y precios, pero
+no cambiarlos. La app móvil no decide nada por su cuenta: la pantalla `/recepcion/ingreso`
+envía el token y muestra la respuesta del servidor, incluido el rechazo por falta de permiso.
 
-| Campo      | Valor                            |
-| ---------- | -------------------------------- |
-| Correo     | `innova.personal.demo@gmail.com` |
-| Contraseña | `Innova2026!`                    |
-| Nombre     | Marisol Quispe                   |
-| Rol        | `staff`                          |
+## Cuentas de demostración (solo desarrollo local)
 
-> La contraseña está en el repositorio a propósito porque es una cuenta ficticia de
+El archivo `supabase/seed-personal-demo.sql` crea dos cuentas idempotentes:
+
+| Correo                           | Contraseña    | Nombre         | Rol     | Para                                         |
+| -------------------------------- | ------------- | -------------- | ------- | -------------------------------------------- |
+| `innova.personal.demo@gmail.com` | `Innova2026!` | Marisol Quispe | `staff` | Probar el escaneo en `/recepcion/ingreso`.   |
+| `innova.admin.demo@gmail.com`    | `Innova2026!` | Andrés Cabrera | `admin` | Probar el panel en `/administracion/clases`. |
+
+> Las contraseñas están en el repositorio a propósito porque son cuentas ficticias de
 > desarrollo. **Nunca apliques este archivo contra un proyecto de producción.**
 
 ### Aplicarla
@@ -56,10 +66,12 @@ El archivo es aditivo: se puede repetir sin duplicar. El `id` se deriva del corr
 select u.email, u.raw_user_meta_data ->> 'full_name' as nombre, r.rol
 from auth.users u
 left join public.roles_personal r on r.user_id = u.id
-where u.email = 'innova.personal.demo@gmail.com';
+where u.email in ('innova.personal.demo@gmail.com', 'innova.admin.demo@gmail.com')
+order by u.email;
 ```
 
-Resultado esperado: una sola fila, con nombre `Marisol Quispe` y rol `staff`.
+Resultado esperado: dos filas, `Andrés Cabrera` con rol `admin` y `Marisol Quispe` con rol
+`staff`.
 
 ## Crear una cuenta real de personal
 
@@ -80,6 +92,15 @@ on conflict do nothing;
    caché, pero el token nuevo evita cualquier estado previo de la sesión.
 
 Para dar permisos de administración, repetí el paso 3 con `'admin'`.
+
+## Probar el panel de gestión
+
+1. Iniciá sesión con `innova.admin.demo@gmail.com`.
+2. Navega a `/administracion/clases`.
+3. Creá una clase o editá una existente desde el mismo panel.
+
+Una cuenta `staff` que intente abrir esa ruta ve «Acceso restringido» y vuelve al inicio: la
+guarda del cliente comprueba el rol, y el servidor lo vuelve a exigir en cada escritura.
 
 ## Probar el escaneo
 

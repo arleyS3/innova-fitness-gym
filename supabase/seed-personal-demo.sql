@@ -1,18 +1,17 @@
--- Cuenta de personal de demostración para probar el escaneo de ingreso al gimnasio.
+-- Cuentas de personal de demostración para probar recepción y administración.
 --
 -- Aditivo e idempotente: no borra ni sobrescribe filas existentes y el id se deriva del
 -- correo, así que aplicarlo dos veces no duplica nada. El trigger `crear_perfil_auth`
 -- crea el perfil a partir de `full_name` y este archivo agrega la fila en
--- `roles_personal`, que es lo que exige `es_personal_autorizado()`.
+-- `roles_personal`, que es lo que exigen `es_personal_autorizado()` y `es_administrador()`.
 --
--- Solo desarrollo y staging: la contraseña es pública porque está en el repositorio.
+-- Solo desarrollo y staging: las contraseñas son públicas porque están en el repositorio.
 -- Nunca aplicar este archivo contra un proyecto de producción.
 --
--- Se aplica con el MCP de Supabase (`execute_sql`), con
--- `pnpm dlx supabase@latest db reset` (usa `seed.sql`) o con
+-- Se aplica con el MCP de Supabase (`execute_sql`) o con
 -- `psql "$DATABASE_URL" -f supabase/seed-personal-demo.sql`.
 
--- Cuenta ficticia de recepción; el trigger crea su perfil.
+-- Cuenta ficticia de recepción: escanea pases y registra ingresos.
 insert into auth.users (
   instance_id,
   id,
@@ -46,6 +45,23 @@ values (
   '',
   '',
   ''
+),
+(
+  '00000000-0000-0000-0000-000000000000',
+  md5('personal-demo-administracion')::uuid,
+  'authenticated',
+  'authenticated',
+  'innova.admin.demo@gmail.com',
+  extensions.crypt('Innova2026!', extensions.gen_salt('bf')),
+  now(),
+  '{"provider":"email","providers":["email"]}'::jsonb,
+  '{"full_name":"Andrés Cabrera"}'::jsonb,
+  now(),
+  now(),
+  '',
+  '',
+  '',
+  ''
 )
 on conflict do nothing;
 
@@ -68,19 +84,25 @@ select
   now(),
   now()
 from auth.users u
-where u.email = 'innova.personal.demo@gmail.com'
+where u.email in ('innova.personal.demo@gmail.com', 'innova.admin.demo@gmail.com')
 on conflict do nothing;
 
--- Rol de personal: habilita `validar_pase_acceso` y el escaneo de ingreso.
 do $$
 declare
-  v_personal uuid := (select id from auth.users where email = 'innova.personal.demo@gmail.com');
+  v_recepcion uuid := (select id from auth.users where email = 'innova.personal.demo@gmail.com');
+  v_administracion uuid := (select id from auth.users where email = 'innova.admin.demo@gmail.com');
 begin
-  if v_personal is null then
-    raise exception 'No se pudo crear la cuenta innova.personal.demo@gmail.com';
+  if v_recepcion is null or v_administracion is null then
+    raise exception 'No se pudieron crear las cuentas de demostración de personal';
   end if;
 
+  -- `staff`: opera el acceso y no edita el catálogo.
   insert into public.roles_personal (user_id, rol)
-  values (v_personal, 'staff')
+  values (v_recepcion, 'staff')
+  on conflict do nothing;
+
+  -- `admin`: administra el gimnasio y además puede operar el acceso.
+  insert into public.roles_personal (user_id, rol)
+  values (v_administracion, 'admin')
   on conflict do nothing;
 end $$;
