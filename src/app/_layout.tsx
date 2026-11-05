@@ -72,6 +72,7 @@ export default function RootLayout() {
             <Stack.Screen name="reservas" options={{ title: 'Reservas' }} />
             <Stack.Screen name="membresia" options={{ title: 'Membresía' }} />
             <Stack.Screen name="acceso-qr" options={{ headerShown: false }} />
+            <Stack.Screen name="recepcion/ingreso" options={{ headerShown: false }} />
             <Stack.Screen name="notificaciones" options={{ title: 'Notificaciones' }} />
             <Stack.Screen name="reserva-confirmada" options={{ headerShown: false }} />
           </Stack>
