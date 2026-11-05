@@ -1,0 +1,81 @@
+# Panel de administración
+
+El panel vive dentro del mismo proyecto Expo y se abre en el navegador (`pnpm start --web`).
+Comparte cliente de Supabase, tema y componentes con la app del socio; no es un proyecto
+aparte.
+
+## Quién entra
+
+Solo cuentas con rol `admin` en `public.roles_personal`. La guarda del cliente muestra
+«Acceso restringido» y vuelve al inicio, y el servidor vuelve a exigir el rol en cada
+escritura: ocultar la pantalla no es la frontera de seguridad.
+
+| Rol     | Clases | Planes | Agenda | Cobrar membresía | Escanear ingreso |
+| ------- | ------ | ------ | ------ | ---------------- | ---------------- |
+| `admin` | edita  | edita  | edita  | sí               | sí               |
+| `staff` | lee    | lee    | lee    | sí               | sí               |
+
+Recepción conserva el cobro porque es una operación de mostrador; lo que no puede es cambiar
+el catálogo.
+
+## Rutas
+
+| Ruta                         | Pantalla                             |
+| ---------------------------- | ------------------------------------ |
+| `/administracion/clases`     | Catálogo de clases                   |
+| `/administracion/membresias` | Planes, socios y cobro de membresías |
+
+## Clases
+
+- Lista el catálogo completo, incluidas las clases inactivas, ordenado por nombre.
+- Crear y editar comparten formulario.
+- La validación local replica las restricciones de la base: código de 3 a 24 caracteres con
+  letras, números y guiones; nombre de 3 a 80; descripción hasta 240; intensidad `baja`,
+  `media` o `alta`; calorías entre 50 y 2000.
+
+## Membresías
+
+### Planes
+
+Precio en soles con hasta dos decimales, período de 1 a 36 meses y beneficios escritos uno por
+línea (hasta 10, de 120 caracteres cada uno). La moneda la fija el servidor en `PEN`.
+
+### Socios
+
+La lista sale de `public.listar_socios_membresia()`, una función del servidor que exige el rol
+`admin` y devuelve solo lo necesario: nombre visible, plan, estado y último día cubierto.
+
+Los socios que nunca tuvieron una membresía aparecen como `sin membresía`, así se les puede
+cobrar la primera. El personal (`admin` y `staff`) queda fuera del listado.
+
+### Cobro
+
+El cobro usa `public.registrar_membresia_y_pago(...)`, que en una sola transacción:
+
+1. Verifica que el monto cubra el precio total del plan.
+2. Calcula el inicio desde el último día cubierto, o desde hoy si no tiene membresía.
+3. Inserta la membresía y el pago, con la referencia y el método elegidos.
+4. Toma un bloqueo por socio para que dos cobros simultáneos no se solapen.
+
+Métodos aceptados por la base: `efectivo`, `transferencia`, `tarjeta`, `otro`.
+
+El panel no escribe montos a mano: el total sale del plan elegido, así no hay forma de cobrar
+menos que el precio sin que el servidor lo rechace.
+
+## Probar el panel
+
+```bash
+pnpm start --web
+```
+
+Usá `innova.admin.demo@gmail.com` / `Innova2026!` y abrí `/administracion/clases` o
+`/administracion/membresias`. Las cuentas están descritas en
+[docs/personal-y-roles.md](./personal-y-roles.md).
+
+## Límites actuales
+
+- No hay programación de sesiones ni recurrencia semanal desde el panel: la agenda todavía se
+  administra por fuera.
+- No hay gestión de coaches; crear sus cuentas requiere una operación del lado servidor.
+- La portada por clase está diseñada, pero la columna de imagen no existe en la base.
+- No hay edición de datos del socio desde el panel: nombres y contactos viven en su perfil.
