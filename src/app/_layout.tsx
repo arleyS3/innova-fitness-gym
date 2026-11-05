@@ -1,5 +1,6 @@
 import 'react-native-reanimated';
 
+import { useEffect } from 'react';
 import { useFonts } from 'expo-font';
 import {
   Outfit_300Light,
@@ -17,6 +18,7 @@ import {
 import { NavigationBar } from 'expo-navigation-bar';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import * as WebBrowser from 'expo-web-browser';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -40,6 +42,12 @@ export default function RootLayout() {
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
   });
+
+  // En Android 15 la barra del sistema es transparente y muestra el fondo de la
+  // ventana; sin esto, Expo Go deja ver su blanco detrás de la barra.
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.background);
+  }, []);
 
   if (fontError) throw fontError;
   if (!fontsLoaded) return null;
