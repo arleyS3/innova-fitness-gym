@@ -16,8 +16,9 @@ test('recepción entra al escaneo desde el teléfono', () => {
   assert.equal(calcularDestinoInicial('android', ['admin']), '/recepcion');
 });
 
-test('un coach sigue en las pestañas porque su pantalla no existe', () => {
-  assert.equal(calcularDestinoInicial('ios', ['coach']), '/(tabs)');
+test('un coach entra a su clase desde el teléfono', () => {
+  assert.equal(calcularDestinoInicial('ios', ['coach']), '/mi-clase');
+  assert.equal(calcularDestinoInicial('android', ['coach']), '/mi-clase');
 });
 
 test('una cuenta sin roles entra a la app del socio', () => {
