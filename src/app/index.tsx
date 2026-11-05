@@ -2,24 +2,23 @@ import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 import { Redirect } from 'expo-router';
 
 import { useUsuarioActual } from '@/features/autenticacion';
-import { useRolAdministracion } from '@/features/administracion';
+import { calcularDestinoInicial } from '@/features/administracion/domain/destinoInicial';
+import { useRolesPersonales } from '@/features/administracion/hooks/useRolesPersonales';
 import { colors, fontFamily, radii, spacing } from '@/theme';
 
 /**
- * Ruta inicial: decide entre el panel de administración y la app del socio.
+ * Ruta inicial: decide entre el panel, la recepción y la app del socio.
  *
- * En web, las cuentas con rol `admin` entran al panel de gestión, que tiene su propio
- * armazón. En móvil siempre se entra a las pestañas del socio, aunque la cuenta administre:
- * la app del socio no cambia por tener permisos de gestión.
+ * Es el único punto que conoce la regla completa, así que el inicio de sesión también vuelve
+ * acá en lugar de saltar directo a las pestañas.
  *
  * @returns La pantalla de carga, o una redirección al destino que corresponde.
  */
 export default function RutaInicial() {
-  const esWeb = Platform.OS === 'web';
   const { data: usuario, isPending } = useUsuarioActual();
-  const { cargando: cargandoRol, esAdministrador } = useRolAdministracion(esWeb);
+  const { cargando: cargandoRoles, roles } = useRolesPersonales(Boolean(usuario));
 
-  if (isPending || (esWeb && cargandoRol)) {
+  if (isPending || cargandoRoles) {
     return <Cargando />;
   }
 
@@ -27,14 +26,10 @@ export default function RutaInicial() {
     return <Redirect href="/iniciar-sesion" />;
   }
 
-  if (esWeb && esAdministrador) {
-    return <Redirect href="/administracion/clases" />;
-  }
-
-  return <Redirect href="/(tabs)" />;
+  return <Redirect href={calcularDestinoInicial(Platform.OS, roles)} />;
 }
 
-/** Estado de espera mientras se resuelve la sesión. */
+/** Estado de espera mientras se resuelven la sesión y los roles. */
 function Cargando() {
   return (
     <View style={estilos.pantallaCarga}>

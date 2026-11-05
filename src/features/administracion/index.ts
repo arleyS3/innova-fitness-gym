@@ -5,6 +5,8 @@ export { useClasesAdministracion, useGuardarClase } from './hooks/useClasesAdmin
 export { useCoachesAdministracion, useCrearCoach } from './hooks/useCoachesAdministracion';
 export { useGuardarPlan, usePlanesAdministracion } from './hooks/usePlanesAdministracion';
 export { useRolAdministracion } from './hooks/useRolAdministracion';
+export { useRolesPersonales } from './hooks/useRolesPersonales';
+export { calcularDestinoInicial } from './domain/destinoInicial';
 export { useCobrarMembresia, useSociosMembresia } from './hooks/useSociosMembresia';
 export { validarClase } from './domain/validacionClase';
 export { validarCoach } from './domain/validacionCoach';
