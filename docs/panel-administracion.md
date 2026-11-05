@@ -6,6 +6,11 @@ aparte.
 
 ## Quién entra
 
+En web, una cuenta con rol `admin` entra directo al panel desde la raíz: la ruta inicial la
+redirige a `/administracion/clases`, que usa una barra lateral con Clases, Membresías y Coaches,
+la marca y la sesión. En móvil la cuenta administradora sigue entrando a las pestañas del socio:
+el panel no reemplaza la app del socio.
+
 Solo cuentas con rol `admin` en `public.roles_personal`. La guarda del cliente muestra
 «Acceso restringido» y vuelve al inicio, y el servidor vuelve a exigir el rol en cada
 escritura: ocultar la pantalla no es la frontera de seguridad.
