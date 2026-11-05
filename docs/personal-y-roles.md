@@ -106,6 +106,22 @@ Para dar permisos de administración, repetí el paso 3 con `'admin'`.
 Una cuenta `staff` que intente abrir esa ruta ve «Acceso restringido» y vuelve al inicio: la
 guarda del cliente comprueba el rol, y el servidor lo vuelve a exigir en cada escritura.
 
+## Mi clase (coach)
+
+En el teléfono, una cuenta con rol `coach` entra directo a `/mi-clase`: ve solo las sesiones de
+hoy que dicta, elige una y escanea el pase del socio.
+
+El servidor decide con `registrar_asistencia_por_pase`:
+
+- Solo quien dicta la sesión puede marcar asistencia; otro coach recibe un rechazo.
+- El pase se valida y se consume: es de un solo uso y dura 5 minutos.
+- Con reserva, la asistencia se registra sobre esa reserva.
+- Sin reserva, se admite mientras queden cupos después de proteger las reservas vigentes dentro
+  de la ventana de 15 minutos y las que ya asistieron.
+- Una segunda lectura del mismo socio no duplica la asistencia.
+
+Entrar al gimnasio sigue siendo otro registro: lo hace recepción desde `/recepcion/ingreso`.
+
 ## Probar el escaneo
 
 1. La cuenta de personal inicia sesión en el teléfono.
