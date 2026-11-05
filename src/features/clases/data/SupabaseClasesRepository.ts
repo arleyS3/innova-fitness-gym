@@ -15,7 +15,8 @@ const COLUMNAS_SESION = `
     nombre,
     descripcion,
     intensidad,
-    kcal_estimadas
+    kcal_estimadas,
+    imagen_url
   )
 `;
 
@@ -26,6 +27,7 @@ type FilaClase = {
   descripcion: string | null;
   intensidad: Clase['intensidad'];
   kcal_estimadas: number | null;
+  imagen_url: string | null;
 };
 
 type FilaSesion = {
@@ -51,6 +53,7 @@ function mapearSesion(fila: FilaSesion): SesionClase {
     descripcion: claseRemota.descripcion,
     intensidad: claseRemota.intensidad,
     kcalEstimadas: claseRemota.kcal_estimadas,
+    imagenUrl: claseRemota.imagen_url,
   };
 
   return {
@@ -83,6 +86,8 @@ export class SupabaseClasesRepository implements ClasesRepository {
       throw new Error(`No se pudieron cargar las clases: ${error.message}`);
     }
 
+    // SAFETY: `COLUMNAS_SESION` fija las columnas y el join, así que la forma que devuelve
+    // PostgREST coincide con `FilaSesion`; la base no tiene tipos generados para comprobarlo.
     return ((data ?? []) as unknown as FilaSesion[]).map(mapearSesion);
   }
 
@@ -99,6 +104,7 @@ export class SupabaseClasesRepository implements ClasesRepository {
       throw new Error(`No se pudo cargar el detalle de la clase: ${error.message}`);
     }
 
+    // SAFETY: misma selección que el listado, con una sola fila por identificador.
     return data ? mapearSesion(data as unknown as FilaSesion) : null;
   }
 }

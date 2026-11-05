@@ -1,0 +1,42 @@
+# Never upload environment files, credentials or native signing material.
+**/.env*
+**/secrets/**
+**/.ssh/**
+**/.aws/**
+**/.azure/**
+**/.config/gcloud/**
+**/*.pem
+**/*.key
+**/*.p8
+**/*.p12
+**/*.pfx
+**/*.keystore*
+**/*.jks
+
+# Local copies, caches and generated outputs.
+.worktrees
+.git
+.vercel
+node_modules
+dist
+.expo
+.codegraph
+.atl
+.figma
+.vscode
+.visual
+android
+ios
+--version
+
+# Not required to export the web app.
+.github
+.husky
+design
+docs
+odd
+scripts
+skills
+supabase
+tests
+visual

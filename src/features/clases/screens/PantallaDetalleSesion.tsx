@@ -24,6 +24,8 @@ import { useMisReservas } from '@/features/reservas/hooks/useMisReservas';
 import { useReservarSesion } from '@/features/reservas/hooks/useReservarSesion';
 import { colors, fontFamily, radii, spacing } from '@/theme';
 
+import { portadaClase } from '../components/portadaClase';
+
 import { formatearSesionEnLima } from '../domain/filtrarSesionesPorFecha';
 import { esSesionIdValido, useDetalleSesion } from '../hooks/useDetalleSesion';
 import { useDetalleSesionInstructor } from '../hooks/useDetalleSesionInstructor';
@@ -35,12 +37,6 @@ const ALTO_BARRA = 84;
 const MARGEN_DETALLES = 53;
 /** El frame deja 47 px entre el encabezado y el hero, igual que el frame de Inicio. */
 const ESPACIO_SOBRE_HERO = 47;
-
-/** Portada por código de clase; las clases sin foto dejan el fondo liso. */
-const PORTADAS_CLASE: Partial<Record<string, ImageSourcePropType>> = {
-  CROSS: require('../../../../assets/images/clases/cross-training-44f176.png'),
-  SPINNING: require('../../../../assets/images/clases/spinning-44f176.png'),
-};
 
 const ICONOS = {
   volver: require('../../../../assets/icons/clase-detalle/volver.png'),
@@ -235,11 +231,11 @@ export function PantallaDetalleSesion() {
         ) : sesion && horario ? (
           <>
             <View style={estilos.hero}>
-              {PORTADAS_CLASE[sesion.clase.codigo] ? (
+              {portadaClase(sesion.clase) ? (
                 <Image
                   accessible={false}
                   resizeMode="stretch"
-                  source={PORTADAS_CLASE[sesion.clase.codigo]}
+                  source={portadaClase(sesion.clase)}
                   style={StyleSheet.absoluteFill}
                 />
               ) : null}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "HUSKY=0 npx --yes pnpm@11.9.0 install --frozen-lockfile",
+  "buildCommand": "EXPO_NO_DOTENV=1 pnpm exec expo export --platform web",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
