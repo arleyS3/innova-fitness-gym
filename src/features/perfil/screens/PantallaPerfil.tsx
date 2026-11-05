@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { CajaIcono } from '@/components/atoms/CajaIcono';
+import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
 import { useHistorialAsistencias } from '@/features/asistencia/hooks/useHistorialAsistencias';
@@ -320,9 +321,13 @@ function FilaOpcion({
       </Text>
 
       {insignia ? (
-        <View style={[estilos.insignia, { backgroundColor: insignia.fondo }]}>
-          <Text style={[estilos.textoInsignia, { color: insignia.color }]}>{insignia.texto}</Text>
-        </View>
+        <Etiqueta
+          colorFondo={insignia.fondo}
+          colorTexto={insignia.color}
+          estilo={estilos.insignia}
+          estiloTexto={estilos.textoInsignia}
+          titulo={insignia.texto}
+        />
       ) : null}
 
       <View style={estilos.contenedorChevron}>
@@ -529,16 +534,12 @@ const estilos = StyleSheet.create({
     marginLeft: 15,
   },
   insignia: {
-    borderRadius: radii.pill,
+    alignSelf: 'auto',
     marginLeft: 10,
-    paddingHorizontal: 10,
     paddingVertical: 3,
   },
   textoInsignia: {
-    fontFamily: fontFamily.outfit.semiBold,
-    fontSize: 10,
     letterSpacing: 0.4,
-    lineHeight: 14,
   },
   contenedorChevron: {
     alignItems: 'center',

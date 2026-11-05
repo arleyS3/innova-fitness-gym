@@ -12,8 +12,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
+import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
+import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import { agregarClaseAlCalendario } from '../calendar/agregarClaseAlCalendario';
@@ -214,15 +215,14 @@ export function PantallaReservaConfirmada() {
                 <Text numberOfLines={2} style={estilos.nombreClase}>
                   {sesion.clase.nombre.toLocaleUpperCase('es-PE')}
                 </Text>
-                <View style={estilos.pildoraEstado}>
-                  <Image
-                    accessible={false}
-                    resizeMode="contain"
-                    source={ICONOS.check}
-                    style={estilos.iconoPildora}
-                  />
-                  <Text style={estilos.textoPildora}>CONFIRMADA</Text>
-                </View>
+                <Etiqueta
+                  estilo={estilos.pildoraEstado}
+                  estiloTexto={estilos.textoPildora}
+                  icono={ICONOS.check}
+                  tamanoIcono={10.47}
+                  titulo="CONFIRMADA"
+                  tono="exito"
+                />
               </View>
 
               <View style={estilos.cuerpoTicket}>
@@ -478,10 +478,7 @@ const estilos = StyleSheet.create({
     lineHeight: 24.43,
   },
   pildoraEstado: {
-    alignItems: 'center',
-    backgroundColor: colors.successChipStrong,
-    borderRadius: radii.pill,
-    flexDirection: 'row',
+    alignSelf: 'auto',
     gap: 5.24,
     paddingHorizontal: 10.47,
     paddingVertical: 3.49,
@@ -490,14 +487,7 @@ const estilos = StyleSheet.create({
     shadowOpacity: 0.32,
     shadowRadius: 10,
   },
-  iconoPildora: {
-    height: 10.47,
-    tintColor: colors.successBright,
-    width: 10.47,
-  },
   textoPildora: {
-    color: colors.successBright,
-    fontFamily: fontFamily.outfit.semiBold,
     fontSize: 8.73,
     letterSpacing: 0.44,
     lineHeight: 12.22,

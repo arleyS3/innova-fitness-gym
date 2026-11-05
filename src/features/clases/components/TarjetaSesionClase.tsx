@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import type { SesionClase } from '../domain/Clase';
@@ -94,25 +95,20 @@ export function TarjetaSesionClase({
 
           <View pointerEvents="none" style={estilos.filaEtiquetas}>
             {presentacion.sala ? (
-              <View style={estilos.etiquetaSala}>
-                <Text style={estilos.textoSala}>{presentacion.sala}</Text>
-              </View>
+              <Etiqueta estiloTexto={{ letterSpacing: 1 }} titulo={presentacion.sala} tono="sala" />
             ) : null}
             {presentacion.etiquetaIntensidad ? (
-              <View
-                style={[
+              <Etiqueta
+                estilo={[
                   estilos.etiquetaIntensidad,
                   !presentacion.sala && estilos.etiquetaIntensidadSola,
                 ]}
-              >
-                <Image
-                  accessible={false}
-                  resizeMode="contain"
-                  source={ICONO_INTENSIDAD}
-                  style={estilos.iconoIntensidad}
-                />
-                <Text style={estilos.textoIntensidad}>{presentacion.etiquetaIntensidad}</Text>
-              </View>
+                icono={ICONO_INTENSIDAD}
+                tamanoIcono={{ alto: 10.5, ancho: 9 }}
+                titulo={presentacion.etiquetaIntensidad}
+                tono="marca"
+                transformarTexto="ninguna"
+              />
             ) : null}
           </View>
         </View>
@@ -230,43 +226,13 @@ const estilos = StyleSheet.create({
     right: 12,
     top: 12,
   },
-  etiquetaSala: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.surfaceChip,
-    borderRadius: radii.pill,
-    paddingHorizontal: 10,
-    paddingVertical: spacing.xs,
-  },
-  textoSala: {
-    color: colors.supportBlue,
-    fontFamily: fontFamily.outfit.semiBold,
-    fontSize: 10,
-    letterSpacing: 1,
-    lineHeight: 14,
-    textTransform: 'uppercase',
-  },
   etiquetaIntensidad: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(109,17,173,0.9)',
-    borderRadius: radii.pill,
-    flexDirection: 'row',
+    alignSelf: 'auto',
     gap: spacing.xs,
     paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
   },
   etiquetaIntensidadSola: {
     marginLeft: 'auto',
-  },
-  iconoIntensidad: {
-    height: 10.5,
-    tintColor: colors.supportVioletSoft,
-    width: 9,
-  },
-  textoIntensidad: {
-    color: colors.supportVioletSoft,
-    fontFamily: fontFamily.outfit.semiBold,
-    fontSize: 10,
-    lineHeight: 14,
   },
   cuerpo: {
     padding: spacing.md,

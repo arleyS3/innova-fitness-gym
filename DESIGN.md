@@ -124,7 +124,7 @@ en `features/<feature>/components/`.
 ### Deuda identificada
 
 - **Encabezados de pantalla**: seis rutas dibujan su propio tope con volver, título y acción opcional (`PantallaDetalleSesion`, `PantallaReservaConfirmada`, `PantallaReservas`, `PantallaAccesoQR`, `PantallaRegistro`, `PantallaRecuperarContrasena`). Deben converger en un `EncabezadoPantalla` con variantes de superficie.
-- **Píldoras**: las diez píldoras dibujadas a mano **no** son la misma pieza. Al compararlas una por una contra `Etiqueta`, todas difieren en al menos un valor (separación de letras, padding, alfa del fondo o sombra). `Etiqueta` queda como el destino canónico y la migración requiere una pasada visual aprobada, porque unifica medidas y mueve píxeles.
+- **Píldoras (resuelto)**: las diez píldoras dibujadas a mano ya usan `Etiqueta`. El átomo acepta `estilo`, `estiloTexto`, `tamanoIcono`, `colorFondo`, `colorTexto` y `transformarTexto` para reproducir cada variante del frame sin mover un píxel; el esqueleto (forma, fila, ícono, tono por defecto) queda compartido.
 - **Filas de dato**: el patrón ícono + etiqueta + valor se repite en detalle de clase, reserva y confirmación; el siguiente paso es una molécula `FilaInfo`.
 - **Tarjetas grandes**: `TarjetaReserva` (767 líneas) y `TarjetaSesionClase` (386) concentran portada, insignias, acciones y estilos; conviene partirlas en subcomponentes cuando vuelvan a cambiar.
 

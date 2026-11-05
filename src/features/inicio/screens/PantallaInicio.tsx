@@ -10,6 +10,7 @@ import {
 import { Link } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { useMembresiaActual, type Membresia } from '@/features/membresia';
 import { colors, radii, spacing } from '@/theme';
@@ -200,15 +201,16 @@ function TarjetaMembresia({
       <View style={estilos.cabeceraMembresia}>
         <Text style={estilos.etiquetaMembresia}>MEMBRESÍA</Text>
         {insignia ? (
-          <View style={estilos.insigniaEstado}>
-            <Image
-              accessible={false}
-              resizeMode="contain"
-              source={require('../../../../assets/icons/inicio/status-check.png')}
-              style={[estilos.iconoInsignia, { tintColor: insignia.color }]}
-            />
-            <Text style={[estilos.textoInsignia, { color: insignia.color }]}>{insignia.texto}</Text>
-          </View>
+          <Etiqueta
+            colorFondo={colors.surfaceChipStrong}
+            colorIcono={insignia.color}
+            colorTexto={insignia.color}
+            estilo={estilos.insigniaEstado}
+            estiloTexto={estilos.textoInsignia}
+            icono={require('../../../../assets/icons/inicio/status-check.png')}
+            tamanoIcono={11.67}
+            titulo={insignia.texto}
+          />
         ) : null}
       </View>
 
@@ -453,20 +455,12 @@ const estilos = StyleSheet.create({
     lineHeight: 20,
   },
   insigniaEstado: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceChipStrong,
-    borderRadius: radii.pill,
-    flexDirection: 'row',
+    alignSelf: 'auto',
     gap: 6,
     paddingHorizontal: spacing.smPlus,
     paddingVertical: spacing.xs,
   },
-  iconoInsignia: {
-    height: 11.67,
-    width: 11.67,
-  },
   textoInsignia: {
-    fontFamily: 'Outfit_600SemiBold',
     fontSize: 12,
     letterSpacing: 0.3,
     lineHeight: 16,

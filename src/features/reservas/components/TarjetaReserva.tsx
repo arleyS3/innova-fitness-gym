@@ -12,6 +12,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
 import { CajaIcono } from '@/components/atoms/CajaIcono';
+import { Etiqueta } from '@/components/atoms/Etiqueta';
 import type { DetalleSesion } from '@/features/inicio/domain/DetalleSesion';
 import { colors, fontFamily, radii, spacing } from '@/theme';
 
@@ -176,24 +177,25 @@ export function TarjetaReserva({
         </View>
 
         <View style={estilos.filaEtiquetas}>
-          <View accessible={false} style={estilos.pildoraSala}>
-            <Text accessible={false} numberOfLines={1} style={estilos.textoSala}>
-              {sala ?? 'Sala por confirmar'}
-            </Text>
-          </View>
-          <View style={[estilos.pildoraEstado, !confirmada && estilos.pildoraEstadoNeutra]}>
-            {confirmada ? (
-              <Image
-                accessible={false}
-                resizeMode="contain"
-                source={ICONOS.check}
-                style={estilos.iconoPildora}
-              />
-            ) : null}
-            <Text style={[estilos.textoPildora, !confirmada && estilos.textoPildoraNeutra]}>
-              {confirmada ? 'CONFIRMADA' : estado.toLocaleUpperCase('es-PE')}
-            </Text>
-          </View>
+          <Etiqueta
+            accesible={false}
+            estilo={estilos.pildoraSala}
+            estiloTexto={estilos.textoSala}
+            numeroLineas={1}
+            titulo={sala ?? 'Sala por confirmar'}
+            tono="sala"
+          />
+          <Etiqueta
+            accesible={false}
+            colorFondo={confirmada ? colors.success : colors.surfaceOverlay}
+            colorIcono={colors.successSoft}
+            colorTexto={confirmada ? colors.successSoft : colors.textMuted}
+            estilo={[estilos.pildoraEstado, !confirmada && estilos.pildoraEstadoNeutra]}
+            estiloTexto={estilos.textoPildora}
+            icono={confirmada ? ICONOS.check : undefined}
+            titulo={confirmada ? 'CONFIRMADA' : estado.toLocaleUpperCase('es-PE')}
+            tono="exito"
+          />
         </View>
 
         <Text numberOfLines={2} style={estilos.nombrePortada}>
@@ -411,28 +413,16 @@ const estilos = StyleSheet.create({
     top: 12,
   },
   pildoraSala: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.surfaceChip,
-    borderRadius: radii.pill,
     flexShrink: 1,
-    paddingHorizontal: 10,
-    paddingVertical: spacing.xs,
   },
   textoSala: {
-    color: colors.supportBlue,
-    fontFamily: fontFamily.outfit.semiBold,
-    fontSize: 10,
     letterSpacing: 1,
-    lineHeight: 14,
-    textTransform: 'uppercase',
+    lineHeight: 13,
   },
   pildoraEstado: {
-    alignItems: 'center',
-    backgroundColor: colors.success,
+    alignSelf: 'auto',
     borderColor: colors.successBright,
-    borderRadius: radii.pill,
     borderWidth: 1,
-    flexDirection: 'row',
     flexShrink: 0,
     gap: spacing.xs,
     paddingHorizontal: 10,
@@ -442,25 +432,13 @@ const estilos = StyleSheet.create({
     shadowOpacity: 0.35,
     shadowRadius: 10,
   },
-  iconoPildora: {
-    height: 12,
-    tintColor: colors.successSoft,
-    width: 12,
-  },
   textoPildora: {
-    color: colors.successSoft,
     fontFamily: fontFamily.outfit.bold,
-    fontSize: 10,
     letterSpacing: 0.8,
-    lineHeight: 14,
   },
   pildoraEstadoNeutra: {
-    backgroundColor: colors.surfaceOverlay,
     borderColor: colors.border,
     shadowOpacity: 0,
-  },
-  textoPildoraNeutra: {
-    color: colors.textMuted,
   },
   nombrePortada: {
     bottom: 18,

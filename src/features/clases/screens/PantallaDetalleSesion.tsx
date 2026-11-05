@@ -16,6 +16,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
 import { CajaIcono } from '@/components/atoms/CajaIcono';
+import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { mensajeErrorReserva } from '@/features/reservas/domain/mensajeErrorReserva';
@@ -257,24 +258,23 @@ export function PantallaDetalleSesion() {
 
               <View style={estilos.filaEtiquetas}>
                 {instructorQuery.data?.sala ? (
-                  <View style={estilos.pildoraSala}>
-                    <Text style={estilos.textoSala}>{instructorQuery.data.sala}</Text>
-                  </View>
+                  <Etiqueta
+                    colorFondo="rgba(28, 30, 47, 0.75)"
+                    estilo={estilos.pildoraSala}
+                    titulo={instructorQuery.data.sala}
+                    tono="sala"
+                  />
                 ) : (
                   <View />
                 )}
                 {sesion.clase.intensidad ? (
-                  <View style={estilos.pildoraIntensidad}>
-                    <Image
-                      accessible={false}
-                      resizeMode="contain"
-                      source={require('../../../../assets/icons/clases/intensidad.png')}
-                      style={estilos.iconoIntensidad}
-                    />
-                    <Text style={estilos.textoIntensidad}>
-                      {ETIQUETAS_INTENSIDAD[sesion.clase.intensidad]}
-                    </Text>
-                  </View>
+                  <Etiqueta
+                    colorFondo="rgba(109, 17, 173, 0.8)"
+                    estilo={estilos.pildoraIntensidad}
+                    icono={require('../../../../assets/icons/clases/intensidad.png')}
+                    titulo={ETIQUETAS_INTENSIDAD[sesion.clase.intensidad]}
+                    tono="marca"
+                  />
                 ) : null}
               </View>
 
@@ -359,17 +359,14 @@ export function PantallaDetalleSesion() {
                     </View>
                   </View>
 
-                  <View style={estilos.pildoraCupos}>
-                    <Image
-                      accessible={false}
-                      resizeMode="contain"
-                      source={ICONOS.personasCupo}
-                      style={estilos.iconoCupos}
-                    />
-                    <Text style={estilos.textoCupos}>
-                      {sesion.cupo === 1 ? '1 cupo' : `${sesion.cupo} cupos`}
-                    </Text>
-                  </View>
+                  <Etiqueta
+                    estilo={estilos.pildoraCupos}
+                    estiloTexto={estilos.textoCupos}
+                    icono={ICONOS.personasCupo}
+                    tamanoIcono={9.97}
+                    titulo={sesion.cupo === 1 ? '1 cupo' : `${sesion.cupo} cupos`}
+                    tono="exito"
+                  />
                 </View>
               </View>
 
@@ -517,44 +514,17 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
   },
   pildoraSala: {
-    backgroundColor: 'rgba(28, 30, 47, 0.75)',
-    borderRadius: radii.pill,
+    alignSelf: 'auto',
     paddingHorizontal: spacing.smPlus,
-    paddingVertical: spacing.xs,
-  },
-  textoSala: {
-    color: colors.supportBlue,
-    fontFamily: fontFamily.outfit.semiBold,
-    fontSize: 10,
-    letterSpacing: 0.5,
-    lineHeight: 14,
-    textTransform: 'uppercase',
   },
   pildoraIntensidad: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(109, 17, 173, 0.8)',
-    borderRadius: radii.pill,
-    flexDirection: 'row',
+    alignSelf: 'auto',
     gap: 6,
     paddingHorizontal: spacing.smPlus,
-    paddingVertical: spacing.xs,
     shadowColor: colors.action,
     shadowOffset: { height: 0, width: 0 },
     shadowOpacity: 0.5,
     shadowRadius: 12,
-  },
-  iconoIntensidad: {
-    height: 12,
-    tintColor: colors.supportVioletSoft,
-    width: 12,
-  },
-  textoIntensidad: {
-    color: colors.supportVioletSoft,
-    fontFamily: fontFamily.outfit.semiBold,
-    fontSize: 10,
-    letterSpacing: 0.5,
-    lineHeight: 14,
-    textTransform: 'uppercase',
   },
   identidad: {
     gap: 6,
@@ -668,10 +638,7 @@ const estilos = StyleSheet.create({
     lineHeight: 14.95,
   },
   pildoraCupos: {
-    alignItems: 'center',
-    backgroundColor: colors.successChipStrong,
-    borderRadius: radii.pill,
-    flexDirection: 'row',
+    alignSelf: 'auto',
     gap: 4.98,
     paddingHorizontal: 9.97,
     paddingVertical: 3.32,
@@ -680,18 +647,10 @@ const estilos = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 10,
   },
-  iconoCupos: {
-    height: 9.97,
-    tintColor: colors.successBright,
-    width: 9.97,
-  },
   textoCupos: {
-    color: colors.successBright,
-    fontFamily: fontFamily.outfit.semiBold,
     fontSize: 8.3,
     letterSpacing: 0.42,
     lineHeight: 11.63,
-    textTransform: 'uppercase',
   },
   about: {
     gap: 4.98,
