@@ -87,8 +87,10 @@ Deno.serve(async (solicitud: Request) => {
   const { data: esAdministrador, error: errorRol } =
     await clienteDeQuienLlama.rpc('es_administrador');
 
+  // Si el rol no se puede resolver, se niega: un error de permisos no es una autorización.
   if (errorRol) {
-    return responder(solicitud, { error: errorRol.message }, 500);
+    console.error('No se pudo comprobar el rol', errorRol.message);
+    return responder(solicitud, { error: 'Administración requerida' }, 403);
   }
 
   if (esAdministrador !== true) {
