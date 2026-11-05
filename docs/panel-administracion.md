@@ -24,6 +24,7 @@ el catálogo.
 | ---------------------------- | ------------------------------------ |
 | `/administracion/clases`     | Catálogo de clases                   |
 | `/administracion/membresias` | Planes, socios y cobro de membresías |
+| `/administracion/coaches`    | Alta y listado de coaches            |
 
 ## Clases
 
@@ -32,6 +33,15 @@ el catálogo.
 - La validación local replica las restricciones de la base: código de 3 a 24 caracteres con
   letras, números y guiones; nombre de 3 a 80; descripción hasta 240; intensidad `baja`,
   `media` o `alta`; calorías entre 50 y 2000.
+
+## Coaches
+
+- Lista el equipo con especialidad, correo y estado.
+- «Nuevo coach» crea la cuenta, el rol `coach` y la ficha en una sola operación.
+- La creación pasa por la función `crear-coach`, porque crear cuentas exige `service_role`
+  y esa clave nunca puede estar en el cliente. La función comprueba con el token de quien
+  llama que sea administrador, y solo entonces usa privilegios elevados. Si falla el rol o la
+  ficha, deshace el alta completa para no dejar cuentas huérfanas.
 
 ## Membresías
 
@@ -76,6 +86,6 @@ Usá `innova.admin.demo@gmail.com` / `Innova2026!` y abrí `/administracion/clas
 
 - No hay programación de sesiones ni recurrencia semanal desde el panel: la agenda todavía se
   administra por fuera.
-- No hay gestión de coaches; crear sus cuentas requiere una operación del lado servidor.
+- El alta de coaches no permite reenviar la contraseña ni desactivar la cuenta desde el panel.
 - La portada por clase está diseñada, pero la columna de imagen no existe en la base.
 - No hay edición de datos del socio desde el panel: nombres y contactos viven en su perfil.

@@ -2,10 +2,11 @@
 
 Innova Fitness distingue dos roles de personal en `public.roles_personal`:
 
-| Rol     | Alcance                                                                                    |
-| ------- | ------------------------------------------------------------------------------------------ |
-| `staff` | Recepción. Puede escanear pases y registrar ingresos al gimnasio.                          |
-| `admin` | Administración del gimnasio. Además de lo anterior, gestiona clases, membresías y coaches. |
+| Rol     | Alcance                                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------------------ |
+| `staff` | Recepción. Puede escanear pases y registrar ingresos al gimnasio.                                            |
+| `admin` | Administración del gimnasio. Además de lo anterior, gestiona clases, membresías y coaches.                   |
+| `coach` | Dicta clases y marca la asistencia de sus propias sesiones. No opera la recepción ni administra el gimnasio. |
 
 Una cuenta puede tener los dos roles porque la clave primaria es la pareja `(user_id, rol)`.
 Los roles nunca se asignan desde la app: la tabla solo se escribe con credenciales elevadas.
@@ -23,6 +24,8 @@ Sin una fila en `roles_personal`, estas operaciones responden
 - `validar_pase_acceso(token)`: valida el pase, registra el ingreso y consume el pase.
 - `registrar_acceso_gimnasio(user_id, resultado)`.
 - `registrar_membresia_y_pago(...)`: cobrar una membresía en mostrador.
+
+El ingreso al gimnasio exige además `public.es_recepcion()` (rol `admin` o `staff`), no solo ser personal: un coach dicta clases pero no registra entradas.
 
 La escritura del catálogo y la agenda exige `es_administrador()`:
 
