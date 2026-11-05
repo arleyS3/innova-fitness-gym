@@ -106,3 +106,4 @@ Quedan fuera del alcance actual el dashboard, la lógica de negocio de clases, r
 - [CODING_STANDARDS.md](./CODING_STANDARDS.md): convenciones de código.
 - [docs/contributing.md](./docs/contributing.md): onboarding paso a paso, migraciones y pull requests.
 - [docs/supabase.md](./docs/supabase.md): guía central de Supabase y base de datos.
+- [docs/personal-y-roles.md](./docs/personal-y-roles.md): roles de personal, cuenta de demostración y prueba del escaneo de ingreso.
