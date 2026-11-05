@@ -37,9 +37,10 @@ Recepción conserva la lectura de esas tablas, así que puede consultar horarios
 no cambiarlos. La app móvil no decide nada por su cuenta: la pantalla `/recepcion/ingreso`
 envía el token y muestra la respuesta del servidor, incluido el rechazo por falta de permiso.
 
-## Cuentas de demostración (solo desarrollo local)
+## Cuentas de demostración
 
-El archivo `supabase/seed-personal-demo.sql` crea dos cuentas idempotentes:
+El archivo `supabase/seed-personal-demo.sql` crea dos cuentas idempotentes, tanto en el
+proyecto local como en el hospedado:
 
 | Correo                           | Contraseña    | Nombre         | Rol     | Para                                         |
 | -------------------------------- | ------------- | -------------- | ------- | -------------------------------------------- |

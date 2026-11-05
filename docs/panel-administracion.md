@@ -23,6 +23,21 @@ escritura: ocultar la pantalla no es la frontera de seguridad.
 Recepción conserva el cobro porque es una operación de mostrador; lo que no puede es cambiar
 el catálogo.
 
+## Inicio de sesión en web
+
+El acceso de escritorio usa una composición en dos columnas con el mismo formulario de la app
+—validación, Google y recuperación de contraseña— resuelta en `iniciar-sesion.web.tsx`. La
+pantalla móvil no se modifica.
+
+Después de entrar, la ruta inicial decide el destino:
+
+| Plataforma | Cuenta            | Destino                  |
+| ---------- | ----------------- | ------------------------ |
+| Web        | con rol `admin`   | `/administracion/clases` |
+| Web        | cualquier otra    | Pestañas del socio       |
+| Móvil      | `admin` o `staff` | `/recepcion` (escaneo)   |
+| Móvil      | socio o coach     | Pestañas del socio       |
+
 ## Rutas
 
 | Ruta                         | Pantalla                             |
