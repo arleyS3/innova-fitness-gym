@@ -19,6 +19,7 @@ import {
   useMensajeModal,
   type MensajeDialogo,
 } from '@/components/organisms/ModalDialogo';
+import type { Clase } from '@/features/clases/domain/Clase';
 import { useSesionesClases } from '@/features/clases/hooks/useSesionesClases';
 import { SupabaseDetallesSesionesRepository } from '@/features/clases/data/SupabaseDetallesSesionesRepository';
 import { claveConsultaDetallesSesiones } from '@/features/clases/hooks/useCatalogoClases';
@@ -117,16 +118,15 @@ export function PantallaReservas() {
     [reservasQuery.data],
   );
   const detallesQuery = useDetallesReservas(sesionIds);
-  // `Reserva` no trae el código de clase: se resuelve con el catálogo cacheado
-  // para elegir la portada, sin una consulta por tarjeta.
-  const codigosPorSesion = useMemo(() => {
-    const codigos = new Map<string, string>();
+  // Reutiliza las portadas del catálogo cacheado, sin una consulta por tarjeta.
+  const clasesPorSesion = useMemo(() => {
+    const clases = new Map<string, Clase>();
 
     for (const sesion of sesionesQuery.data ?? []) {
-      codigos.set(sesion.id, sesion.clase.codigo);
+      clases.set(sesion.id, sesion.clase);
     }
 
-    return codigos;
+    return clases;
   }, [sesionesQuery.data]);
 
   const usuarioAutenticado =
@@ -391,8 +391,9 @@ export function PantallaReservas() {
                       alAgregarCalendario={() => void agregarCalendario(reserva)}
                       alCancelar={() => abrirCancelacion(reserva)}
                       cancelando={cancelarMutation.isPending && reservaACancelar?.id === reserva.id}
-                      codigoClase={codigosPorSesion.get(reserva.sesionId) ?? null}
+                      codigoClase={clasesPorSesion.get(reserva.sesionId)?.codigo ?? null}
                       detalle={detallesQuery.data?.get(reserva.sesionId) ?? null}
+                      imagenUrl={clasesPorSesion.get(reserva.sesionId)?.imagenUrl ?? null}
                       proxima
                       reserva={reserva}
                     />
@@ -419,8 +420,9 @@ export function PantallaReservas() {
                 historial.map((reserva) => (
                   <TarjetaReserva
                     key={reserva.id}
-                    codigoClase={codigosPorSesion.get(reserva.sesionId) ?? null}
+                    codigoClase={clasesPorSesion.get(reserva.sesionId)?.codigo ?? null}
                     detalle={detallesQuery.data?.get(reserva.sesionId) ?? null}
+                    imagenUrl={clasesPorSesion.get(reserva.sesionId)?.imagenUrl ?? null}
                     proxima={false}
                     reserva={reserva}
                   />

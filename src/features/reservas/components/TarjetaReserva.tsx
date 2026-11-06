@@ -1,18 +1,11 @@
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ImageSourcePropType,
-} from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
 import { CajaIcono } from '@/components/atoms/CajaIcono';
 import { Etiqueta } from '@/components/atoms/Etiqueta';
+import { portadaClase } from '@/features/clases/components/portadaClase';
 import type { DetalleSesion } from '@/features/inicio/domain/DetalleSesion';
 import { colors, fontFamily, radii, spacing } from '@/theme';
 
@@ -23,16 +16,11 @@ type TarjetaReservaProps = {
   proxima: boolean;
   detalle?: DetalleSesion | null;
   codigoClase?: string | null;
+  imagenUrl?: string | null;
   cancelando?: boolean;
   agregandoCalendario?: boolean;
   alCancelar?: () => void;
   alAgregarCalendario?: () => void;
-};
-
-/** Portadas por código de clase; las clases sin foto dejan el fondo liso. */
-const PORTADAS_CLASE: Partial<Record<string, ImageSourcePropType>> = {
-  CROSS: require('../../../../assets/images/clases/cross-training-44f176.png'),
-  SPINNING: require('../../../../assets/images/clases/spinning-44f176.png'),
 };
 
 const ICONOS = {
@@ -72,6 +60,7 @@ export function TarjetaReserva({
   proxima,
   detalle = null,
   codigoClase = null,
+  imagenUrl = null,
   cancelando = false,
   agregandoCalendario = false,
   alCancelar,
@@ -91,7 +80,10 @@ export function TarjetaReserva({
   const mes = inicio ? mayusculas(FORMATO_MES.format(inicio)) : '--';
   const estado = obtenerEstadoVisible(reserva.estado, proxima);
   const confirmada = reserva.estado === 'reservada';
-  const portada = codigoClase ? PORTADAS_CLASE[codigoClase.toLocaleUpperCase('es-PE')] : undefined;
+  const portada = portadaClase({
+    codigo: codigoClase?.toLocaleUpperCase('es-PE') ?? '',
+    imagenUrl,
+  });
   const sala = detalle?.sala ?? null;
   const instructor = detalle?.instructor ?? null;
   const descripcionSala = sala ?? 'Por confirmar';
