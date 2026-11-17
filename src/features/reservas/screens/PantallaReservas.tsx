@@ -24,7 +24,16 @@ import { SupabaseDetallesSesionesRepository } from '@/features/clases/data/Supab
 import { claveConsultaDetallesSesiones } from '@/features/clases/hooks/useCatalogoClases';
 import type { DetalleSesion } from '@/features/inicio/domain/DetalleSesion';
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
-import { colors, fontFamily, radii, spacing, typography } from '@/theme';
+import {
+  ANCHO_CONTENIDO_ESCRITORIO,
+  ANCHO_CONTENIDO_TABLETA,
+  colors,
+  fontFamily,
+  radii,
+  spacing,
+  typography,
+  useDispositivoSocio,
+} from '@/theme';
 
 import {
   agregarClaseAlCalendario,
@@ -102,6 +111,7 @@ const MENSAJES_CALENDARIO = {
 export function PantallaReservas() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { esEscritorio, esTableta } = useDispositivoSocio();
   const { reservasQuery, usuarioQuery } = useMisReservas();
   const cancelarMutation = useCancelarReserva();
   const politicaQuery = usePoliticaCancelacion();
@@ -110,6 +120,12 @@ export function PantallaReservas() {
   const [vista, setVista] = useState<VistaReservas>('proximas');
   const [reservaACancelar, setReservaACancelar] = useState<Reserva | null>(null);
   const [agregandoCalendarioId, setAgregandoCalendarioId] = useState<string | null>(null);
+  // Por debajo de 768 px no se aplica ningún ancho máximo: el móvil conserva su render.
+  const anchoContenido = esEscritorio
+    ? estilos.contenidoEscritorio
+    : esTableta
+      ? estilos.contenidoTableta
+      : null;
 
   const { proximas, historial } = separarReservas(reservasQuery.data ?? []);
   const sesionIds = useMemo(
@@ -254,6 +270,7 @@ export function PantallaReservas() {
         <ScrollView
           contentContainerStyle={[
             estilos.contenido,
+            anchoContenido,
             { paddingBottom: insets.bottom + spacing.xxl },
           ]}
           showsVerticalScrollIndicator={false}
@@ -629,6 +646,16 @@ const estilos = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     // El frame deja 64 px entre el encabezado y el título.
     paddingTop: 64,
+  },
+  contenidoTableta: {
+    alignSelf: 'center',
+    maxWidth: ANCHO_CONTENIDO_TABLETA,
+    width: '100%',
+  },
+  contenidoEscritorio: {
+    alignSelf: 'center',
+    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
+    width: '100%',
   },
   introduccion: {
     gap: spacing.xs,

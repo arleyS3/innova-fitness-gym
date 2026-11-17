@@ -14,7 +14,7 @@ import { Boton } from '@/components/atoms/Boton';
 import { CajaIcono } from '@/components/atoms/CajaIcono';
 import { Etiqueta } from '@/components/atoms/Etiqueta';
 import type { DetalleSesion } from '@/features/inicio/domain/DetalleSesion';
-import { colors, fontFamily, radii, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing, useDispositivoSocio } from '@/theme';
 
 import type { Reserva } from '../domain/Reserva';
 
@@ -78,6 +78,7 @@ export function TarjetaReserva({
   alAgregarCalendario,
 }: TarjetaReservaProps) {
   const router = useRouter();
+  const { esEscritorio } = useDispositivoSocio();
   const inicio = reserva.inicio ? new Date(reserva.inicio) : null;
   const fin = reserva.fin ? new Date(reserva.fin) : null;
   const nombre = reserva.nombreClase ?? 'Clase no disponible';
@@ -285,12 +286,12 @@ export function TarjetaReserva({
 
         <Boton
           alPresionar={abrirDetalle}
-          estilo={estilos.botonDetalle}
+          estilo={[estilos.botonDetalle, esEscritorio && estilos.botonDetalleEscritorio]}
           etiquetaAccesible={`Ver detalle de ${nombre}`}
           titulo="VER DETALLE"
         />
 
-        <View style={estilos.filaAcciones}>
+        <View style={[estilos.filaAcciones, esEscritorio && estilos.filaAccionesEscritorio]}>
           <Pressable
             accessibilityLabel="Agregar al calendario"
             accessibilityRole="button"
@@ -299,6 +300,7 @@ export function TarjetaReserva({
             onPress={alAgregarCalendario}
             style={({ pressed }) => [
               estilos.accionCalendario,
+              esEscritorio && estilos.accionCalendarioEscritorio,
               pressed && !agregandoCalendario && estilos.presionado,
             ]}
           >
@@ -323,6 +325,7 @@ export function TarjetaReserva({
             onPress={alCancelar}
             style={({ pressed }) => [
               estilos.accionCancelar,
+              esEscritorio && estilos.accionCancelarEscritorio,
               pressed && !cancelando && estilos.presionado,
             ]}
           >
@@ -585,10 +588,18 @@ const estilos = StyleSheet.create({
     height: 48,
     marginTop: spacing.md,
   },
+  // Desde 1200 px las acciones se agrupan a la derecha en lugar de ocupar todo el ancho.
+  botonDetalleEscritorio: {
+    alignSelf: 'flex-end',
+    minWidth: 200,
+  },
   filaAcciones: {
     flexDirection: 'row',
     gap: spacing.smPlus,
     marginTop: spacing.smPlus,
+  },
+  filaAccionesEscritorio: {
+    justifyContent: 'flex-end',
   },
   accionCalendario: {
     alignItems: 'center',
@@ -613,6 +624,16 @@ const estilos = StyleSheet.create({
     gap: spacing.sm,
     height: 46,
     justifyContent: 'center',
+  },
+  accionCalendarioEscritorio: {
+    flex: 0,
+    minWidth: 176,
+    paddingHorizontal: spacing.lg,
+  },
+  accionCancelarEscritorio: {
+    flex: 0,
+    minWidth: 150,
+    paddingHorizontal: spacing.lg,
   },
   iconoAccionCalendario: {
     height: 16,

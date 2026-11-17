@@ -3,7 +3,15 @@ import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radii, spacing, typography } from '@/theme';
+import {
+  ANCHO_CONTENIDO_ESCRITORIO,
+  ANCHO_CONTENIDO_TABLETA,
+  colors,
+  radii,
+  spacing,
+  typography,
+  useDispositivoSocio,
+} from '@/theme';
 
 import { MENSAJE_PASE_NO_EMITIDO } from '../data/SupabasePaseAccesoRepository';
 import { usePaseAcceso } from '../hooks/usePaseAcceso';
@@ -81,6 +89,13 @@ export function PantallaAccesoQR() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const paseQuery = usePaseAcceso();
+  const { esEscritorio, esTableta } = useDispositivoSocio();
+  // Por debajo de 768 px no se aplica ningún ancho máximo: el móvil conserva su render.
+  const anchoContenido = esEscritorio
+    ? estilos.contenidoEscritorio
+    : esTableta
+      ? estilos.contenidoTableta
+      : null;
 
   function volver() {
     if (router.canGoBack()) {
@@ -124,7 +139,10 @@ export function PantallaAccesoQR() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[estilos.contenido, anchoContenido]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={estilos.zonaPase}>
           <View style={estilos.marcoPase}>
             <Image
@@ -206,6 +224,16 @@ const estilos = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: spacing.md,
     paddingHorizontal: spacing.md,
+  },
+  contenidoTableta: {
+    alignSelf: 'center',
+    maxWidth: ANCHO_CONTENIDO_TABLETA,
+    width: '100%',
+  },
+  contenidoEscritorio: {
+    alignSelf: 'center',
+    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
+    width: '100%',
   },
   zonaPase: {
     alignItems: 'center',

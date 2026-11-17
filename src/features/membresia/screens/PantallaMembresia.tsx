@@ -6,7 +6,16 @@ import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useUsuarioActual } from '@/features/autenticacion';
-import { colors, fontFamily, radii, spacing, typography } from '@/theme';
+import {
+  ANCHO_CONTENIDO_ESCRITORIO,
+  ANCHO_CONTENIDO_TABLETA,
+  colors,
+  fontFamily,
+  radii,
+  spacing,
+  typography,
+  useDispositivoSocio,
+} from '@/theme';
 
 import { TarjetaMembresiaDigital } from '../components/TarjetaMembresiaDigital';
 import { TarjetaPago } from '../components/TarjetaPago';
@@ -21,8 +30,15 @@ type PestanaMembresia = 'mi-plan' | 'planes' | 'pagos';
 /** Pantalla de membresía, catálogo de planes e historial de pagos de Innova Fitness. */
 export function PantallaMembresia() {
   const insets = useSafeAreaInsets();
+  const { esMovil, esEscritorio, esTableta } = useDispositivoSocio();
   const [pestanaActiva, setPestanaActiva] = useState<PestanaMembresia>('mi-plan');
   const aviso = useMensajeModal();
+  // Por debajo de 768 px no se aplica ningún ancho máximo: el móvil conserva su render.
+  const anchoContenido = esEscritorio
+    ? estilos.contenidoEscritorio
+    : esTableta
+      ? estilos.contenidoTableta
+      : null;
 
   const usuarioQuery = useUsuarioActual();
   const membresiaQuery = useMembresiaActual();
@@ -69,7 +85,11 @@ export function PantallaMembresia() {
       </View>
 
       <ScrollView
-        contentContainerStyle={[estilos.contenido, { paddingBottom: insets.bottom + spacing.xl }]}
+        contentContainerStyle={[
+          estilos.contenido,
+          anchoContenido,
+          { paddingBottom: insets.bottom + spacing.xl },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* PESTAÑA: MI PLAN */}
@@ -167,17 +187,19 @@ export function PantallaMembresia() {
                 </View>
               </View>
             ) : planes.length > 0 ? (
-              planes.map((p) => (
-                <TarjetaPlan
-                  key={p.id}
-                  plan={p}
-                  esPlanActual={
-                    membresia?.planId === p.id &&
-                    (membresia?.estado === 'activa' || membresia?.estado === 'proxima')
-                  }
-                  alSeleccionar={manejarSeleccionPlan}
-                />
-              ))
+              <View style={esMovil ? undefined : estilos.grillaPlanes}>
+                {planes.map((p) => (
+                  <TarjetaPlan
+                    key={p.id}
+                    plan={p}
+                    esPlanActual={
+                      membresia?.planId === p.id &&
+                      (membresia?.estado === 'activa' || membresia?.estado === 'proxima')
+                    }
+                    alSeleccionar={manejarSeleccionPlan}
+                  />
+                ))}
+              </View>
             ) : (
               <View style={estilos.tarjetaVacia}>
                 <Text style={estilos.iconoVacio}>📋</Text>
@@ -266,6 +288,21 @@ const estilos = StyleSheet.create({
   contenido: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
+  },
+  contenidoTableta: {
+    alignSelf: 'center',
+    maxWidth: ANCHO_CONTENIDO_TABLETA,
+    width: '100%',
+  },
+  contenidoEscritorio: {
+    alignSelf: 'center',
+    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
+    width: '100%',
+  },
+  grillaPlanes: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
   },
   contenedorFiltros: {
     backgroundColor: colors.background,
