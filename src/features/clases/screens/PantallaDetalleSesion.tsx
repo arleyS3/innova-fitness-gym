@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -9,6 +9,8 @@ import {
   Text,
   View,
   type ImageSourcePropType,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +24,15 @@ import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActua
 import { mensajeErrorReserva } from '@/features/reservas/domain/mensajeErrorReserva';
 import { useMisReservas } from '@/features/reservas/hooks/useMisReservas';
 import { useReservarSesion } from '@/features/reservas/hooks/useReservarSesion';
-import { colors, fontFamily, radii, spacing } from '@/theme';
+import {
+  ANCHO_CONTENIDO_ESCRITORIO,
+  ANCHO_CONTENIDO_TABLETA,
+  colors,
+  fontFamily,
+  radii,
+  spacing,
+  useDispositivoSocio,
+} from '@/theme';
 
 import { portadaClase } from '../components/portadaClase';
 
@@ -84,6 +94,15 @@ export function PantallaDetalleSesion() {
   const yaReservada = (reservasQuery.data ?? []).some(
     (reserva) => reserva.sesionId === sesionId && reserva.estado === 'reservada',
   );
+  const { esTableta, esEscritorio } = useDispositivoSocio();
+  const enWebAmplia = esTableta || esEscritorio;
+  const estiloContenedor = esEscritorio
+    ? sesion && horario
+      ? estilos.contenedorEscritorioDosColumnas
+      : estilos.contenedorEscritorio
+    : esTableta
+      ? estilos.contenedorTableta
+      : undefined;
 
   function reservar() {
     if (!sesion || reservaEnCurso.current || reservarMutation.isPending) {
@@ -188,220 +207,222 @@ export function PantallaDetalleSesion() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        {estadoParametro.tipo !== 'valido' ? (
-          <View accessibilityRole="alert" style={estilos.estado}>
-            <Text style={estilos.tituloEstado}>
-              {estadoParametro.tipo === 'ausente'
-                ? 'Falta el identificador de sesión'
-                : 'Ruta inválida'}
-            </Text>
-            <Text style={estilos.textoEstado}>
-              {estadoParametro.tipo === 'ausente'
-                ? 'Abre el detalle desde el catálogo de clases.'
-                : 'El identificador de sesión no tiene un formato válido.'}
-            </Text>
-            <Boton
-              alPresionar={volver}
-              estilo={estilos.reintentar}
-              titulo="Volver a clases"
-              variante="secundario"
-            />
-          </View>
-        ) : detalleQuery.isPending ? (
-          <View
-            accessibilityLabel="Cargando detalle de la sesión"
-            accessibilityLiveRegion="polite"
-            accessibilityRole="progressbar"
-            style={estilos.estado}
-          >
-            <ActivityIndicator color={colors.action} size="large" />
-            <Text style={estilos.textoEstado}>Cargando detalle…</Text>
-          </View>
-        ) : detalleQuery.isError ? (
-          <View accessibilityRole="alert" style={estilos.estado}>
-            <Text style={estilos.tituloEstado}>No pudimos cargar esta sesión</Text>
-            <Text style={estilos.textoEstado}>Revisa tu conexión e inténtalo nuevamente.</Text>
-            <Boton
-              alPresionar={() => void detalleQuery.refetch()}
-              estilo={estilos.reintentar}
-              titulo="Reintentar"
-              variante="secundario"
-            />
-          </View>
-        ) : sesion && horario ? (
-          <>
-            <View style={estilos.hero}>
-              {portadaClase(sesion.clase) ? (
-                <Image
-                  accessible={false}
-                  resizeMode="stretch"
-                  source={portadaClase(sesion.clase)}
-                  style={StyleSheet.absoluteFill}
-                />
-              ) : null}
-              <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-                <Svg height="100%" width="100%">
-                  <Defs>
-                    <LinearGradient id="degradadoDetalle" x1="0" x2="0" y1="0" y2="1">
-                      <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
-                      <Stop offset="0.48" stopColor={colors.background} stopOpacity={0.25} />
-                      <Stop offset="1" stopColor={colors.background} stopOpacity={1} />
-                    </LinearGradient>
-                  </Defs>
-                  <Rect fill="url(#degradadoDetalle)" height="100%" width="100%" />
-                </Svg>
-              </View>
-
-              <View style={estilos.filaEtiquetas}>
-                {instructorQuery.data?.sala ? (
-                  <Etiqueta
-                    colorFondo="rgba(28, 30, 47, 0.75)"
-                    estilo={estilos.pildoraSala}
-                    titulo={instructorQuery.data.sala}
-                    tono="sala"
-                  />
-                ) : (
-                  <View />
-                )}
-                {sesion.clase.intensidad ? (
-                  <Etiqueta
-                    colorFondo="rgba(109, 17, 173, 0.8)"
-                    estilo={estilos.pildoraIntensidad}
-                    icono={require('../../../../assets/icons/clases/intensidad.png')}
-                    titulo={ETIQUETAS_INTENSIDAD[sesion.clase.intensidad]}
-                    tono="marca"
+        <ContenedorContenido esAmplia={enWebAmplia} estilo={estiloContenedor}>
+          {estadoParametro.tipo !== 'valido' ? (
+            <View accessibilityRole="alert" style={estilos.estado}>
+              <Text style={estilos.tituloEstado}>
+                {estadoParametro.tipo === 'ausente'
+                  ? 'Falta el identificador de sesión'
+                  : 'Ruta inválida'}
+              </Text>
+              <Text style={estilos.textoEstado}>
+                {estadoParametro.tipo === 'ausente'
+                  ? 'Abre el detalle desde el catálogo de clases.'
+                  : 'El identificador de sesión no tiene un formato válido.'}
+              </Text>
+              <Boton
+                alPresionar={volver}
+                estilo={estilos.reintentar}
+                titulo="Volver a clases"
+                variante="secundario"
+              />
+            </View>
+          ) : detalleQuery.isPending ? (
+            <View
+              accessibilityLabel="Cargando detalle de la sesión"
+              accessibilityLiveRegion="polite"
+              accessibilityRole="progressbar"
+              style={estilos.estado}
+            >
+              <ActivityIndicator color={colors.action} size="large" />
+              <Text style={estilos.textoEstado}>Cargando detalle…</Text>
+            </View>
+          ) : detalleQuery.isError ? (
+            <View accessibilityRole="alert" style={estilos.estado}>
+              <Text style={estilos.tituloEstado}>No pudimos cargar esta sesión</Text>
+              <Text style={estilos.textoEstado}>Revisa tu conexión e inténtalo nuevamente.</Text>
+              <Boton
+                alPresionar={() => void detalleQuery.refetch()}
+                estilo={estilos.reintentar}
+                titulo="Reintentar"
+                variante="secundario"
+              />
+            </View>
+          ) : sesion && horario ? (
+            <>
+              <View style={[estilos.hero, esEscritorio && estilos.heroEscritorio]}>
+                {portadaClase(sesion.clase) ? (
+                  <Image
+                    accessible={false}
+                    resizeMode="stretch"
+                    source={portadaClase(sesion.clase)}
+                    style={StyleSheet.absoluteFill}
                   />
                 ) : null}
-              </View>
+                <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+                  <Svg height="100%" width="100%">
+                    <Defs>
+                      <LinearGradient id="degradadoDetalle" x1="0" x2="0" y1="0" y2="1">
+                        <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
+                        <Stop offset="0.48" stopColor={colors.background} stopOpacity={0.25} />
+                        <Stop offset="1" stopColor={colors.background} stopOpacity={1} />
+                      </LinearGradient>
+                    </Defs>
+                    <Rect fill="url(#degradadoDetalle)" height="100%" width="100%" />
+                  </Svg>
+                </View>
 
-              <View style={estilos.identidad}>
-                <View style={estilos.filaTitulo}>
-                  <Text style={estilos.tituloClase}>
-                    {sesion.clase.nombre.toLocaleUpperCase('es-PE')}
-                  </Text>
-                  {sesion.clase.kcalEstimadas ? (
-                    <View style={estilos.pildoraKcal}>
-                      <Text style={estilos.textoKcal}>{sesion.clase.kcalEstimadas} kcal</Text>
-                    </View>
+                <View style={estilos.filaEtiquetas}>
+                  {instructorQuery.data?.sala ? (
+                    <Etiqueta
+                      colorFondo="rgba(28, 30, 47, 0.75)"
+                      estilo={estilos.pildoraSala}
+                      titulo={instructorQuery.data.sala}
+                      tono="sala"
+                    />
+                  ) : (
+                    <View />
+                  )}
+                  {sesion.clase.intensidad ? (
+                    <Etiqueta
+                      colorFondo="rgba(109, 17, 173, 0.8)"
+                      estilo={estilos.pildoraIntensidad}
+                      icono={require('../../../../assets/icons/clases/intensidad.png')}
+                      titulo={ETIQUETAS_INTENSIDAD[sesion.clase.intensidad]}
+                      tono="marca"
+                    />
                   ) : null}
                 </View>
-                <Text style={estilos.resumenHero}>
-                  {sesion.clase.intensidad
-                    ? `${ETIQUETAS_INTENSIDAD[sesion.clase.intensidad]} · ${horario.duracionMinutos} min`
-                    : `Sesión de ${horario.duracionMinutos} minutos`}
-                </Text>
-              </View>
-            </View>
 
-            <View style={estilos.detalles}>
-              <View style={estilos.tarjetaAgenda}>
-                <View style={estilos.filaAgenda}>
-                  <View style={estilos.info}>
-                    <CajaIcono
-                      colorIcono={colors.textSecondary}
-                      fondo={colors.divider}
-                      icono={ICONOS.calendario}
-                      radio={6.64}
-                      tamano={29.9}
-                      tamanoIcono={14.12}
-                    />
-                    <View style={estilos.textosInfo}>
-                      <Text style={estilos.etiquetaInfo}>{horario.fecha}</Text>
-                      <Text style={estilos.valorInfo}>
-                        {horario.horario} · {horario.duracionMinutos} min
-                      </Text>
-                    </View>
+                <View style={estilos.identidad}>
+                  <View style={estilos.filaTitulo}>
+                    <Text style={estilos.tituloClase}>
+                      {sesion.clase.nombre.toLocaleUpperCase('es-PE')}
+                    </Text>
+                    {sesion.clase.kcalEstimadas ? (
+                      <View style={estilos.pildoraKcal}>
+                        <Text style={estilos.textoKcal}>{sesion.clase.kcalEstimadas} kcal</Text>
+                      </View>
+                    ) : null}
                   </View>
-
-                  <View style={estilos.divisorVertical} />
-
-                  <View style={estilos.info}>
-                    <CajaIcono
-                      colorIcono={colors.textSecondary}
-                      fondo={colors.divider}
-                      icono={ICONOS.ubicacion}
-                      radio={6.64}
-                      tamano={29.9}
-                      tamanoIcono={14.12}
-                    />
-                    <View style={estilos.textosInfo}>
-                      <Text style={estilos.etiquetaInfo}>Sala</Text>
-                      <Text style={estilos.valorInfo}>
-                        {instructorQuery.data?.sala ?? 'Sin asignar'}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                <View style={estilos.divisor} />
-
-                <View style={estilos.filaCoach}>
-                  <View style={estilos.coach}>
-                    <CajaIcono
-                      colorIcono={colors.textSecondary}
-                      fondo={colors.surfaceBadgeDeep}
-                      icono={ICONOS.persona}
-                      radio={radii.pill}
-                      tamano={28.24}
-                      tamanoIcono={14.12}
-                    />
-                    <View style={estilos.datosCoach}>
-                      <Text style={estilos.etiquetaCoach}>ENTRENADOR</Text>
-                      <Text style={estilos.nombreCoach}>
-                        {instructorQuery.data?.instructor
-                          ? `Coach ${instructorQuery.data.instructor}`
-                          : 'A confirmar'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Etiqueta
-                    estilo={estilos.pildoraCupos}
-                    estiloTexto={estilos.textoCupos}
-                    icono={ICONOS.personasCupo}
-                    tamanoIcono={9.97}
-                    titulo={sesion.cupo === 1 ? '1 cupo' : `${sesion.cupo} cupos`}
-                    tono="exito"
-                  />
+                  <Text style={estilos.resumenHero}>
+                    {sesion.clase.intensidad
+                      ? `${ETIQUETAS_INTENSIDAD[sesion.clase.intensidad]} · ${horario.duracionMinutos} min`
+                      : `Sesión de ${horario.duracionMinutos} minutos`}
+                  </Text>
                 </View>
               </View>
 
-              <View style={estilos.about}>
-                <Text style={estilos.tituloAbout}>SOBRE LA CLASE</Text>
-                <Text style={estilos.textoAbout}>
-                  {sesion.clase.descripcion ?? 'La clase todavía no tiene una descripción.'}
-                </Text>
-              </View>
+              <View style={[estilos.detalles, esEscritorio && estilos.detallesEscritorio]}>
+                <View style={estilos.tarjetaAgenda}>
+                  <View style={estilos.filaAgenda}>
+                    <View style={estilos.info}>
+                      <CajaIcono
+                        colorIcono={colors.textSecondary}
+                        fondo={colors.divider}
+                        icono={ICONOS.calendario}
+                        radio={6.64}
+                        tamano={29.9}
+                        tamanoIcono={14.12}
+                      />
+                      <View style={estilos.textosInfo}>
+                        <Text style={estilos.etiquetaInfo}>{horario.fecha}</Text>
+                        <Text style={estilos.valorInfo}>
+                          {horario.horario} · {horario.duracionMinutos} min
+                        </Text>
+                      </View>
+                    </View>
 
-              <View style={estilos.tarjetaConsejos}>
-                {CONSEJOS.map((consejo) => (
-                  <View key={consejo.texto} style={estilos.consejo}>
-                    <Image
-                      accessible={false}
-                      resizeMode="contain"
-                      source={consejo.icono}
-                      style={estilos.iconoConsejo}
-                    />
-                    <Text style={estilos.textoConsejo}>{consejo.texto}</Text>
+                    <View style={estilos.divisorVertical} />
+
+                    <View style={estilos.info}>
+                      <CajaIcono
+                        colorIcono={colors.textSecondary}
+                        fondo={colors.divider}
+                        icono={ICONOS.ubicacion}
+                        radio={6.64}
+                        tamano={29.9}
+                        tamanoIcono={14.12}
+                      />
+                      <View style={estilos.textosInfo}>
+                        <Text style={estilos.etiquetaInfo}>Sala</Text>
+                        <Text style={estilos.valorInfo}>
+                          {instructorQuery.data?.sala ?? 'Sin asignar'}
+                        </Text>
+                      </View>
+                    </View>
                   </View>
-                ))}
+
+                  <View style={estilos.divisor} />
+
+                  <View style={estilos.filaCoach}>
+                    <View style={estilos.coach}>
+                      <CajaIcono
+                        colorIcono={colors.textSecondary}
+                        fondo={colors.surfaceBadgeDeep}
+                        icono={ICONOS.persona}
+                        radio={radii.pill}
+                        tamano={28.24}
+                        tamanoIcono={14.12}
+                      />
+                      <View style={estilos.datosCoach}>
+                        <Text style={estilos.etiquetaCoach}>ENTRENADOR</Text>
+                        <Text style={estilos.nombreCoach}>
+                          {instructorQuery.data?.instructor
+                            ? `Coach ${instructorQuery.data.instructor}`
+                            : 'A confirmar'}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <Etiqueta
+                      estilo={estilos.pildoraCupos}
+                      estiloTexto={estilos.textoCupos}
+                      icono={ICONOS.personasCupo}
+                      tamanoIcono={9.97}
+                      titulo={sesion.cupo === 1 ? '1 cupo' : `${sesion.cupo} cupos`}
+                      tono="exito"
+                    />
+                  </View>
+                </View>
+
+                <View style={estilos.about}>
+                  <Text style={estilos.tituloAbout}>SOBRE LA CLASE</Text>
+                  <Text style={estilos.textoAbout}>
+                    {sesion.clase.descripcion ?? 'La clase todavía no tiene una descripción.'}
+                  </Text>
+                </View>
+
+                <View style={estilos.tarjetaConsejos}>
+                  {CONSEJOS.map((consejo) => (
+                    <View key={consejo.texto} style={estilos.consejo}>
+                      <Image
+                        accessible={false}
+                        resizeMode="contain"
+                        source={consejo.icono}
+                        style={estilos.iconoConsejo}
+                      />
+                      <Text style={estilos.textoConsejo}>{consejo.texto}</Text>
+                    </View>
+                  ))}
+                </View>
               </View>
+            </>
+          ) : (
+            <View style={estilos.estado}>
+              <Text style={estilos.tituloEstado}>Esta sesión ya no está disponible</Text>
+              <Text style={estilos.textoEstado}>
+                Puede haber comenzado o la clase ya no está activa.
+              </Text>
+              <Boton
+                alPresionar={volver}
+                estilo={estilos.reintentar}
+                titulo="Volver a clases"
+                variante="secundario"
+              />
             </View>
-          </>
-        ) : (
-          <View style={estilos.estado}>
-            <Text style={estilos.tituloEstado}>Esta sesión ya no está disponible</Text>
-            <Text style={estilos.textoEstado}>
-              Puede haber comenzado o la clase ya no estar activa.
-            </Text>
-            <Boton
-              alPresionar={volver}
-              estilo={estilos.reintentar}
-              titulo="Volver a clases"
-              variante="secundario"
-            />
-          </View>
-        )}
+          )}
+        </ContenedorContenido>
       </ScrollView>
 
       {sesion && horario ? (
@@ -434,6 +455,21 @@ export function PantallaDetalleSesion() {
       <AvisoModal alCerrar={aviso.cerrar} mensaje={aviso.mensaje} />
     </View>
   );
+}
+
+type ContenedorContenidoProps = {
+  children: ReactNode;
+  esAmplia: boolean;
+  estilo?: StyleProp<ViewStyle>;
+};
+
+/** Centra el contenido en web amplia y deja el árbol móvil sin envoltorios. */
+function ContenedorContenido({ children, esAmplia, estilo }: ContenedorContenidoProps) {
+  if (!esAmplia) {
+    return <>{children}</>;
+  }
+
+  return <View style={[estilos.contenedorContenido, estilo]}>{children}</View>;
 }
 
 type EstadoParametroSesion =
@@ -495,6 +531,24 @@ const estilos = StyleSheet.create({
     fontSize: 18,
     letterSpacing: -0.3,
     lineHeight: 26,
+  },
+  contenedorContenido: {
+    width: '100%',
+  },
+  contenedorTableta: {
+    alignSelf: 'center',
+    maxWidth: ANCHO_CONTENIDO_TABLETA,
+  },
+  contenedorEscritorio: {
+    alignSelf: 'center',
+    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
+  },
+  contenedorEscritorioDosColumnas: {
+    alignItems: 'flex-start',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    gap: spacing.md,
+    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
   },
   hero: {
     height: ALTO_HERO,
@@ -563,6 +617,14 @@ const estilos = StyleSheet.create({
     paddingBottom: spacing.smPlus,
     paddingHorizontal: MARGEN_DETALLES,
     paddingTop: 13.29,
+  },
+  heroEscritorio: {
+    flex: 7,
+    minWidth: 0,
+  },
+  detallesEscritorio: {
+    flex: 5,
+    minWidth: 0,
   },
   tarjetaAgenda: {
     backgroundColor: colors.surfaceGlass,
