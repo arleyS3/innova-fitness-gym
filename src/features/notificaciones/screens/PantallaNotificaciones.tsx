@@ -4,7 +4,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
-import { colors, fontFamily, radii, spacing } from '@/theme';
+import {
+  ANCHO_CONTENIDO_ESCRITORIO,
+  ANCHO_CONTENIDO_TABLETA,
+  colors,
+  fontFamily,
+  radii,
+  spacing,
+  useDispositivoSocio,
+} from '@/theme';
 
 import { TarjetaNotificacion } from '../components/TarjetaNotificacion';
 import type { Notificacion, TipoNotificacion } from '../domain/Notificacion';
@@ -13,9 +21,29 @@ import { useNotificaciones } from '../hooks/useNotificaciones';
 
 type FiltroCategoria = 'todas' | TipoNotificacion;
 
+/**
+ * Estilo del contenedor centrado del contenido según el ancho del armazón.
+ *
+ * En móvil devuelve `undefined`: la pantalla conserva exactamente los estilos de siempre y el
+ * ancho completo de la tab bar.
+ */
+function estiloDeContenedor(esTableta: boolean, esEscritorio: boolean) {
+  if (esTableta) {
+    return estilos.contenidoTableta;
+  }
+
+  if (esEscritorio) {
+    return estilos.contenidoEscritorio;
+  }
+
+  return undefined;
+}
+
 /** Pantalla de notificaciones del socio con filtros por categoría y marcado de lectura. */
 export function PantallaNotificaciones() {
   const insets = useSafeAreaInsets();
+  const { esTableta, esEscritorio } = useDispositivoSocio();
+  const contenedor = estiloDeContenedor(esTableta, esEscritorio);
   const [filtroActivo, setFiltroActivo] = useState<FiltroCategoria>('todas');
 
   const notificacionesQuery = useNotificaciones();
@@ -34,6 +62,20 @@ export function PantallaNotificaciones() {
     if (filtroActivo === 'todas') return true;
     return n.tipo === filtroActivo;
   });
+
+  // Tarjeta con el marcado de lectura ya conectado: la usan la lista móvil y la rejilla.
+  const tarjetaDeAviso = (notif: Notificacion) => (
+    <TarjetaNotificacion
+      key={notif.id}
+      notificacion={notif}
+      alPresionar={(item: Notificacion) => {
+        if (!item.leida) {
+          limpiarErrorMarcado();
+          marcarComoLeida(item.id);
+        }
+      }}
+    />
+  );
 
   return (
     <View style={estilos.pantalla}>
@@ -107,7 +149,11 @@ export function PantallaNotificaciones() {
 
       {/* Lista de notificaciones */}
       <ScrollView
-        contentContainerStyle={[estilos.contenido, { paddingBottom: insets.bottom + spacing.xl }]}
+        contentContainerStyle={[
+          estilos.contenido,
+          { paddingBottom: insets.bottom + spacing.xl },
+          contenedor,
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {notificacionesQuery.isPending ? (
@@ -138,18 +184,19 @@ export function PantallaNotificaciones() {
             </View>
           </View>
         ) : notificacionesFiltradas.length > 0 ? (
-          notificacionesFiltradas.map((notif) => (
-            <TarjetaNotificacion
-              key={notif.id}
-              notificacion={notif}
-              alPresionar={(item: Notificacion) => {
-                if (!item.leida) {
-                  limpiarErrorMarcado();
-                  marcarComoLeida(item.id);
-                }
-              }}
-            />
-          ))
+          // Desde 1200 px los avisos se reparten en dos columnas; en tableta y móvil la lista
+          // mantiene una sola columna con las mismas tarjetas.
+          esEscritorio ? (
+            <View style={estilos.rejilla}>
+              {notificacionesFiltradas.map((notif) => (
+                <View key={notif.id} style={estilos.columnaRejilla}>
+                  {tarjetaDeAviso(notif)}
+                </View>
+              ))}
+            </View>
+          ) : (
+            notificacionesFiltradas.map(tarjetaDeAviso)
+          )
         ) : (
           <View style={estilos.tarjetaVacia}>
             <Text style={estilos.iconoVacio}>🔔</Text>
@@ -199,9 +246,25 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: spacing.xl,
   },
+  columnaRejilla: {
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    width: '50%',
+  },
   contenido: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
+  },
+  // El contenedor suma ancho máximo y centrado; los márgenes de 16 quedan dentro de la caja.
+  contenidoEscritorio: {
+    alignSelf: 'center',
+    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
+    width: '100%',
+  },
+  contenidoTableta: {
+    alignSelf: 'center',
+    maxWidth: ANCHO_CONTENIDO_TABLETA,
+    width: '100%',
   },
   contenedorFiltros: {
     backgroundColor: colors.background,
@@ -230,6 +293,11 @@ const estilos = StyleSheet.create({
   pantalla: {
     backgroundColor: colors.background,
     flex: 1,
+  },
+  rejilla: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -spacing.sm,
   },
   subtituloNoLeidas: {
     color: colors.textSecondary,
