@@ -1,0 +1,225 @@
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { usePathname, useRouter } from 'expo-router';
+
+import {
+  ANCHO_BARRA_LATERAL_SOCIO,
+  ANCHO_RAIL_SOCIO,
+  colors,
+  radii,
+  spacing,
+  typography,
+  useDispositivoSocio,
+} from '@/theme';
+
+/**
+ * Enlaces del socio agrupados como en el tablero `01-shell-lateral`.
+ *
+ * Las rutas son las canónicas, sin segmentos de grupo: las URLs no cambian con el shell y
+ * `usePathname()` devuelve siempre esa forma.
+ */
+const GRUPOS = [
+  {
+    etiqueta: 'Socio',
+    enlaces: [
+      { ruta: '/', etiqueta: 'Inicio', icono: require('../../../assets/icons/tab-inicio.png') },
+      {
+        ruta: '/clases',
+        etiqueta: 'Clases',
+        icono: require('../../../assets/icons/tab-clases.png'),
+      },
+      {
+        ruta: '/progreso',
+        etiqueta: 'Progreso',
+        icono: require('../../../assets/icons/tab-progreso.png'),
+      },
+      {
+        ruta: '/perfil',
+        etiqueta: 'Perfil',
+        icono: require('../../../assets/icons/tab-perfil.png'),
+      },
+    ],
+  },
+  {
+    etiqueta: 'Mi actividad',
+    enlaces: [
+      {
+        ruta: '/reservas',
+        etiqueta: 'Reservas',
+        icono: require('../../../assets/icons/inicio/reserved-classes.png'),
+      },
+      {
+        ruta: '/membresia',
+        etiqueta: 'Membresía',
+        icono: require('../../../assets/icons/perfil/credencial.png'),
+      },
+      {
+        ruta: '/asistencias',
+        etiqueta: 'Asistencias',
+        icono: require('../../../assets/icons/inicio/attendance.png'),
+      },
+      {
+        ruta: '/notificaciones',
+        etiqueta: 'Notificaciones',
+        icono: require('../../../assets/icons/inicio/notifications.png'),
+      },
+      {
+        ruta: '/acceso-qr',
+        etiqueta: 'Pase QR',
+        icono: require('../../../assets/icons/inicio/qr.png'),
+      },
+    ],
+  },
+] as const;
+
+/**
+ * Decide si un enlace corresponde a la ruta activa.
+ *
+ * `usePathname()` no incluye los segmentos de grupo de Expo Router, por eso la comparación
+ * usa la ruta canónica y sólo acepta el prefijo en un límite de segmento. El inicio se
+ * compara exacto para que no quede activo en todas las rutas.
+ *
+ * @param rutaActual - Ruta que devuelve `usePathname()`.
+ * @param ruta - Ruta canónica del enlace.
+ * @returns `true` si el enlace representa la pantalla actual.
+ */
+function estaActivo(rutaActual: string, ruta: string): boolean {
+  if (ruta === '/') {
+    return rutaActual === '/';
+  }
+
+  return rutaActual === ruta || rutaActual.startsWith(`${ruta}/`);
+}
+
+/**
+ * Navegación persistente de la app del socio en web.
+ *
+ * Repite la receta de `BarraLateralAdministracion` —filas presionables con pastilla activa
+ * sobre `surfaceRaised` y borde izquierdo de selección— con los anchos del contrato
+ * responsive: 248 px con etiquetas en escritorio y un rail de 76 px desde el corte de
+ * tableta. Sólo navega: la marca, el pase QR, las notificaciones y el avatar siguen en cada
+ * pantalla.
+ *
+ * @returns La barra lateral o el rail, según el ancho de la ventana.
+ */
+export function BarraLateralSocio() {
+  const rutaActual = usePathname();
+  const navegacion = useRouter();
+  const { esEscritorio } = useDispositivoSocio();
+  const enRail = !esEscritorio;
+
+  return (
+    <View
+      style={[
+        estilos.barra,
+        { width: enRail ? ANCHO_RAIL_SOCIO : ANCHO_BARRA_LATERAL_SOCIO },
+        enRail && estilos.barraRail,
+      ]}
+    >
+      {GRUPOS.map((grupo) => (
+        <View key={grupo.etiqueta} style={estilos.grupo}>
+          {enRail ? null : <Text style={estilos.tituloGrupo}>{grupo.etiqueta}</Text>}
+
+          {grupo.enlaces.map((enlace) => {
+            const activo = estaActivo(rutaActual, enlace.ruta);
+
+            return (
+              <Pressable
+                accessibilityLabel={`Ir a ${enlace.etiqueta}`}
+                accessibilityRole="link"
+                accessibilityState={{ selected: activo }}
+                key={enlace.ruta}
+                onPress={() => navegacion.navigate(enlace.ruta)}
+                style={[
+                  estilos.enlace,
+                  enRail && estilos.enlaceRail,
+                  activo && estilos.enlaceActivo,
+                ]}
+              >
+                <View style={estilos.cajaIcono}>
+                  <Image
+                    accessible={false}
+                    resizeMode="contain"
+                    source={enlace.icono}
+                    style={[
+                      estilos.icono,
+                      { tintColor: activo ? colors.selection : colors.textMuted },
+                    ]}
+                  />
+                </View>
+
+                {enRail ? null : (
+                  <Text style={[estilos.textoEnlace, activo && estilos.textoEnlaceActivo]}>
+                    {enlace.etiqueta}
+                  </Text>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  barra: {
+    backgroundColor: colors.surface,
+    borderRightColor: colors.divider,
+    borderRightWidth: 1,
+    gap: spacing.lg,
+    paddingHorizontal: spacing.smPlus,
+    paddingVertical: spacing.lg,
+  },
+  barraRail: {
+    alignItems: 'center',
+  },
+  grupo: {
+    gap: 2,
+  },
+  tituloGrupo: {
+    ...typography.label,
+    color: colors.textMuted,
+    letterSpacing: 1.6,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.smPlus,
+    textTransform: 'uppercase',
+  },
+  enlace: {
+    alignItems: 'center',
+    // El borde se reserva siempre para que la fila no se desplace al quedar activa.
+    borderLeftColor: 'transparent',
+    borderLeftWidth: 2,
+    borderRadius: radii.md,
+    flexDirection: 'row',
+    gap: spacing.smPlus,
+    minHeight: 44,
+    paddingHorizontal: spacing.smPlus,
+  },
+  enlaceRail: {
+    justifyContent: 'center',
+    paddingHorizontal: 0,
+    width: 44,
+  },
+  enlaceActivo: {
+    backgroundColor: colors.surfaceRaised,
+    borderLeftColor: colors.selection,
+  },
+  cajaIcono: {
+    alignItems: 'center',
+    height: 20,
+    justifyContent: 'center',
+    width: 20,
+  },
+  icono: {
+    height: 20,
+    width: 20,
+  },
+  textoEnlace: {
+    ...typography.body,
+    color: colors.textMuted,
+  },
+  textoEnlaceActivo: {
+    color: colors.text,
+    fontWeight: '600',
+  },
+});

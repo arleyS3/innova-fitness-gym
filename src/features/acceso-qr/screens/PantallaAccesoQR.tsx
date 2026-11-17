@@ -87,7 +87,7 @@ export function PantallaAccesoQR() {
       router.back();
       return;
     }
-    router.replace('/(tabs)');
+    router.replace('/(socio)/(tabs)');
   }
 
   // Un pase vencido nunca se muestra: si la renovación falla, se muestra el motivo.

@@ -80,7 +80,7 @@ export function PantallaReservaConfirmada() {
       return;
     }
 
-    router.replace('/(tabs)/clases');
+    router.replace('/(socio)/(tabs)/clases');
   }
 
   async function agregarAlCalendario() {

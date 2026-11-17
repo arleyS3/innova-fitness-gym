@@ -127,7 +127,7 @@ export function PantallaDetalleSesion() {
       return;
     }
 
-    router.replace('/(tabs)/clases');
+    router.replace('/(socio)/(tabs)/clases');
   }
 
   function compartir() {
