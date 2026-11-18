@@ -24,18 +24,18 @@ Cada responsable aplica los tokens y componentes compartidos en sus pantallas y 
 
 ## Requisitos y trazabilidad
 
-| Requisito visual                             | Referencia de Figma                 | Implementación compartida                       |
-| -------------------------------------------- | ----------------------------------- | ----------------------------------------------- |
-| Colores semánticos y superficies oscuras     | Design System / Color & superficies | `src/theme/colors.ts`                           |
-| Outfit y Plus Jakarta Sans                   | Design System / Sistema tipográfico | `src/theme/typography.ts`                       |
-| Escala de espaciado                          | Design System / Fundamentos         | `src/theme/spacing.ts`                          |
-| Acción principal, secundaria y deshabilitada | Design System / Botones             | `src/components/atoms/Boton.tsx`                |
-| Campo con etiqueta y error                   | Design System / Campo con etiqueta  | `src/components/molecules/CampoConEtiqueta.tsx` |
-| Filtro temporal de selección única           | Design System / Filtro temporal     | `src/components/atoms/FiltroTemporal.tsx`       |
-| Navegación por periodos/fecha                | Design System / Selector de fechas  | `src/components/molecules/SelectorFecha.tsx`    |
-| Información y acción de reserva de una clase | Design System / Tarjeta de clase    | `src/components/organisms/TarjetaClase.tsx`     |
-| Icono de recurso con tamaño coherente        | Guía de iconografía                 | `src/components/atoms/IconoImagen.tsx`          |
-| Navegación móvil de cuatro destinos          | Design System / Navegación inferior | Expo Router en `src/app/(tabs)/_layout.tsx`     |
+| Requisito visual                             | Referencia de Figma                 | Implementación compartida                           |
+| -------------------------------------------- | ----------------------------------- | --------------------------------------------------- |
+| Colores semánticos y superficies oscuras     | Design System / Color & superficies | `src/theme/colors.ts`                               |
+| Outfit y Plus Jakarta Sans                   | Design System / Sistema tipográfico | `src/theme/typography.ts`                           |
+| Escala de espaciado                          | Design System / Fundamentos         | `src/theme/spacing.ts`                              |
+| Acción principal, secundaria y deshabilitada | Design System / Botones             | `src/components/atoms/Boton.tsx`                    |
+| Campo con etiqueta y error                   | Design System / Campo con etiqueta  | `src/components/molecules/CampoConEtiqueta.tsx`     |
+| Filtro temporal de selección única           | Design System / Filtro temporal     | `src/components/atoms/FiltroTemporal.tsx`           |
+| Navegación por periodos/fecha                | Design System / Selector de fechas  | `src/components/molecules/SelectorFecha.tsx`        |
+| Información y acción de reserva de una clase | Design System / Tarjeta de clase    | `src/components/organisms/TarjetaClase.tsx`         |
+| Icono de recurso con tamaño coherente        | Guía de iconografía                 | `src/components/atoms/IconoImagen.tsx`              |
+| Navegación móvil de cuatro destinos          | Design System / Navegación inferior | Expo Router en `src/app/(socio)/(tabs)/_layout.tsx` |
 
 Los componentes se incorporan a las pantallas conforme avanza cada feature; esta tabla no afirma que todas las pantallas de producto estén implementadas.
 

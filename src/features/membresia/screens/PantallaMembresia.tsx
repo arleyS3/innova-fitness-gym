@@ -51,14 +51,27 @@ export function PantallaMembresia() {
     });
   }
 
+  // Tarjeta de plan con su estado ya resuelto: la usan la lista móvil y la grilla web.
+  const tarjetaDePlan = (plan: PlanMembresia) => (
+    <TarjetaPlan
+      key={plan.id}
+      plan={plan}
+      esPlanActual={
+        membresia?.planId === plan.id &&
+        (membresia?.estado === 'activa' || membresia?.estado === 'proxima')
+      }
+      alSeleccionar={manejarSeleccionPlan}
+    />
+  );
+
   return (
     <View style={estilos.pantalla}>
       {/* Selector de pestañas reutilizando el átomo FiltroTemporal */}
-      <View style={estilos.contenedorFiltros}>
+      <View style={[estilos.contenedorFiltros, anchoContenido]}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={estilos.filaFiltros}
+          contentContainerStyle={[estilos.filaFiltros, !esMovil && estilos.filaFiltrosWeb]}
         >
           <FiltroTemporal
             etiqueta="Mi Plan"
@@ -81,6 +94,7 @@ export function PantallaMembresia() {
       <ScrollView
         contentContainerStyle={[
           estilos.contenido,
+          esMovil && estilos.contenidoMovil,
           anchoContenido,
           { paddingBottom: insets.bottom + spacing.xl },
         ]}
@@ -181,19 +195,12 @@ export function PantallaMembresia() {
                 </View>
               </View>
             ) : planes.length > 0 ? (
-              <View style={esMovil ? undefined : estilos.grillaPlanes}>
-                {planes.map((p) => (
-                  <TarjetaPlan
-                    key={p.id}
-                    plan={p}
-                    esPlanActual={
-                      membresia?.planId === p.id &&
-                      (membresia?.estado === 'activa' || membresia?.estado === 'proxima')
-                    }
-                    alSeleccionar={manejarSeleccionPlan}
-                  />
-                ))}
-              </View>
+              // En móvil las tarjetas se apilan sin envoltorio; en web forman la grilla.
+              esMovil ? (
+                planes.map(tarjetaDePlan)
+              ) : (
+                <View style={estilos.grillaPlanes}>{planes.map(tarjetaDePlan)}</View>
+              )
             ) : (
               <View style={estilos.tarjetaVacia}>
                 <Text style={estilos.iconoVacio}>📋</Text>
@@ -280,8 +287,11 @@ const estilos = StyleSheet.create({
     paddingVertical: spacing.xl,
   },
   contenido: {
-    paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
+  },
+  // En móvil la lista conserva su relleno; en web lo aporta la caja centrada.
+  contenidoMovil: {
+    paddingHorizontal: spacing.md,
   },
   grillaPlanes: {
     flexDirection: 'row',
@@ -316,6 +326,10 @@ const estilos = StyleSheet.create({
   filaFiltros: {
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
+  },
+  // En web el relleno horizontal lo aporta la caja centrada del selector.
+  filaFiltrosWeb: {
+    paddingHorizontal: 0,
   },
   iconoVacio: {
     fontSize: 40,

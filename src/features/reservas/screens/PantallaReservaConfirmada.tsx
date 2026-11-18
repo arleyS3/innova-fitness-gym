@@ -61,7 +61,8 @@ export function PantallaReservaConfirmada() {
       : undefined;
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { esEscritorio } = useDispositivoSocio();
+  const { esEscritorio, esTableta } = useDispositivoSocio();
+  const enWebAmplia = esTableta || esEscritorio;
   const detalleQuery = useDetalleSesion(sesionId);
   const instructorQuery = useDetalleSesionInstructor(sesionId);
   const usuarioQuery = useUsuarioActual();
@@ -174,6 +175,7 @@ export function PantallaReservaConfirmada() {
       <ScrollView
         contentContainerStyle={[
           anchoContenido,
+          enWebAmplia && estilos.cajaSinRelleno,
           {
             paddingBottom: ALTO_ACCIONES + insets.bottom + spacing.smPlus,
             paddingTop: ESPACIO_SOBRE_CONTENIDO,
@@ -181,7 +183,13 @@ export function PantallaReservaConfirmada() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[estilos.contenido, esEscritorio && estilos.contenidoEnFila]}>
+        <View
+          style={[
+            estilos.contenido,
+            enWebAmplia && estilos.contenidoWeb,
+            esEscritorio && estilos.contenidoEnFila,
+          ]}
+        >
           <View style={[estilos.mensajeExito, esEscritorio && estilos.columnaEnFila]}>
             <View style={estilos.halo}>
               <View style={estilos.insignia}>
@@ -414,6 +422,15 @@ const estilos = StyleSheet.create({
     paddingBottom: 13.96,
     paddingHorizontal: 20.94,
     paddingTop: 26.18,
+  },
+  // En web la tarjeta ocupa la caja centrada y aporta el relleno interior de 24 px.
+  contenidoWeb: {
+    marginHorizontal: 0,
+    paddingHorizontal: spacing.lg,
+  },
+  // La caja centrada aporta el relleno: la tarjeta no lo duplica.
+  cajaSinRelleno: {
+    paddingHorizontal: 0,
   },
   // Desde 1200 px el mensaje de éxito va a la izquierda y el ticket a la derecha.
   contenidoEnFila: {

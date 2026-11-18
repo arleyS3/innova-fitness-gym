@@ -28,6 +28,14 @@ Las URLs no cambian: las pantallas se movieron a `src/app/(socio)` y el grupo no
 ruta. `/`, `/clases`, `/progreso`, `/perfil`, `/reservas`, `/membresia`, `/asistencias`,
 `/notificaciones` y `/acceso-qr` siguen siendo las mismas.
 
+### Caja de contenido y columna de lectura
+
+`useEstiloContenidoSocio()` devuelve desde 768 px una caja centrada de 628 / 1128 px con
+`paddingHorizontal: spacing.lg` (24) **dentro** de la caja. La columna de lectura efectiva es
+uniforme en todas las pantallas: **580 px en tableta y 1080 px en escritorio**. El relleno
+horizontal de cada pantalla (`spacing.lg` en la mayoría) queda activo sólo en móvil; en web lo
+aporta el hook para que el borde de texto coincida al navegar entre pantallas.
+
 ## Por qué copia el patrón de administración
 
 `src/app/administracion/_layout.tsx` ya resuelve esta decisión en el repo: construye **una** pila,

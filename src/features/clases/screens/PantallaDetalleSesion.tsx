@@ -42,7 +42,7 @@ import { useDetalleSesionInstructor } from '../hooks/useDetalleSesionInstructor'
 /** Medidas del frame `89:3233`, que está a escala real (390 × 844). */
 const ALTO_HERO = 218;
 const ALTO_BARRA = 84;
-/** El frame inset la columna de detalles 33 px y le suma 20 px de padding. */
+/** El frame inset la columna de detalles 33 px y le suma 20 px de padding (sólo móvil). */
 const MARGEN_DETALLES = 53;
 /** El frame deja 47 px entre el encabezado y el hero, igual que el frame de Inicio. */
 const ESPACIO_SOBRE_HERO = 47;
@@ -96,7 +96,7 @@ export function PantallaDetalleSesion() {
   const { esTableta, esEscritorio } = useDispositivoSocio();
   const enWebAmplia = esTableta || esEscritorio;
   const estiloContenedor = useEstiloContenidoSocio();
-  // Desde 1200 px, con sesión y horario disponibles, el detalle abre en dos columnas.
+  // Desde 1200 px el hero va a ancho completo y debajo la grilla 7/5 del tablero 06.
   const enDosColumnas = esEscritorio && Boolean(sesion && horario);
 
   function reservar() {
@@ -202,10 +202,7 @@ export function PantallaDetalleSesion() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <ContenedorContenido
-          esAmplia={enWebAmplia}
-          estilo={[estiloContenedor, enDosColumnas && estilos.contenedorDosColumnas]}
-        >
+        <ContenedorContenido esAmplia={enWebAmplia} estilo={estiloContenedor}>
           {estadoParametro.tipo !== 'valido' ? (
             <View accessibilityRole="alert" style={estilos.estado}>
               <Text style={estilos.tituloEstado}>
@@ -248,7 +245,7 @@ export function PantallaDetalleSesion() {
             </View>
           ) : sesion && horario ? (
             <>
-              <View style={[estilos.hero, esEscritorio && estilos.heroEscritorio]}>
+              <View style={estilos.hero}>
                 {portadaClase(sesion.clase) ? (
                   <Image
                     accessible={false}
@@ -311,99 +308,117 @@ export function PantallaDetalleSesion() {
                 </View>
               </View>
 
-              <View style={[estilos.detalles, esEscritorio && estilos.detallesEscritorio]}>
-                <View style={estilos.tarjetaAgenda}>
-                  <View style={estilos.filaAgenda}>
-                    <View style={estilos.info}>
-                      <CajaIcono
-                        colorIcono={colors.textSecondary}
-                        fondo={colors.divider}
-                        icono={ICONOS.calendario}
-                        radio={6.64}
-                        tamano={29.9}
-                        tamanoIcono={14.12}
-                      />
-                      <View style={estilos.textosInfo}>
-                        <Text style={estilos.etiquetaInfo}>{horario.fecha}</Text>
-                        <Text style={estilos.valorInfo}>
-                          {horario.horario} · {horario.duracionMinutos} min
-                        </Text>
+              <View
+                style={[
+                  estilos.detalles,
+                  enWebAmplia && estilos.detallesAmplia,
+                  enDosColumnas && estilos.detallesEnFila,
+                ]}
+              >
+                <ContenedorContenido esAmplia={enDosColumnas} estilo={estilos.columnaPrincipal}>
+                  <View style={estilos.tarjetaAgenda}>
+                    <View style={estilos.filaAgenda}>
+                      <View style={estilos.info}>
+                        <CajaIcono
+                          colorIcono={colors.textSecondary}
+                          fondo={colors.divider}
+                          icono={ICONOS.calendario}
+                          radio={6.64}
+                          tamano={29.9}
+                          tamanoIcono={14.12}
+                        />
+                        <View style={estilos.textosInfo}>
+                          <Text style={estilos.etiquetaInfo}>{horario.fecha}</Text>
+                          <Text style={estilos.valorInfo}>
+                            {horario.horario} · {horario.duracionMinutos} min
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={estilos.divisorVertical} />
+
+                      <View style={estilos.info}>
+                        <CajaIcono
+                          colorIcono={colors.textSecondary}
+                          fondo={colors.divider}
+                          icono={ICONOS.ubicacion}
+                          radio={6.64}
+                          tamano={29.9}
+                          tamanoIcono={14.12}
+                        />
+                        <View style={estilos.textosInfo}>
+                          <Text style={estilos.etiquetaInfo}>Sala</Text>
+                          <Text style={estilos.valorInfo}>
+                            {instructorQuery.data?.sala ?? 'Sin asignar'}
+                          </Text>
+                        </View>
                       </View>
                     </View>
 
-                    <View style={estilos.divisorVertical} />
+                    <View style={estilos.divisor} />
 
-                    <View style={estilos.info}>
-                      <CajaIcono
-                        colorIcono={colors.textSecondary}
-                        fondo={colors.divider}
-                        icono={ICONOS.ubicacion}
-                        radio={6.64}
-                        tamano={29.9}
-                        tamanoIcono={14.12}
-                      />
-                      <View style={estilos.textosInfo}>
-                        <Text style={estilos.etiquetaInfo}>Sala</Text>
-                        <Text style={estilos.valorInfo}>
-                          {instructorQuery.data?.sala ?? 'Sin asignar'}
-                        </Text>
+                    <View style={estilos.filaCoach}>
+                      <View style={estilos.coach}>
+                        <CajaIcono
+                          colorIcono={colors.textSecondary}
+                          fondo={colors.surfaceBadgeDeep}
+                          icono={ICONOS.persona}
+                          radio={radii.pill}
+                          tamano={28.24}
+                          tamanoIcono={14.12}
+                        />
+                        <View style={estilos.datosCoach}>
+                          <Text style={estilos.etiquetaCoach}>ENTRENADOR</Text>
+                          <Text style={estilos.nombreCoach}>
+                            {instructorQuery.data?.instructor
+                              ? `Coach ${instructorQuery.data.instructor}`
+                              : 'A confirmar'}
+                          </Text>
+                        </View>
                       </View>
+
+                      <Etiqueta
+                        estilo={estilos.pildoraCupos}
+                        estiloTexto={estilos.textoCupos}
+                        icono={ICONOS.personasCupo}
+                        tamanoIcono={9.97}
+                        titulo={sesion.cupo === 1 ? '1 cupo' : `${sesion.cupo} cupos`}
+                        tono="exito"
+                      />
                     </View>
                   </View>
 
-                  <View style={estilos.divisor} />
-
-                  <View style={estilos.filaCoach}>
-                    <View style={estilos.coach}>
-                      <CajaIcono
-                        colorIcono={colors.textSecondary}
-                        fondo={colors.surfaceBadgeDeep}
-                        icono={ICONOS.persona}
-                        radio={radii.pill}
-                        tamano={28.24}
-                        tamanoIcono={14.12}
-                      />
-                      <View style={estilos.datosCoach}>
-                        <Text style={estilos.etiquetaCoach}>ENTRENADOR</Text>
-                        <Text style={estilos.nombreCoach}>
-                          {instructorQuery.data?.instructor
-                            ? `Coach ${instructorQuery.data.instructor}`
-                            : 'A confirmar'}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <Etiqueta
-                      estilo={estilos.pildoraCupos}
-                      estiloTexto={estilos.textoCupos}
-                      icono={ICONOS.personasCupo}
-                      tamanoIcono={9.97}
-                      titulo={sesion.cupo === 1 ? '1 cupo' : `${sesion.cupo} cupos`}
-                      tono="exito"
-                    />
+                  <View style={estilos.about}>
+                    <Text style={estilos.tituloAbout}>SOBRE LA CLASE</Text>
+                    <Text style={estilos.textoAbout}>
+                      {sesion.clase.descripcion ?? 'La clase todavía no tiene una descripción.'}
+                    </Text>
                   </View>
-                </View>
+                </ContenedorContenido>
 
-                <View style={estilos.about}>
-                  <Text style={estilos.tituloAbout}>SOBRE LA CLASE</Text>
-                  <Text style={estilos.textoAbout}>
-                    {sesion.clase.descripcion ?? 'La clase todavía no tiene una descripción.'}
-                  </Text>
-                </View>
-
-                <View style={estilos.tarjetaConsejos}>
-                  {CONSEJOS.map((consejo) => (
-                    <View key={consejo.texto} style={estilos.consejo}>
-                      <Image
-                        accessible={false}
-                        resizeMode="contain"
-                        source={consejo.icono}
-                        style={estilos.iconoConsejo}
-                      />
-                      <Text style={estilos.textoConsejo}>{consejo.texto}</Text>
-                    </View>
-                  ))}
-                </View>
+                <ContenedorContenido esAmplia={enDosColumnas} estilo={estilos.columnaLateral}>
+                  <View
+                    style={[
+                      estilos.tarjetaConsejos,
+                      enDosColumnas && estilos.tarjetaConsejosEscritorio,
+                    ]}
+                  >
+                    {CONSEJOS.map((consejo) => (
+                      <View
+                        key={consejo.texto}
+                        style={[estilos.consejo, enDosColumnas && estilos.consejoEscritorio]}
+                      >
+                        <Image
+                          accessible={false}
+                          resizeMode="contain"
+                          source={consejo.icono}
+                          style={estilos.iconoConsejo}
+                        />
+                        <Text style={estilos.textoConsejo}>{consejo.texto}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </ContenedorContenido>
               </View>
             </>
           ) : (
@@ -461,7 +476,7 @@ type ContenedorContenidoProps = {
   estilo?: StyleProp<ViewStyle>;
 };
 
-/** Centra el contenido en web amplia y deja el árbol móvil sin envoltorios. */
+/** Envuelve en web amplia y deja el árbol móvil sin envoltorios. */
 function ContenedorContenido({ children, esAmplia, estilo }: ContenedorContenidoProps) {
   if (!esAmplia) {
     return <>{children}</>;
@@ -529,11 +544,6 @@ const estilos = StyleSheet.create({
     fontSize: 18,
     letterSpacing: -0.3,
     lineHeight: 26,
-  },
-  contenedorDosColumnas: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-    gap: spacing.md,
   },
   hero: {
     height: ALTO_HERO,
@@ -603,11 +613,23 @@ const estilos = StyleSheet.create({
     paddingHorizontal: MARGEN_DETALLES,
     paddingTop: 13.29,
   },
-  heroEscritorio: {
+  // En web la caja centrada ya aporta el relleno horizontal de 24 px.
+  detallesAmplia: {
+    paddingHorizontal: 0,
+    paddingTop: spacing.md,
+  },
+  // Grilla 7/5 del tablero 06: agenda y descripción a la izquierda, consejos a la derecha.
+  detallesEnFila: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  columnaPrincipal: {
     flex: 7,
+    gap: 11.63,
     minWidth: 0,
   },
-  detallesEscritorio: {
+  columnaLateral: {
     flex: 5,
     minWidth: 0,
   },
@@ -722,6 +744,10 @@ const estilos = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 12,
   },
+  // En la columna lateral del tablero 06 los consejos se apilan en vertical.
+  tarjetaConsejosEscritorio: {
+    flexDirection: 'column',
+  },
   consejo: {
     alignItems: 'center',
     backgroundColor: colors.divider,
@@ -730,6 +756,12 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     gap: 4.98,
     padding: 6.64,
+  },
+  // Apilados, cada consejo toma su alto natural en lugar de repartir el ancho.
+  consejoEscritorio: {
+    flexBasis: 'auto',
+    flexGrow: 0,
+    flexShrink: 0,
   },
   iconoConsejo: {
     height: 11.63,

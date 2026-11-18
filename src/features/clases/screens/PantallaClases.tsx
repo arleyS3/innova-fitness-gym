@@ -100,7 +100,10 @@ export function PantallaClases() {
   return (
     <View style={estilos.pantalla}>
       <EncabezadoConectado />
-      <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={enWebAmplia ? estilos.contenidoWeb : estilos.contenido}
+        showsVerticalScrollIndicator={false}
+      >
         <ContenedorContenido esAmplia={enWebAmplia} estilo={estiloContenedor}>
           <Text accessibilityRole="header" style={estilos.titulo}>
             CLASES GRUPALES
@@ -203,6 +206,11 @@ const estilos = StyleSheet.create({
     gap: spacing.lg,
     paddingBottom: spacing.xxl,
     paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+  },
+  contenidoWeb: {
+    gap: spacing.lg,
+    paddingBottom: spacing.xxl,
     paddingTop: spacing.lg,
   },
   contenedorContenido: {

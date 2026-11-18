@@ -1,5 +1,7 @@
 import { Platform, useWindowDimensions, type ViewStyle } from 'react-native';
 
+import { spacing } from './spacing';
+
 /**
  * Ancho desde el cual la web del socio reemplaza la tab bar por la navegación lateral.
  *
@@ -61,6 +63,7 @@ export function useDispositivoSocio(): DispositivoSocio {
 const CONTENEDOR_TABLETA: ViewStyle = {
   alignSelf: 'center',
   maxWidth: ANCHO_CONTENIDO_TABLETA,
+  paddingHorizontal: spacing.lg,
   width: '100%',
 };
 
@@ -68,6 +71,7 @@ const CONTENEDOR_TABLETA: ViewStyle = {
 const CONTENEDOR_ESCRITORIO: ViewStyle = {
   alignSelf: 'center',
   maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
+  paddingHorizontal: spacing.lg,
   width: '100%',
 };
 
@@ -76,8 +80,10 @@ const CONTENEDOR_ESCRITORIO: ViewStyle = {
  *
  * Es el único lugar donde se decide ese tope: las pantallas del socio aplican el estilo que
  * devuelve este hook en lugar de repetir `maxWidth`, `alignSelf` y `width` en cada archivo
- * (`odd/tasks/socio-web-responsive.md`, S5). Los márgenes horizontales de cada pantalla quedan
- * dentro de la caja, así que la composición móvil no cambia.
+ * (`odd/tasks/socio-web-responsive.md`, S5). La caja también aporta su relleno interior
+ * (`spacing.lg`), así que la columna de lectura queda en 580 / 1080 px en todas las pantallas y
+ * cada pantalla deja de repetir su propio relleno horizontal en web. El hook es `null` en móvil,
+ * así que la composición móvil conserva los rellenos de cada pantalla.
  *
  * @returns El estilo del contenedor, o `null` en móvil para conservar el ancho completo.
  */

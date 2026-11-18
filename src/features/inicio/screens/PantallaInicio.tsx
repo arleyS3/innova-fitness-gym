@@ -48,7 +48,11 @@ export function PantallaInicio() {
   const { resumen, cargando, error, reintentar, detalleSesion } = useResumenInicio();
   const sesionesPendientes = cargando ? SIN_DATO : String(resumen.reservasDeLaSemana);
 
-  const contenido = [estilos.contenido, { paddingTop: ESPACIO_SUPERIOR_HERO }];
+  const contenido = [
+    estilos.contenido,
+    !enWebAmplia && estilos.contenidoMovil,
+    { paddingTop: ESPACIO_SUPERIOR_HERO },
+  ];
 
   return (
     <View style={estilos.pantalla}>
@@ -394,6 +398,9 @@ const estilos = StyleSheet.create({
   contenido: {
     gap: 20,
     paddingBottom: spacing.xl,
+  },
+  // En móvil la lista conserva su relleno; en web lo aporta la caja centrada.
+  contenidoMovil: {
     paddingHorizontal: spacing.lg,
   },
   contenedorContenido: {
@@ -557,8 +564,9 @@ const estilos = StyleSheet.create({
     flex: 1,
   },
   enlaceTarjetaAmplia: {
-    flexBasis: '31%',
-    flexGrow: 0,
+    // Las dos métricas del socio se reparten la fila completa: dos mitades menos el hueco.
+    flexBasis: '48%',
+    flexGrow: 1,
     flexShrink: 1,
   },
   tarjetaMetrica: {

@@ -72,11 +72,34 @@ const GRUPOS = [
 ] as const;
 
 /**
+ * Rutas de detalle que pertenecen a un destino de la barra.
+ *
+ * El catálogo abre el detalle en `/clase/<id>` y la reserva confirmada en
+ * `/reserva-confirmada`; sin este mapa la barra no marcaría ningún destino activo en esas
+ * pantallas.
+ */
+const DESTINOS_SECUNDARIOS = [
+  { prefijo: '/clase', destino: '/clases' },
+  { prefijo: '/reserva-confirmada', destino: '/reservas' },
+] as const;
+
+/**
+ * Decide si una ruta cae bajo un prefijo sin confundir segmentos.
+ *
+ * `/clase/abc` cae bajo `/clase`, pero `/clases` no.
+ */
+function bajoPrefijo(rutaActual: string, prefijo: string): boolean {
+  return rutaActual === prefijo || rutaActual.startsWith(`${prefijo}/`);
+}
+
+/**
  * Decide si un enlace corresponde a la ruta activa.
  *
  * `usePathname()` no incluye los segmentos de grupo de Expo Router, por eso la comparación
  * usa la ruta canónica y sólo acepta el prefijo en un límite de segmento. El inicio se
- * compara exacto para que no quede activo en todas las rutas.
+ * compara exacto para que no quede activo en todas las rutas. Las rutas de detalle se
+ * resuelven contra el destino que las contiene (`/clase/<id>` → Clases, `/reserva-confirmada`
+ * → Reservas).
  *
  * @param rutaActual - Ruta que devuelve `usePathname()`.
  * @param ruta - Ruta canónica del enlace.
@@ -87,7 +110,13 @@ function estaActivo(rutaActual: string, ruta: string): boolean {
     return rutaActual === '/';
   }
 
-  return rutaActual === ruta || rutaActual.startsWith(`${ruta}/`);
+  if (bajoPrefijo(rutaActual, ruta)) {
+    return true;
+  }
+
+  return DESTINOS_SECUNDARIOS.some(
+    (destino) => destino.destino === ruta && bajoPrefijo(rutaActual, destino.prefijo),
+  );
 }
 
 /**

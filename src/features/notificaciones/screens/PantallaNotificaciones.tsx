@@ -23,7 +23,7 @@ type FiltroCategoria = 'todas' | TipoNotificacion;
 /** Pantalla de notificaciones del socio con filtros por categoría y marcado de lectura. */
 export function PantallaNotificaciones() {
   const insets = useSafeAreaInsets();
-  const { esEscritorio } = useDispositivoSocio();
+  const { esEscritorio, esMovil } = useDispositivoSocio();
   const contenedor = useEstiloContenidoSocio();
   const [filtroActivo, setFiltroActivo] = useState<FiltroCategoria>('todas');
 
@@ -61,7 +61,7 @@ export function PantallaNotificaciones() {
   return (
     <View style={estilos.pantalla}>
       {/* Barra de acción rápida y contador */}
-      <View style={estilos.cabeceraResumen}>
+      <View style={[estilos.cabeceraResumen, contenedor]}>
         <View style={estilos.infoNoLeidas}>
           <Text style={estilos.tituloSeccion}>Centro de Avisos</Text>
           <Text style={estilos.subtituloNoLeidas}>
@@ -99,11 +99,11 @@ export function PantallaNotificaciones() {
       ) : null}
 
       {/* Barra de filtros reutilizando FiltroTemporal */}
-      <View style={estilos.contenedorFiltros}>
+      <View style={[estilos.contenedorFiltros, contenedor]}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={estilos.filaFiltros}
+          contentContainerStyle={[estilos.filaFiltros, !esMovil && estilos.filaFiltrosWeb]}
         >
           <FiltroTemporal
             etiqueta="Todas"
@@ -132,6 +132,7 @@ export function PantallaNotificaciones() {
       <ScrollView
         contentContainerStyle={[
           estilos.contenido,
+          esMovil && estilos.contenidoMovil,
           { paddingBottom: insets.bottom + spacing.xl },
           contenedor,
         ]}
@@ -233,8 +234,11 @@ const estilos = StyleSheet.create({
     width: '50%',
   },
   contenido: {
-    paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
+  },
+  // En móvil la lista conserva su relleno; en web lo aporta la caja centrada.
+  contenidoMovil: {
+    paddingHorizontal: spacing.md,
   },
   contenedorFiltros: {
     backgroundColor: colors.background,
@@ -252,6 +256,10 @@ const estilos = StyleSheet.create({
   filaFiltros: {
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
+  },
+  // En web el relleno horizontal lo aporta la caja centrada del selector.
+  filaFiltrosWeb: {
+    paddingHorizontal: 0,
   },
   iconoVacio: {
     fontSize: 40,

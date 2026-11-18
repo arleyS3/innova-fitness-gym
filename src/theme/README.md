@@ -37,7 +37,10 @@ el resto del viewport y cada pantalla centra su contenido con el tope que le cor
 
 `useEstiloContenidoSocio()` devuelve ese tope ya resuelto: `null` en móvil, y en tableta y
 escritorio `{ width: '100%', maxWidth: ANCHO_CONTENIDO_TABLETA | ANCHO_CONTENIDO_ESCRITORIO,
-alignSelf: 'center' }`. Las pantallas lo aplican en el `contentContainerStyle` de su lista o en
-el `View` que envuelve su contenido, sin repetir `maxWidth`, `alignSelf` ni `width` en cada
-archivo. Como los márgenes horizontales de cada pantalla quedan dentro de la caja centrada, el
-render móvil no cambia.
+alignSelf: 'center', paddingHorizontal: spacing.lg }`. Las pantallas lo aplican en el
+`contentContainerStyle` de su lista o en el `View` que envuelve su contenido, sin repetir
+`maxWidth`, `alignSelf`, `width` ni el relleno horizontal en cada archivo. La caja mide 628 / 1128
+px y su relleno interior de 24 px deja una columna de lectura efectiva de 580 / 1080 px, igual en
+todas las pantallas del socio. Las pantallas que todavía aplican su propio relleno horizontal lo
+conservan para móvil: en tableta y escritorio la caja lo reemplaza, así que el relleno neto dentro
+de la caja es siempre `spacing.lg`.
