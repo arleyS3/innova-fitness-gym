@@ -22,14 +22,13 @@ import { useResumenInicio } from '@/features/inicio/hooks/useResumenInicio';
 import { useMembresiaActual, type EstadoMembresia } from '@/features/membresia';
 import { useMisReservas } from '@/features/reservas/hooks/useMisReservas';
 import {
-  ANCHO_CONTENIDO_ESCRITORIO,
-  ANCHO_CONTENIDO_TABLETA,
   colors,
   fontFamily,
   radii,
   spacing,
   typography,
   useDispositivoSocio,
+  useEstiloContenidoSocio,
 } from '@/theme';
 
 import { EncabezadoConectado } from '../components/EncabezadoConectado';
@@ -90,24 +89,6 @@ function ContenedorOpcional({ activo, estilo, children }: PropiedadesContenedorO
 }
 
 /**
- * Estilo del contenedor centrado del contenido según el ancho del armazón.
- *
- * En móvil devuelve `undefined`: la pantalla conserva exactamente los estilos de siempre y el
- * ancho completo de la tab bar.
- */
-function estiloDeContenedor(esTableta: boolean, esEscritorio: boolean) {
-  if (esTableta) {
-    return estilos.contenidoTableta;
-  }
-
-  if (esEscritorio) {
-    return estilos.contenidoEscritorio;
-  }
-
-  return undefined;
-}
-
-/**
  * Perfil del socio según el frame `28:1131`.
  *
  * Reúne la identidad, las métricas reales, los accesos a membresía y
@@ -129,8 +110,8 @@ export function PantallaPerfil() {
   const { resumen, cargando: cargandoResumen, error: errorResumen } = useResumenInicio();
   const { data: asistencias } = useHistorialAsistencias();
   const { reservasQuery } = useMisReservas();
-  const { esTableta, esEscritorio } = useDispositivoSocio();
-  const contenedor = estiloDeContenedor(esTableta, esEscritorio);
+  const { esEscritorio } = useDispositivoSocio();
+  const contenedor = useEstiloContenidoSocio();
 
   const nombre = usuarioQuery.data?.nombreVisible?.trim();
   const iniciales = obtenerIniciales(nombre);
@@ -472,18 +453,6 @@ const estilos = StyleSheet.create({
     paddingBottom: spacing.xl,
     paddingHorizontal: spacing.lg,
     paddingTop: 64,
-  },
-  // Desde tableta el contenido se centra en el ancho del contrato; los márgenes de 24
-  // quedan dentro de la caja, así que la composición móvil no cambia.
-  contenidoEscritorio: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
-    width: '100%',
-  },
-  contenidoTableta: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_TABLETA,
-    width: '100%',
   },
   // Dos columnas del tablero 12: identidad y métricas a la izquierda, accesos a la derecha.
   rejilla: {

@@ -5,13 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import {
-  ANCHO_CONTENIDO_ESCRITORIO,
-  ANCHO_CONTENIDO_TABLETA,
   colors,
   fontFamily,
   radii,
   spacing,
   useDispositivoSocio,
+  useEstiloContenidoSocio,
 } from '@/theme';
 
 import { TarjetaNotificacion } from '../components/TarjetaNotificacion';
@@ -21,29 +20,11 @@ import { useNotificaciones } from '../hooks/useNotificaciones';
 
 type FiltroCategoria = 'todas' | TipoNotificacion;
 
-/**
- * Estilo del contenedor centrado del contenido según el ancho del armazón.
- *
- * En móvil devuelve `undefined`: la pantalla conserva exactamente los estilos de siempre y el
- * ancho completo de la tab bar.
- */
-function estiloDeContenedor(esTableta: boolean, esEscritorio: boolean) {
-  if (esTableta) {
-    return estilos.contenidoTableta;
-  }
-
-  if (esEscritorio) {
-    return estilos.contenidoEscritorio;
-  }
-
-  return undefined;
-}
-
 /** Pantalla de notificaciones del socio con filtros por categoría y marcado de lectura. */
 export function PantallaNotificaciones() {
   const insets = useSafeAreaInsets();
-  const { esTableta, esEscritorio } = useDispositivoSocio();
-  const contenedor = estiloDeContenedor(esTableta, esEscritorio);
+  const { esEscritorio } = useDispositivoSocio();
+  const contenedor = useEstiloContenidoSocio();
   const [filtroActivo, setFiltroActivo] = useState<FiltroCategoria>('todas');
 
   const notificacionesQuery = useNotificaciones();
@@ -254,17 +235,6 @@ const estilos = StyleSheet.create({
   contenido: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
-  },
-  // El contenedor suma ancho máximo y centrado; los márgenes de 16 quedan dentro de la caja.
-  contenidoEscritorio: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
-    width: '100%',
-  },
-  contenidoTableta: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_TABLETA,
-    width: '100%',
   },
   contenedorFiltros: {
     backgroundColor: colors.background,

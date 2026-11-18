@@ -25,13 +25,12 @@ import { mensajeErrorReserva } from '@/features/reservas/domain/mensajeErrorRese
 import { useMisReservas } from '@/features/reservas/hooks/useMisReservas';
 import { useReservarSesion } from '@/features/reservas/hooks/useReservarSesion';
 import {
-  ANCHO_CONTENIDO_ESCRITORIO,
-  ANCHO_CONTENIDO_TABLETA,
   colors,
   fontFamily,
   radii,
   spacing,
   useDispositivoSocio,
+  useEstiloContenidoSocio,
 } from '@/theme';
 
 import { portadaClase } from '../components/portadaClase';
@@ -96,13 +95,9 @@ export function PantallaDetalleSesion() {
   );
   const { esTableta, esEscritorio } = useDispositivoSocio();
   const enWebAmplia = esTableta || esEscritorio;
-  const estiloContenedor = esEscritorio
-    ? sesion && horario
-      ? estilos.contenedorEscritorioDosColumnas
-      : estilos.contenedorEscritorio
-    : esTableta
-      ? estilos.contenedorTableta
-      : undefined;
+  const estiloContenedor = useEstiloContenidoSocio();
+  // Desde 1200 px, con sesión y horario disponibles, el detalle abre en dos columnas.
+  const enDosColumnas = esEscritorio && Boolean(sesion && horario);
 
   function reservar() {
     if (!sesion || reservaEnCurso.current || reservarMutation.isPending) {
@@ -207,7 +202,10 @@ export function PantallaDetalleSesion() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <ContenedorContenido esAmplia={enWebAmplia} estilo={estiloContenedor}>
+        <ContenedorContenido
+          esAmplia={enWebAmplia}
+          estilo={[estiloContenedor, enDosColumnas && estilos.contenedorDosColumnas]}
+        >
           {estadoParametro.tipo !== 'valido' ? (
             <View accessibilityRole="alert" style={estilos.estado}>
               <Text style={estilos.tituloEstado}>
@@ -469,7 +467,7 @@ function ContenedorContenido({ children, esAmplia, estilo }: ContenedorContenido
     return <>{children}</>;
   }
 
-  return <View style={[estilos.contenedorContenido, estilo]}>{children}</View>;
+  return <View style={estilo}>{children}</View>;
 }
 
 type EstadoParametroSesion =
@@ -532,23 +530,10 @@ const estilos = StyleSheet.create({
     letterSpacing: -0.3,
     lineHeight: 26,
   },
-  contenedorContenido: {
-    width: '100%',
-  },
-  contenedorTableta: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_TABLETA,
-  },
-  contenedorEscritorio: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
-  },
-  contenedorEscritorioDosColumnas: {
+  contenedorDosColumnas: {
     alignItems: 'flex-start',
-    alignSelf: 'center',
     flexDirection: 'row',
     gap: spacing.md,
-    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
   },
   hero: {
     height: ALTO_HERO,

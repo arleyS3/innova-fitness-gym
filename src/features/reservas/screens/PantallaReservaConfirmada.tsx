@@ -16,13 +16,12 @@ import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import {
-  ANCHO_CONTENIDO_ESCRITORIO,
-  ANCHO_CONTENIDO_TABLETA,
   colors,
   fontFamily,
   radii,
   spacing,
   useDispositivoSocio,
+  useEstiloContenidoSocio,
 } from '@/theme';
 
 import { agregarClaseAlCalendario } from '../calendar/agregarClaseAlCalendario';
@@ -62,19 +61,14 @@ export function PantallaReservaConfirmada() {
       : undefined;
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { esEscritorio, esTableta } = useDispositivoSocio();
+  const { esEscritorio } = useDispositivoSocio();
   const detalleQuery = useDetalleSesion(sesionId);
   const instructorQuery = useDetalleSesionInstructor(sesionId);
   const usuarioQuery = useUsuarioActual();
   const politicaQuery = usePoliticaCancelacion();
   const [agregando, setAgregando] = useState(false);
   const aviso = useMensajeModal();
-  // Por debajo de 768 px no se aplica ningún ancho máximo: el móvil conserva su render.
-  const anchoContenido = esEscritorio
-    ? estilos.contenidoEscritorio
-    : esTableta
-      ? estilos.contenidoTableta
-      : null;
+  const anchoContenido = useEstiloContenidoSocio();
 
   const sesion = detalleQuery.data;
   const horario = sesion ? formatearSesionEnLima(sesion.inicio, sesion.fin) : null;
@@ -420,16 +414,6 @@ const estilos = StyleSheet.create({
     paddingBottom: 13.96,
     paddingHorizontal: 20.94,
     paddingTop: 26.18,
-  },
-  contenidoTableta: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_TABLETA,
-    width: '100%',
-  },
-  contenidoEscritorio: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
-    width: '100%',
   },
   // Desde 1200 px el mensaje de éxito va a la izquierda y el ticket a la derecha.
   contenidoEnFila: {

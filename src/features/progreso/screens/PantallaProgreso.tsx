@@ -3,16 +3,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
 import { EncabezadoConectado } from '@/features/perfil';
-import {
-  ANCHO_CONTENIDO_ESCRITORIO,
-  ANCHO_CONTENIDO_TABLETA,
-  colors,
-  fontFamily,
-  radii,
-  spacing,
-  typography,
-  useDispositivoSocio,
-} from '@/theme';
+import { colors, fontFamily, radii, spacing, typography, useEstiloContenidoSocio } from '@/theme';
 
 import { EsqueletoProgreso } from '../components/EsqueletoProgreso';
 import { GraficaPeso } from '../components/GraficaPeso';
@@ -34,24 +25,6 @@ import {
   resumirSemana,
 } from '../domain/progresoPersonal';
 import { useProgresoPersonal } from '../hooks/useProgresoPersonal';
-
-/**
- * Estilo del contenedor centrado del contenido según el ancho del armazón.
- *
- * En móvil devuelve `undefined`: la pantalla conserva exactamente los estilos de siempre y el
- * ancho completo de la tab bar.
- */
-function estiloDeContenedor(esTableta: boolean, esEscritorio: boolean) {
-  if (esTableta) {
-    return estilos.contenidoTableta;
-  }
-
-  if (esEscritorio) {
-    return estilos.contenidoEscritorio;
-  }
-
-  return undefined;
-}
 
 /** Leyenda del gráfico: punto relleno para lo real y guion para la meta. */
 function Leyenda() {
@@ -157,8 +130,7 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 /** Pantalla de progreso del socio, según el diseño de Figma. */
 export function PantallaProgreso() {
   const progresoQuery = useProgresoPersonal();
-  const { esTableta, esEscritorio } = useDispositivoSocio();
-  const contenedor = estiloDeContenedor(esTableta, esEscritorio);
+  const contenedor = useEstiloContenidoSocio();
 
   return (
     <View style={estilos.areaSegura}>
@@ -233,18 +205,6 @@ const estilos = StyleSheet.create({
     // Frame 186:1023 (escala real): márgenes de 24 y título 16 px bajo el encabezado.
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-  },
-  // Desde tableta el contenido se centra en el ancho del contrato; los márgenes de 24
-  // quedan dentro de la caja, así que la composición móvil no cambia.
-  contenidoEscritorio: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
-    width: '100%',
-  },
-  contenidoTableta: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_TABLETA,
-    width: '100%',
   },
   detalleError: {
     color: colors.textMuted,

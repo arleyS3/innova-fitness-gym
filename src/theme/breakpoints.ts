@@ -1,4 +1,4 @@
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform, useWindowDimensions, type ViewStyle } from 'react-native';
 
 /**
  * Ancho desde el cual la web del socio reemplaza la tab bar por la navegación lateral.
@@ -55,4 +55,42 @@ export function useDispositivoSocio(): DispositivoSocio {
     esEscritorio: esWeb && width >= ANCHO_CORTE_ESCRITORIO,
     ancho: width,
   };
+}
+
+/** Contenedor centrado del contenido del socio en tableta. */
+const CONTENEDOR_TABLETA: ViewStyle = {
+  alignSelf: 'center',
+  maxWidth: ANCHO_CONTENIDO_TABLETA,
+  width: '100%',
+};
+
+/** Contenedor centrado del contenido del socio en escritorio. */
+const CONTENEDOR_ESCRITORIO: ViewStyle = {
+  alignSelf: 'center',
+  maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
+  width: '100%',
+};
+
+/**
+ * Estilo del contenedor centrado que topa el contenido del socio con su ancho de lectura.
+ *
+ * Es el único lugar donde se decide ese tope: las pantallas del socio aplican el estilo que
+ * devuelve este hook en lugar de repetir `maxWidth`, `alignSelf` y `width` en cada archivo
+ * (`odd/tasks/socio-web-responsive.md`, S5). Los márgenes horizontales de cada pantalla quedan
+ * dentro de la caja, así que la composición móvil no cambia.
+ *
+ * @returns El estilo del contenedor, o `null` en móvil para conservar el ancho completo.
+ */
+export function useEstiloContenidoSocio(): ViewStyle | null {
+  const { esTableta, esEscritorio } = useDispositivoSocio();
+
+  if (esTableta) {
+    return CONTENEDOR_TABLETA;
+  }
+
+  if (esEscritorio) {
+    return CONTENEDOR_ESCRITORIO;
+  }
+
+  return null;
 }

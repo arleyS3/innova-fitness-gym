@@ -16,14 +16,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { useMembresiaActual, type Membresia } from '@/features/membresia';
-import {
-  ANCHO_CONTENIDO_ESCRITORIO,
-  ANCHO_CONTENIDO_TABLETA,
-  colors,
-  radii,
-  spacing,
-  useDispositivoSocio,
-} from '@/theme';
+import { colors, radii, spacing, useDispositivoSocio, useEstiloContenidoSocio } from '@/theme';
 
 import { EncabezadoConectado } from '@/features/perfil';
 import type { DetalleSesion } from '../domain/DetalleSesion';
@@ -45,11 +38,7 @@ const ESPACIO_SUPERIOR_HERO = 47;
 export function PantallaInicio() {
   const { esTableta, esEscritorio } = useDispositivoSocio();
   const enWebAmplia = esTableta || esEscritorio;
-  const estiloContenedor = esTableta
-    ? estilos.contenedorTableta
-    : esEscritorio
-      ? estilos.contenedorEscritorio
-      : undefined;
+  const estiloContenedor = useEstiloContenidoSocio();
   const usuarioQuery = useUsuarioActual();
 
   const membresiaQuery = useMembresiaActual();
@@ -409,15 +398,6 @@ const estilos = StyleSheet.create({
   },
   contenedorContenido: {
     gap: 20,
-    width: '100%',
-  },
-  contenedorTableta: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_TABLETA,
-  },
-  contenedorEscritorio: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
   },
   estadoSesion: {
     alignItems: 'center',

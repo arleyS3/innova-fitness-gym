@@ -6,6 +6,7 @@ export {
   ANCHO_CORTE_TABLETA,
   ANCHO_RAIL_SOCIO,
   useDispositivoSocio,
+  useEstiloContenidoSocio,
   type DispositivoSocio,
 } from './breakpoints';
 export { colors } from './colors';

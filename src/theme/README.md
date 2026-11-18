@@ -2,7 +2,7 @@
 
 Esta carpeta conserva nombres estructurales en inglés para que sean reconocibles en el ecosistema React Native. Importá los tokens desde `@/theme`.
 
-- `breakpoints.ts`: contrato responsive del socio. Cortes en 768 y 1200 px, anchos de la navegación lateral (248 / 76 px), anchos de contenido (628 / 1128 px) y el hook que traduce el ancho de la ventana a las banderas del dispositivo.
+- `breakpoints.ts`: contrato responsive del socio. Cortes en 768 y 1200 px, anchos de la navegación lateral (248 / 76 px), anchos de contenido (628 / 1128 px) y los hooks que traducen el ancho de la ventana a las banderas del dispositivo y al contenedor centrado del contenido.
 - `colors.ts`: roles de color compartidos. Incluye la paleta de Figma, las veladuras de superficie, los brillos de acción y las veladuras de estado.
 - `radii.ts`: radios de la interfaz (`xs` a `pill`).
 - `spacing.ts`: escala de espaciado común.
@@ -34,3 +34,10 @@ tamaño de la ventana. En web, `< 768` es móvil, `768–1199` es tableta y `>= 
 
 Los anchos de contenido son topes de lectura para las pantallas, no del armazón: el panel ocupa
 el resto del viewport y cada pantalla centra su contenido con el tope que le corresponde.
+
+`useEstiloContenidoSocio()` devuelve ese tope ya resuelto: `null` en móvil, y en tableta y
+escritorio `{ width: '100%', maxWidth: ANCHO_CONTENIDO_TABLETA | ANCHO_CONTENIDO_ESCRITORIO,
+alignSelf: 'center' }`. Las pantallas lo aplican en el `contentContainerStyle` de su lista o en
+el `View` que envuelve su contenido, sin repetir `maxWidth`, `alignSelf` ni `width` en cada
+archivo. Como los márgenes horizontales de cada pantalla quedan dentro de la caja centrada, el
+render móvil no cambia.

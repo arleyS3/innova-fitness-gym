@@ -3,15 +3,7 @@ import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  ANCHO_CONTENIDO_ESCRITORIO,
-  ANCHO_CONTENIDO_TABLETA,
-  colors,
-  radii,
-  spacing,
-  typography,
-  useDispositivoSocio,
-} from '@/theme';
+import { colors, radii, spacing, typography, useEstiloContenidoSocio } from '@/theme';
 
 import { MENSAJE_PASE_NO_EMITIDO } from '../data/SupabasePaseAccesoRepository';
 import { usePaseAcceso } from '../hooks/usePaseAcceso';
@@ -89,13 +81,7 @@ export function PantallaAccesoQR() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const paseQuery = usePaseAcceso();
-  const { esEscritorio, esTableta } = useDispositivoSocio();
-  // Por debajo de 768 px no se aplica ningún ancho máximo: el móvil conserva su render.
-  const anchoContenido = esEscritorio
-    ? estilos.contenidoEscritorio
-    : esTableta
-      ? estilos.contenidoTableta
-      : null;
+  const anchoContenido = useEstiloContenidoSocio();
 
   function volver() {
     if (router.canGoBack()) {
@@ -224,16 +210,6 @@ const estilos = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: spacing.md,
     paddingHorizontal: spacing.md,
-  },
-  contenidoTableta: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_TABLETA,
-    width: '100%',
-  },
-  contenidoEscritorio: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
-    width: '100%',
   },
   zonaPase: {
     alignItems: 'center',

@@ -2,35 +2,10 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { Stack } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
-import {
-  ANCHO_CONTENIDO_ESCRITORIO,
-  ANCHO_CONTENIDO_TABLETA,
-  colors,
-  spacing,
-  typography,
-  useDispositivoSocio,
-} from '@/theme';
+import { colors, spacing, typography, useEstiloContenidoSocio } from '@/theme';
 
 import { TarjetaAsistencia } from '../components/TarjetaAsistencia';
 import { useHistorialAsistencias } from '../hooks/useHistorialAsistencias';
-
-/**
- * Estilo del contenedor centrado del contenido según el ancho del armazón.
- *
- * En móvil devuelve `undefined`: la pantalla conserva exactamente los estilos de siempre y el
- * ancho completo de la tab bar.
- */
-function estiloDeContenedor(esTableta: boolean, esEscritorio: boolean) {
-  if (esTableta) {
-    return estilos.contenidoTableta;
-  }
-
-  if (esEscritorio) {
-    return estilos.contenidoEscritorio;
-  }
-
-  return undefined;
-}
 
 /** Presenta exclusivamente las sesiones con asistencia registrada para el socio. */
 export function PantallaAsistencias() {
@@ -42,8 +17,7 @@ export function PantallaAsistencias() {
     usuarioQuery.isPending ||
     usuarioQuery.isFetching ||
     (usuarioAutenticado && historialQuery.isPending);
-  const { esTableta, esEscritorio } = useDispositivoSocio();
-  const contenedor = estiloDeContenedor(esTableta, esEscritorio);
+  const contenedor = useEstiloContenidoSocio();
 
   return (
     <>
@@ -134,18 +108,6 @@ const estilos = StyleSheet.create({
     paddingBottom: spacing.xxl,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
-  },
-  // Desde tableta el listado se centra en el ancho del contrato y conserva una sola
-  // columna: no se agregan columnas ni tabla, sólo el ancho máximo del armazón.
-  contenidoEscritorio: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
-    width: '100%',
-  },
-  contenidoTableta: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_TABLETA,
-    width: '100%',
   },
   introduccion: {
     gap: spacing.xs,

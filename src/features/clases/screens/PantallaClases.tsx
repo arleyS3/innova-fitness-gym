@@ -17,14 +17,7 @@ import { EncabezadoConectado } from '@/features/perfil';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { mensajeErrorReserva } from '@/features/reservas/domain/mensajeErrorReserva';
 import { useReservarSesion } from '@/features/reservas/hooks/useReservarSesion';
-import {
-  ANCHO_CONTENIDO_ESCRITORIO,
-  ANCHO_CONTENIDO_TABLETA,
-  colors,
-  fontFamily,
-  spacing,
-  useDispositivoSocio,
-} from '@/theme';
+import { colors, fontFamily, spacing, useDispositivoSocio, useEstiloContenidoSocio } from '@/theme';
 
 import { TarjetaSesionClase } from '../components/TarjetaSesionClase';
 import type { FiltroFechaClases, SesionClase } from '../domain/Clase';
@@ -45,11 +38,7 @@ const FILTROS: { etiqueta: string; valor: FiltroFechaClases }[] = [
 export function PantallaClases() {
   const { esTableta, esEscritorio } = useDispositivoSocio();
   const enWebAmplia = esTableta || esEscritorio;
-  const estiloContenedor = esTableta
-    ? estilos.contenedorTableta
-    : esEscritorio
-      ? estilos.contenedorEscritorio
-      : undefined;
+  const estiloContenedor = useEstiloContenidoSocio();
   const estiloTarjeta = esTableta
     ? estilos.tarjetaTableta
     : esEscritorio
@@ -218,15 +207,6 @@ const estilos = StyleSheet.create({
   },
   contenedorContenido: {
     gap: spacing.lg,
-    width: '100%',
-  },
-  contenedorTableta: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_TABLETA,
-  },
-  contenedorEscritorio: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
   },
   titulo: {
     color: colors.text,

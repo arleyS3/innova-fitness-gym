@@ -7,14 +7,13 @@ import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useUsuarioActual } from '@/features/autenticacion';
 import {
-  ANCHO_CONTENIDO_ESCRITORIO,
-  ANCHO_CONTENIDO_TABLETA,
   colors,
   fontFamily,
   radii,
   spacing,
   typography,
   useDispositivoSocio,
+  useEstiloContenidoSocio,
 } from '@/theme';
 
 import { TarjetaMembresiaDigital } from '../components/TarjetaMembresiaDigital';
@@ -30,15 +29,10 @@ type PestanaMembresia = 'mi-plan' | 'planes' | 'pagos';
 /** Pantalla de membresía, catálogo de planes e historial de pagos de Innova Fitness. */
 export function PantallaMembresia() {
   const insets = useSafeAreaInsets();
-  const { esMovil, esEscritorio, esTableta } = useDispositivoSocio();
+  const { esMovil } = useDispositivoSocio();
   const [pestanaActiva, setPestanaActiva] = useState<PestanaMembresia>('mi-plan');
   const aviso = useMensajeModal();
-  // Por debajo de 768 px no se aplica ningún ancho máximo: el móvil conserva su render.
-  const anchoContenido = esEscritorio
-    ? estilos.contenidoEscritorio
-    : esTableta
-      ? estilos.contenidoTableta
-      : null;
+  const anchoContenido = useEstiloContenidoSocio();
 
   const usuarioQuery = useUsuarioActual();
   const membresiaQuery = useMembresiaActual();
@@ -288,16 +282,6 @@ const estilos = StyleSheet.create({
   contenido: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
-  },
-  contenidoTableta: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_TABLETA,
-    width: '100%',
-  },
-  contenidoEscritorio: {
-    alignSelf: 'center',
-    maxWidth: ANCHO_CONTENIDO_ESCRITORIO,
-    width: '100%',
   },
   grillaPlanes: {
     flexDirection: 'row',
