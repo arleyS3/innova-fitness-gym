@@ -63,3 +63,4 @@ supabase/.temp
 supabase/supabase/.temp
 design/**
 .vercel
+.worktrees/
