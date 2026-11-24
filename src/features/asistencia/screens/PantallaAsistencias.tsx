@@ -96,9 +96,11 @@ export function PantallaAsistencias() {
           ) : null}
 
           {usuarioAutenticado && historialQuery.data && historialQuery.data.length > 0 ? (
-            <View style={estilos.lista}>
+            <View style={[estilos.lista, esEscritorio && estilos.rejilla]}>
               {historialQuery.data.map((asistencia) => (
-                <TarjetaAsistencia key={asistencia.reservaId} asistencia={asistencia} />
+                <View key={asistencia.reservaId} style={esEscritorio && estilos.columna}>
+                  <TarjetaAsistencia asistencia={asistencia} />
+                </View>
               ))}
             </View>
           ) : null}
@@ -132,6 +134,15 @@ const estilos = StyleSheet.create({
   },
   lista: {
     gap: spacing.md,
+  },
+  rejilla: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  columna: {
+    flexBasis: '48%',
+    maxWidth: '49%',
+    minWidth: 0,
   },
   estado: {
     alignItems: 'center',
