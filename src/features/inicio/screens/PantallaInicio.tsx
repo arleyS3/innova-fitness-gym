@@ -14,9 +14,18 @@ import { Link } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Etiqueta } from '@/components/atoms/Etiqueta';
+import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { useMembresiaActual, type Membresia } from '@/features/membresia';
-import { colors, radii, spacing, useDispositivoSocio, useEstiloContenidoSocio } from '@/theme';
+import { useNotificaciones } from '@/features/notificaciones';
+import {
+  colors,
+  radii,
+  spacing,
+  typography,
+  useDispositivoSocio,
+  useEstiloContenidoSocio,
+} from '@/theme';
 
 import { EncabezadoConectado } from '@/features/perfil';
 import type { DetalleSesion } from '../domain/DetalleSesion';
@@ -48,11 +57,144 @@ export function PantallaInicio() {
   const { resumen, cargando, error, reintentar, detalleSesion } = useResumenInicio();
   const sesionesPendientes = cargando ? SIN_DATO : String(resumen.reservasDeLaSemana);
 
+  const notificacionesQuery = useNotificaciones();
+  const notificaciones = notificacionesQuery.data ?? [];
+  const hayAvisosSinLeer = notificaciones.some((notificacion) => !notificacion.leida);
+  const nombreVisible = usuarioQuery.data?.nombreVisible?.trim() ?? '';
+
   const contenido = [
     estilos.contenido,
     !enWebAmplia && estilos.contenidoMovil,
     { paddingTop: ESPACIO_SUPERIOR_HERO },
   ];
+
+  if (esEscritorio) {
+    return (
+      <View style={estilos.pantalla}>
+        <BarraSuperiorSocio
+          acciones={
+            <Link asChild href="/notificaciones">
+              <Pressable
+                accessibilityLabel={
+                  hayAvisosSinLeer ? 'Notificaciones, tenés avisos sin leer' : 'Notificaciones'
+                }
+                accessibilityRole="link"
+                style={({ pressed }) => [
+                  estilosEscritorio.accionBarra,
+                  pressed && estilos.presionado,
+                ]}
+              >
+                <Image
+                  accessible={false}
+                  resizeMode="contain"
+                  source={require('../../../../assets/icons/inicio/notifications.png')}
+                  style={[estilosEscritorio.iconoBarra, { tintColor: colors.textSecondary }]}
+                />
+                {hayAvisosSinLeer ? <View style={estilosEscritorio.puntoAviso} /> : null}
+              </Pressable>
+            </Link>
+          }
+          subtitulo="Tu resumen del gimnasio"
+          titulo="Inicio"
+        />
+
+        <ScrollView
+          contentContainerStyle={estilosEscritorio.contenido}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={[estilos.contenedorContenido, estiloContenedor]}>
+            <EstadoSesion
+              alReintentar={() => {
+                reintentar();
+                if (usuarioQuery.isError) {
+                  void usuarioQuery.refetch();
+                }
+              }}
+              cargando={usuarioQuery.isPending}
+              error={usuarioQuery.isError || error}
+            />
+
+            <Text accessibilityRole="header" style={estilosEscritorio.saludo}>
+              {obtenerSaludo()}
+              {nombreVisible ? `, ${nombreVisible}` : ''}
+            </Text>
+            <Text style={estilosEscritorio.resumenSesion}>
+              {cargando
+                ? 'Consultando tu actividad…'
+                : `Llevás ${resumen.asistenciasDelMes} asistencias este mes y una racha de ${resumen.rachaSemanas} semanas.`}
+            </Text>
+
+            <View style={estilosEscritorio.grilla}>
+              <View style={estilosEscritorio.columnaPrincipal}>
+                <View style={estilos.seccionClase}>
+                  <View style={estilos.cabeceraSeccion}>
+                    <Text style={estilos.tituloSeccion}>TU PRÓXIMA CLASE</Text>
+                    <Link href="/reservas" asChild>
+                      <Pressable
+                        accessibilityRole="link"
+                        style={({ pressed }) => [
+                          estilos.enlaceAgenda,
+                          pressed && estilos.presionado,
+                        ]}
+                      >
+                        <Text style={estilos.textoEnlaceAgenda}>Ver agenda</Text>
+                      </Pressable>
+                    </Link>
+                  </View>
+
+                  {resumen.proximaClase ? (
+                    <TarjetaProximaClase detalle={detalleSesion} reserva={resumen.proximaClase} />
+                  ) : (
+                    <TarjetaClaseVacia cargando={cargando} />
+                  )}
+                </View>
+
+                <View style={estilos.seccionMetricas}>
+                  <Link href="/asistencias" asChild>
+                    <Pressable
+                      accessibilityLabel={`Asistencias de este mes: ${cargando ? 'cargando' : resumen.asistenciasDelMes}. Ver historial de asistencias`}
+                      accessibilityRole="link"
+                      style={({ pressed }) => [
+                        estilos.enlaceTarjetaAmplia,
+                        pressed && estilos.presionado,
+                      ]}
+                    >
+                      <TarjetaMetrica
+                        etiqueta="ASISTENCIAS"
+                        icono={require('../../../../assets/icons/inicio/attendance.png')}
+                        periodo="MES"
+                        subtitulo="este mes"
+                        valor={cargando ? SIN_DATO : String(resumen.asistenciasDelMes)}
+                      />
+                    </Pressable>
+                  </Link>
+                  <View style={estilos.enlaceTarjetaAmplia}>
+                    <TarjetaMetrica
+                      etiqueta="RACHA"
+                      icono={require('../../../../assets/icons/inicio/streak.png')}
+                      periodo="RACHA"
+                      subtitulo="semanas"
+                      valor={cargando ? SIN_DATO : String(resumen.rachaSemanas)}
+                    />
+                  </View>
+                </View>
+              </View>
+
+              <View style={estilosEscritorio.lateral}>
+                <TarjetaMembresiaOro
+                  cargando={membresiaQuery.isPending}
+                  membresia={membresia}
+                  nombrePlan={nombrePlan}
+                />
+                <TarjetaPase />
+                <TarjetaAvisos avisos={notificaciones} cargando={notificacionesQuery.isPending} />
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
 
   return (
     <View style={estilos.pantalla}>
@@ -60,42 +202,16 @@ export function PantallaInicio() {
 
       <ScrollView contentContainerStyle={contenido} showsVerticalScrollIndicator={false}>
         <ContenedorContenido esAmplia={enWebAmplia} estilo={estiloContenedor}>
-          {usuarioQuery.isPending ? (
-            <View accessibilityLiveRegion="polite" style={estilos.estadoSesion}>
-              <ActivityIndicator
-                accessibilityLabel="Cargando tu cuenta"
-                color={colors.supportBlue}
-              />
-              <Text style={estilos.textoEstadoSesion}>Cargando tu cuenta…</Text>
-            </View>
-          ) : null}
-
-          {usuarioQuery.isError || error ? (
-            <View
-              accessibilityLiveRegion="polite"
-              accessibilityRole="alert"
-              style={estilos.errorSesion}
-            >
-              <View style={estilos.contenidoError}>
-                <Text style={estilos.tituloError}>No pudimos cargar tu resumen</Text>
-                <Text style={estilos.textoError}>
-                  Tus datos del gimnasio no están disponibles por ahora.
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  reintentar();
-                  if (usuarioQuery.isError) {
-                    void usuarioQuery.refetch();
-                  }
-                }}
-                style={({ pressed }) => [estilos.botonReintentar, pressed && estilos.presionado]}
-              >
-                <Text style={estilos.textoReintentar}>Reintentar</Text>
-              </Pressable>
-            </View>
-          ) : null}
+          <EstadoSesion
+            alReintentar={() => {
+              reintentar();
+              if (usuarioQuery.isError) {
+                void usuarioQuery.refetch();
+              }
+            }}
+            cargando={usuarioQuery.isPending}
+            error={usuarioQuery.isError || error}
+          />
 
           <TarjetaMembresia
             cargando={membresiaQuery.isPending}
@@ -150,26 +266,7 @@ export function PantallaInicio() {
             {resumen.proximaClase ? (
               <TarjetaProximaClase detalle={detalleSesion} reserva={resumen.proximaClase} />
             ) : (
-              <View style={estilos.tarjetaClase}>
-                <View style={estilos.marcaClase}>
-                  <Image
-                    accessible={false}
-                    resizeMode="contain"
-                    source={require('../../../../assets/icons/inicio/reserved-counter.png')}
-                    style={estilos.iconoMarcaClase}
-                  />
-                </View>
-                <View style={estilos.detalleClase}>
-                  <Text style={estilos.tituloVacio}>
-                    {cargando ? 'Consultando tu agenda…' : 'Tu agenda aparecerá aquí'}
-                  </Text>
-                  <Text style={estilos.descripcionVacia}>
-                    {cargando
-                      ? 'Estamos buscando tu próxima clase reservada.'
-                      : 'Reservá una clase para verla acá con su horario y sala.'}
-                  </Text>
-                </View>
-              </View>
+              <TarjetaClaseVacia cargando={cargando} />
             )}
           </View>
         </ContenedorContenido>
@@ -765,5 +862,374 @@ const estilos = StyleSheet.create({
     marginLeft: spacing.sm,
     tintColor: colors.textMuted,
     width: 8,
+  },
+});
+
+/** Props del estado de sesión de la pantalla. */
+type EstadoSesionProps = {
+  cargando: boolean;
+  error: boolean;
+  alReintentar: () => void;
+};
+
+/**
+ * Avisos de carga y de error de la sesión.
+ *
+ * Los dos estados viven en un solo lugar porque el móvil y el escritorio muestran la misma
+ * información mientras no hay datos.
+ */
+function EstadoSesion({ cargando, error, alReintentar }: EstadoSesionProps) {
+  return (
+    <>
+      {cargando ? (
+        <View accessibilityLiveRegion="polite" style={estilos.estadoSesion}>
+          <ActivityIndicator accessibilityLabel="Cargando tu cuenta" color={colors.supportBlue} />
+          <Text style={estilos.textoEstadoSesion}>Cargando tu cuenta…</Text>
+        </View>
+      ) : null}
+
+      {error ? (
+        <View
+          accessibilityLiveRegion="polite"
+          accessibilityRole="alert"
+          style={estilos.errorSesion}
+        >
+          <View style={estilos.contenidoError}>
+            <Text style={estilos.tituloError}>No pudimos cargar tu resumen</Text>
+            <Text style={estilos.textoError}>
+              Tus datos del gimnasio no están disponibles por ahora.
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={alReintentar}
+            style={({ pressed }) => [estilos.botonReintentar, pressed && estilos.presionado]}
+          >
+            <Text style={estilos.textoReintentar}>Reintentar</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+/** Props del bloque sin próxima clase. */
+type TarjetaClaseVaciaProps = {
+  cargando: boolean;
+};
+
+/** Estado vacío de la próxima clase, compartido por móvil y escritorio. */
+function TarjetaClaseVacia({ cargando }: TarjetaClaseVaciaProps) {
+  return (
+    <View style={estilos.tarjetaClase}>
+      <View style={estilos.marcaClase}>
+        <Image
+          accessible={false}
+          resizeMode="contain"
+          source={require('../../../../assets/icons/inicio/reserved-counter.png')}
+          style={estilos.iconoMarcaClase}
+        />
+      </View>
+      <View style={estilos.detalleClase}>
+        <Text style={estilos.tituloVacio}>
+          {cargando ? 'Consultando tu agenda…' : 'Tu agenda aparecerá aquí'}
+        </Text>
+        <Text style={estilos.descripcionVacia}>
+          {cargando
+            ? 'Estamos buscando tu próxima clase reservada.'
+            : 'Reservá una clase para verla acá con su horario y sala.'}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** Props de la tarjeta de membresía del lateral. */
+type TarjetaMembresiaOroProps = {
+  membresia: Membresia | null;
+  nombrePlan?: string;
+  cargando: boolean;
+};
+
+/**
+ * Membresía del socio en la columna lateral del Inicio de escritorio.
+ *
+ * Usa el mismo estado y la misma fecha que la tarjeta del móvil; el oro sólo aparece cuando
+ * hay plan, porque es el acento de membresía del sistema.
+ */
+function TarjetaMembresiaOro({ membresia, nombrePlan, cargando }: TarjetaMembresiaOroProps) {
+  const insignia = obtenerInsigniaMembresia(membresia);
+  const vencimiento = membresia ? formatearFechaCorta(membresia.fechaFin) : null;
+
+  return (
+    <View style={estilosEscritorio.tarjetaOro}>
+      <View style={estilosEscritorio.filaCabecera}>
+        <Text style={estilosEscritorio.etiqueta}>MEMBRESÍA</Text>
+        {insignia ? (
+          <Etiqueta
+            colorFondo={colors.surfaceChipStrong}
+            colorIcono={insignia.color}
+            colorTexto={insignia.color}
+            estilo={estilos.insigniaEstado}
+            estiloTexto={estilos.textoInsignia}
+            icono={require('../../../../assets/icons/inicio/status-check.png')}
+            tamanoIcono={11.67}
+            titulo={insignia.texto}
+          />
+        ) : null}
+      </View>
+
+      <Text style={estilosEscritorio.plan}>{nombrePlan ?? 'Tu plan'}</Text>
+      <Text style={estilosEscritorio.detalle}>
+        {vencimiento
+          ? `Vence ${vencimiento}`
+          : cargando
+            ? 'Consultando tu membresía…'
+            : 'Datos de membresía pendientes.'}
+      </Text>
+      {membresia ? (
+        <Text style={estilosEscritorio.dias}>{membresia.diasRestantes} días restantes</Text>
+      ) : null}
+
+      <Link href="/membresia" asChild>
+        <Pressable
+          accessibilityRole="link"
+          style={({ pressed }) => [estilosEscritorio.enlace, pressed && estilos.presionado]}
+        >
+          <Text style={estilosEscritorio.textoEnlace}>Ver mi membresía</Text>
+        </Pressable>
+      </Link>
+    </View>
+  );
+}
+
+/**
+ * Tarjeta del pase de acceso.
+ *
+ * Sólo enlaza a la pantalla que emite el código; el Inicio no muestra ni genera el pase.
+ */
+function TarjetaPase() {
+  return (
+    <View style={estilosEscritorio.tarjeta}>
+      <Text style={estilosEscritorio.etiqueta}>PASE DE ACCESO</Text>
+      <View style={estilosEscritorio.filaPase}>
+        <Image
+          accessible={false}
+          resizeMode="contain"
+          source={require('../../../../assets/icons/inicio/qr.png')}
+          style={[estilosEscritorio.iconoPase, { tintColor: colors.textSecondary }]}
+        />
+        <View style={estilosEscritorio.textoPase}>
+          <Text style={estilosEscritorio.detalle}>Mostralo en recepción</Text>
+          <Link href="/acceso-qr" asChild>
+            <Pressable
+              accessibilityRole="link"
+              style={({ pressed }) => [estilosEscritorio.enlace, pressed && estilos.presionado]}
+            >
+              <Text style={estilosEscritorio.textoEnlace}>Abrir pase</Text>
+            </Pressable>
+          </Link>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** Aviso mínimo que consume la tarjeta lateral. */
+type AvisoResumen = {
+  id: string;
+  titulo: string;
+  leida: boolean;
+};
+
+/** Props de la tarjeta de avisos. */
+type TarjetaAvisosProps = {
+  avisos: readonly AvisoResumen[];
+  cargando: boolean;
+};
+
+/** Últimos dos avisos del centro de notificaciones. */
+function TarjetaAvisos({ avisos, cargando }: TarjetaAvisosProps) {
+  const recientes = avisos.slice(0, 2);
+
+  return (
+    <View style={estilosEscritorio.tarjeta}>
+      <View style={estilosEscritorio.filaCabecera}>
+        <Text style={estilosEscritorio.etiqueta}>AVISOS RECIENTES</Text>
+        <Link href="/notificaciones" asChild>
+          <Pressable
+            accessibilityRole="link"
+            style={({ pressed }) => [estilosEscritorio.enlace, pressed && estilos.presionado]}
+          >
+            <Text style={estilosEscritorio.textoEnlace}>Ver todos</Text>
+          </Pressable>
+        </Link>
+      </View>
+
+      {cargando ? <Text style={estilosEscritorio.detalle}>Consultando tus avisos…</Text> : null}
+
+      {!cargando && recientes.length === 0 ? (
+        <Text style={estilosEscritorio.detalle}>No tenés avisos por ahora.</Text>
+      ) : null}
+
+      {recientes.map((aviso) => (
+        <View key={aviso.id} style={estilosEscritorio.aviso}>
+          <View
+            style={[estilosEscritorio.puntoAviso, aviso.leida && estilosEscritorio.puntoLeido]}
+          />
+          <Text numberOfLines={2} style={estilosEscritorio.textoAviso}>
+            {aviso.titulo}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Saludo según la hora local.
+ *
+ * @returns El saludo que abre el Inicio de escritorio.
+ */
+function obtenerSaludo(): string {
+  const hora = new Date().getHours();
+
+  if (hora < 12) {
+    return 'Buenos días';
+  }
+
+  if (hora < 20) {
+    return 'Buenas tardes';
+  }
+
+  return 'Buenas noches';
+}
+
+/** Estilos exclusivos del Inicio de escritorio, para no tocar la composición móvil. */
+const estilosEscritorio = StyleSheet.create({
+  contenido: {
+    paddingBottom: spacing.xxl,
+    paddingTop: spacing.lg,
+  },
+  accionBarra: {
+    alignItems: 'center',
+    borderColor: colors.divider,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  iconoBarra: {
+    height: 18,
+    width: 18,
+  },
+  saludo: {
+    ...typography.title,
+    color: colors.text,
+  },
+  resumenSesion: {
+    ...typography.body,
+    color: colors.textSecondary,
+    marginBottom: spacing.lg,
+    marginTop: spacing.xs,
+  },
+  grilla: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.lg,
+  },
+  columnaPrincipal: {
+    flex: 1,
+    gap: spacing.lg,
+    minWidth: 0,
+  },
+  lateral: {
+    gap: spacing.md,
+    width: 340,
+  },
+  tarjeta: {
+    backgroundColor: colors.surface,
+    borderColor: colors.divider,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  tarjetaOro: {
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.gold,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  filaCabecera: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  etiqueta: {
+    ...typography.label,
+    color: colors.textMuted,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  plan: {
+    ...typography.subtitle,
+    color: colors.gold,
+  },
+  detalle: {
+    ...typography.body,
+    color: colors.textSecondary,
+  },
+  dias: {
+    ...typography.body,
+    color: colors.gold,
+    fontWeight: '600',
+  },
+  filaPase: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.smPlus,
+  },
+  iconoPase: {
+    height: 34,
+    width: 34,
+  },
+  textoPase: {
+    flex: 1,
+    gap: spacing.xs,
+    minWidth: 0,
+  },
+  enlace: {
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    minHeight: 44,
+  },
+  textoEnlace: {
+    ...typography.label,
+    color: colors.supportBlue,
+    fontWeight: '600',
+  },
+  aviso: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  textoAviso: {
+    ...typography.body,
+    color: colors.text,
+    flex: 1,
+  },
+  puntoAviso: {
+    backgroundColor: colors.successBright,
+    borderRadius: radii.pill,
+    height: 7,
+    marginTop: 7,
+    width: 7,
+  },
+  puntoLeido: {
+    backgroundColor: colors.divider,
   },
 });
