@@ -111,7 +111,7 @@ export function PantallaMembresia() {
       >
         {/* PESTAÑA: MI PLAN */}
         {pestanaActiva === 'mi-plan' ? (
-          <View style={estilos.seccion}>
+          <View style={[estilos.seccion, esEscritorio && estilos.seccionEscritorio]}>
             {membresiaQuery.isPending ? (
               <View
                 accessibilityLiveRegion="polite"
@@ -347,6 +347,9 @@ const estilos = StyleSheet.create({
   pantalla: {
     backgroundColor: colors.background,
     flex: 1,
+  },
+  seccionEscritorio: {
+    maxWidth: 760,
   },
   seccion: {
     paddingTop: spacing.xs,
