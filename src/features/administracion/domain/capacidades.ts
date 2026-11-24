@@ -29,6 +29,8 @@ export type DefinicionCapacidad = {
   detalle: string;
   /** Indica si se cambia con una migración y no desde el panel. */
   fija: boolean;
+  /** Indica si solo administración puede tenerla. */
+  soloAdmin: boolean;
 };
 
 /** Capacidades del panel, en el orden en que las agrupa la matriz. */
@@ -39,6 +41,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Cobrar una membresía',
     detalle: 'Registra el pago y extiende la cobertura',
     fija: false,
+    soloAdmin: false,
   },
   {
     id: 'abrir_cupos',
@@ -46,6 +49,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Abrir cupos extra',
     detalle: 'Suma lugares a una sesión llena',
     fija: false,
+    soloAdmin: false,
   },
   {
     id: 'registrar_ingreso',
@@ -53,6 +57,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Registrar ingreso al gimnasio',
     detalle: 'Escanea el pase desde el teléfono o el mostrador',
     fija: false,
+    soloAdmin: false,
   },
   {
     id: 'programar_sesiones',
@@ -60,6 +65,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Programar sesiones',
     detalle: 'Crea o repite sesiones del catálogo',
     fija: false,
+    soloAdmin: false,
   },
   {
     id: 'cancelar_sesion',
@@ -67,6 +73,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Cancelar una sesión',
     detalle: 'Avisa a los socios inscritos',
     fija: false,
+    soloAdmin: false,
   },
   {
     id: 'cancelar_reserva',
@@ -74,6 +81,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Cancelar la reserva de un socio',
     detalle: 'Libera el cupo y avisa a la persona',
     fija: false,
+    soloAdmin: false,
   },
   {
     id: 'marcar_asistencia',
@@ -81,6 +89,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Marcar asistencia',
     detalle: 'Confirma quién llegó a la sesión',
     fija: false,
+    soloAdmin: false,
   },
   {
     id: 'ver_ingresos',
@@ -88,6 +97,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Ver ingresos del mes',
     detalle: 'Cobros, ticket promedio y por plan',
     fija: false,
+    soloAdmin: false,
   },
   {
     id: 'exportar_reportes',
@@ -95,6 +105,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Exportar reportes',
     detalle: 'Descarga el detalle de cobros',
     fija: false,
+    soloAdmin: false,
   },
   {
     id: 'ver_catalogo',
@@ -102,6 +113,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Ver clases y planes',
     detalle: 'Consulta el catálogo sin poder editarlo',
     fija: true,
+    soloAdmin: false,
   },
   {
     id: 'editar_catalogo',
@@ -109,6 +121,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Editar clases, planes y precios',
     detalle: 'Cambia lo que se cobra y lo que se ofrece',
     fija: true,
+    soloAdmin: true,
   },
   {
     id: 'gestionar_equipo',
@@ -116,6 +129,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Gestionar equipo',
     detalle: 'Crea cuentas y asigna roles',
     fija: true,
+    soloAdmin: true,
   },
   {
     id: 'gestionar_permisos',
@@ -123,6 +137,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     nombre: 'Gestionar roles y permisos',
     detalle: 'Cambia qué puede cada rol',
     fija: true,
+    soloAdmin: true,
   },
 ];
 

@@ -1,6 +1,6 @@
 begin;
 
-select plan(21);
+select plan(22);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -82,17 +82,22 @@ select is(public.tiene_permiso('ver_catalogo'), false, 'un socio sin rol de pers
 set local request.jwt.claim.sub = '50000000-0000-4000-8000-000000000001';
 
 select throws_ok(
-  $$delete from public.rol_capacidad where rol = 'staff' and capacidad = 'ver_catalogo'$$,
+  $$delete from public.rol_capacidad where rol = 'admin' and capacidad = 'editar_catalogo'$$,
   '42501',
   null,
-  'una capacidad fija no se revoca desde el panel'
+  'una capacidad exclusiva de administración no se revoca desde el panel'
+);
+
+select lives_ok(
+  $$insert into public.rol_capacidad (rol, capacidad) values ('coach', 'ver_catalogo')$$,
+  'una capacidad fija pero no exclusiva se puede copiar a otro rol'
 );
 
 select throws_ok(
   $$insert into public.rol_capacidad (rol, capacidad) values ('coach', 'gestionar_equipo')$$,
   '42501',
   null,
-  'una capacidad fija no se otorga a otro rol'
+  'una capacidad exclusiva de administración no se otorga a otro rol'
 );
 
 -- Una capacidad operativa sí se mueve, y deja historial con su actor.

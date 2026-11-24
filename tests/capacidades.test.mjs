@@ -94,10 +94,26 @@ test('las capacidades estructurales quedan marcadas como fijas y las demás no',
   assert.equal(new Set(CAPACIDADES.map((capacidad) => capacidad.id)).size, 13);
 });
 
+test('solo administración puede tener las capacidades estructurales', () => {
+  const exclusivas = CAPACIDADES.filter((capacidad) => capacidad.soloAdmin).map(
+    (capacidad) => capacidad.id,
+  );
+
+  assert.deepEqual(exclusivas, ['editar_catalogo', 'gestionar_equipo', 'gestionar_permisos']);
+});
+
+test('ver el catálogo es fijo pero no exclusivo: se puede copiar a un rol nuevo', () => {
+  const verCatalogo = CAPACIDADES.find((capacidad) => capacidad.id === 'ver_catalogo');
+
+  assert.equal(verCatalogo.fija, true);
+  assert.equal(verCatalogo.soloAdmin, false);
+});
+
 test('cada capacidad declara área, nombre y detalle para la matriz', () => {
   for (const capacidad of CAPACIDADES) {
     assert.ok(capacidad.nombre.length > 0, `${capacidad.id} sin nombre`);
     assert.ok(capacidad.detalle.length > 0, `${capacidad.id} sin detalle`);
+    assert.equal(typeof capacidad.soloAdmin, 'boolean', `${capacidad.id} sin soloAdmin`);
     assert.ok(['mostrador', 'agenda', 'reportes', 'catalogo', 'equipo'].includes(capacidad.area));
   }
 });

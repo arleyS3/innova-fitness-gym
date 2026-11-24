@@ -14,7 +14,11 @@ values
   ('70000000-0000-4000-8000-000000000002', 'staff');
 
 select is(
-  (select count(*)::integer from public.roles),
+  (
+    select count(*)::integer
+    from public.roles
+    where id in ('admin', 'staff', 'coach', 'socio')
+  ),
   4,
   'la semilla trae los cuatro roles'
 );
