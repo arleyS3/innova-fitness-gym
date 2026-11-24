@@ -84,7 +84,12 @@ test('administración y socio son roles de sistema', () => {
 test('las capacidades estructurales quedan marcadas como fijas y las demás no', () => {
   const fijas = CAPACIDADES.filter((capacidad) => capacidad.fija).map((capacidad) => capacidad.id);
 
-  assert.deepEqual(fijas, ['editar_catalogo', 'gestionar_equipo', 'gestionar_permisos']);
+  assert.deepEqual(fijas, [
+    'ver_catalogo',
+    'editar_catalogo',
+    'gestionar_equipo',
+    'gestionar_permisos',
+  ]);
   assert.equal(CAPACIDADES.length, 13);
   assert.equal(new Set(CAPACIDADES.map((capacidad) => capacidad.id)).size, 13);
 });

@@ -101,7 +101,7 @@ export const CAPACIDADES: readonly DefinicionCapacidad[] = [
     area: 'catalogo',
     nombre: 'Ver clases y planes',
     detalle: 'Consulta el catálogo sin poder editarlo',
-    fija: false,
+    fija: true,
   },
   {
     id: 'editar_catalogo',
