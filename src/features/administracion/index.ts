@@ -1,4 +1,5 @@
 export { PantallaAgendaAdministracion } from './screens/PantallaAgendaAdministracion';
+export { PantallaEquipo } from './screens/PantallaEquipo';
 export { PantallaClasesAdministracion } from './screens/PantallaClasesAdministracion';
 export { PantallaCoachesAdministracion } from './screens/PantallaCoachesAdministracion';
 export { PantallaMembresiasAdministracion } from './screens/PantallaMembresiasAdministracion';
@@ -16,6 +17,13 @@ export {
   useRenombrarRol,
   useRolesPanel,
 } from './hooks/useRolesPanel';
+export {
+  claveEquipo,
+  useAsignarRol,
+  useEquipo,
+  useGuardarFicha,
+  useQuitarRol,
+} from './hooks/useEquipo';
 export { useRolAdministracion } from './hooks/useRolAdministracion';
 export { useRolesPersonales } from './hooks/useRolesPersonales';
 export { calcularDestinoInicial } from './domain/destinoInicial';

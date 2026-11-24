@@ -264,7 +264,8 @@ export type RutaModulo =
   | '/administracion/clases'
   | '/administracion/agenda'
   | '/administracion/membresias'
-  | '/administracion/permisos';
+  | '/administracion/permisos'
+  | '/administracion/equipo';
 
 /** Módulo del panel con su ruta y su etiqueta. */
 export type ModuloNavegable = {
@@ -287,6 +288,7 @@ const RUTAS_POR_MODULO: Partial<Record<ModuloPanel, RutaModulo>> = {
   agenda: '/administracion/agenda',
   membresias: '/administracion/membresias',
   permisos: '/administracion/permisos',
+  equipo: '/administracion/equipo',
 };
 
 /**

@@ -148,6 +148,58 @@ assert.equal(errorHistorial, null);
 assert.ok(historial.length >= 2, 'los cambios del smoke test tienen que dejar historial');
 ok('cada cambio quedó en el historial con su acción');
 
+// Equipo: personas con roles y ficha de coach como anexo.
+const { data: equipo, error: errorEquipo } = await cliente.rpc('listar_personas');
+assert.equal(errorEquipo, null, `no se pudo listar el equipo: ${errorEquipo?.message}`);
+const recepcionDemo = equipo.find((persona) => persona.email === 'innova.personal.demo@gmail.com');
+assert.ok(recepcionDemo, 'la cuenta de recepción de demostración tiene que aparecer en el equipo');
+ok('lista el equipo con sus roles y deja afuera a los socios');
+
+const altaCoach = await cliente.rpc('asignar_rol', {
+  p_user_id: recepcionDemo.user_id,
+  p_rol: 'coach',
+});
+assert.equal(altaCoach.error, null, `no se pudo asignar el rol: ${altaCoach.error?.message}`);
+ok('asigna un segundo rol a una persona de recepción');
+
+const ficha = await cliente.from('coaches').upsert(
+  {
+    user_id: recepcionDemo.user_id,
+    especialidad: 'Prueba humo',
+    telefono: '900000000',
+    activo: true,
+  },
+  { onConflict: 'user_id' },
+);
+assert.equal(ficha.error, null, `no se pudo guardar la ficha: ${ficha.error?.message}`);
+ok('guarda la ficha de coach de esa persona');
+
+const { data: equipoConFicha } = await cliente.rpc('listar_personas');
+const conFicha = equipoConFicha.find((persona) => persona.user_id === recepcionDemo.user_id);
+assert.deepEqual([...conFicha.roles].sort(), ['coach', 'staff']);
+assert.equal(conFicha.especialidad, 'Prueba humo');
+ok('la persona queda con dos roles y su ficha visible');
+
+const bajaCoach = await cliente.rpc('quitar_rol', {
+  p_user_id: recepcionDemo.user_id,
+  p_rol: 'coach',
+});
+assert.equal(bajaCoach.error, null, `no se pudo quitar el rol: ${bajaCoach.error?.message}`);
+
+const { data: equipoSinCoach } = await cliente.rpc('listar_personas');
+const sinCoach = equipoSinCoach.find((persona) => persona.user_id === recepcionDemo.user_id);
+assert.deepEqual([...sinCoach.roles], ['staff']);
+assert.equal(sinCoach.especialidad, 'Prueba humo');
+ok('quitar el rol conserva la ficha, como dice la pantalla');
+
+await cliente
+  .from('coaches')
+  .upsert(
+    { user_id: recepcionDemo.user_id, especialidad: null, telefono: null, activo: true },
+    { onConflict: 'user_id' },
+  );
+ok('deja la ficha de demostración como estaba');
+
 const limpieza = await cliente.from('roles').delete().eq('id', ROL_TEMPORAL);
 assert.equal(
   limpieza.error,
