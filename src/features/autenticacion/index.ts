@@ -14,4 +14,5 @@ export { PantallaInicioSesionWeb } from './screens/PantallaInicioSesionWeb';
 export { PantallaRegistro } from './screens/PantallaRegistro';
 export { PantallaNuevaContrasena } from './screens/PantallaNuevaContrasena';
 export { PantallaRecuperarContrasena } from './screens/PantallaRecuperarContrasena';
+export { PantallaRecuperarContrasenaWeb } from './screens/PantallaRecuperarContrasenaWeb';
 export { useCerrarSesion } from './hooks/useCerrarSesion';
