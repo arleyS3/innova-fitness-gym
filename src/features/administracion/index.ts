@@ -2,10 +2,20 @@ export { PantallaAgendaAdministracion } from './screens/PantallaAgendaAdministra
 export { PantallaClasesAdministracion } from './screens/PantallaClasesAdministracion';
 export { PantallaCoachesAdministracion } from './screens/PantallaCoachesAdministracion';
 export { PantallaMembresiasAdministracion } from './screens/PantallaMembresiasAdministracion';
+export { PantallaRolesPermisos } from './screens/PantallaRolesPermisos';
 export { useCrearSesiones, useSesionesAgenda } from './hooks/useAgendaAdministracion';
 export { useClasesAdministracion, useGuardarClase } from './hooks/useClasesAdministracion';
 export { useCoachesAdministracion, useCrearCoach } from './hooks/useCoachesAdministracion';
 export { useGuardarPlan, usePlanesAdministracion } from './hooks/usePlanesAdministracion';
+export {
+  claveRolesPanel,
+  useAlternarCapacidad,
+  useCapacidadesDelRol,
+  useCrearRol,
+  useEliminarRol,
+  useRenombrarRol,
+  useRolesPanel,
+} from './hooks/useRolesPanel';
 export { useRolAdministracion } from './hooks/useRolAdministracion';
 export { useRolesPersonales } from './hooks/useRolesPersonales';
 export { calcularDestinoInicial } from './domain/destinoInicial';

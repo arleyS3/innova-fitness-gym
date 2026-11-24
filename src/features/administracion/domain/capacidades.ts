@@ -246,7 +246,10 @@ export function etiquetaDeModulo(modulo: ModuloPanel): string {
 
 /** Rutas del panel que ya existen como pantalla. */
 export type RutaModulo =
-  '/administracion/clases' | '/administracion/agenda' | '/administracion/membresias';
+  | '/administracion/clases'
+  | '/administracion/agenda'
+  | '/administracion/membresias'
+  | '/administracion/permisos';
 
 /** Módulo del panel con su ruta y su etiqueta. */
 export type ModuloNavegable = {
@@ -268,6 +271,7 @@ const RUTAS_POR_MODULO: Partial<Record<ModuloPanel, RutaModulo>> = {
   clases: '/administracion/clases',
   agenda: '/administracion/agenda',
   membresias: '/administracion/membresias',
+  permisos: '/administracion/permisos',
 };
 
 /**

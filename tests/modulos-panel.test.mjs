@@ -10,11 +10,11 @@ import {
 test('la administración ve los módulos del catálogo', () => {
   assert.deepEqual(
     modulosDelPanel(['admin']).map((modulo) => modulo.etiqueta),
-    ['Membresías', 'Clases', 'Agenda'],
+    ['Membresías', 'Clases', 'Agenda', 'Roles y permisos'],
   );
 });
 
-test('recepción ve los mismos módulos de catálogo que administración', () => {
+test('recepción ve el catálogo y la agenda, pero no los permisos', () => {
   assert.deepEqual(
     modulosDelPanel(['staff']).map((modulo) => modulo.etiqueta),
     ['Membresías', 'Clases', 'Agenda'],
@@ -49,5 +49,6 @@ test('los módulos sin ruta todavía no se ofrecen en la barra', () => {
     '/administracion/membresias',
     '/administracion/clases',
     '/administracion/agenda',
+    '/administracion/permisos',
   ]);
 });
