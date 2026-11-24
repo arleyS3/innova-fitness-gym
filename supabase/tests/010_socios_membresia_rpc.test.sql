@@ -47,11 +47,10 @@ where p.codigo = 'SOCIOS-TEST';
 set local role authenticated;
 set local request.jwt.claim.sub = '30000000-0000-4000-8000-000000000002';
 
-select throws_ok(
+-- S9: la lectura de socios la habilita `cobrar_membresia`, que recepción tiene.
+select lives_ok(
   $$select count(*) from public.listar_socios_membresia()$$,
-  '42501',
-  null,
-  'recepción no puede listar socios'
+  'recepción lista socios porque cobra membresías'
 );
 
 reset role;
