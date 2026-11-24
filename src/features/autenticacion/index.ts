@@ -12,6 +12,7 @@ export { useUsuarioActual } from './hooks/useUsuarioActual';
 export { PantallaInicioSesion } from './screens/PantallaInicioSesion';
 export { PantallaInicioSesionWeb } from './screens/PantallaInicioSesionWeb';
 export { PantallaRegistro } from './screens/PantallaRegistro';
+export { PantallaRegistroWeb } from './screens/PantallaRegistroWeb';
 export { PantallaNuevaContrasena } from './screens/PantallaNuevaContrasena';
 export { PantallaRecuperarContrasena } from './screens/PantallaRecuperarContrasena';
 export { PantallaRecuperarContrasenaWeb } from './screens/PantallaRecuperarContrasenaWeb';
