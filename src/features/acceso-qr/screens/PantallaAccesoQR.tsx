@@ -1,5 +1,8 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+
+import { useUsuarioActual } from '@/features/autenticacion';
+import { useMembresiaActual } from '@/features/membresia';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -163,6 +166,8 @@ export function PantallaAccesoQR() {
           <Text style={estilos.ayuda}>
             {'Muestra este código en el torniquete de\ningreso para acceder al gimnasio'}
           </Text>
+
+          {esEscritorio ? <TitularDelPase /> : null}
         </View>
 
         <View accessible={false} style={estilos.espacioInferior} />
@@ -222,6 +227,19 @@ const estilos = StyleSheet.create({
     flexGrow: 1,
     paddingBottom: spacing.md,
     paddingHorizontal: spacing.md,
+  },
+  titular: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.md,
+  },
+  nombreTitular: {
+    ...typography.subtitle,
+    color: colors.text,
+  },
+  planTitular: {
+    ...typography.body,
+    color: colors.textMuted,
   },
   zonaPase: {
     alignItems: 'center',
@@ -298,3 +316,28 @@ const estilos = StyleSheet.create({
     height: 64,
   },
 });
+
+/**
+ * Titular y plan del pase, sólo en escritorio.
+ *
+ * Reutiliza las consultas que ya usan el Inicio y el Perfil: no agrega datos ni acciones, sólo
+ * dice de quién es el código que se está mostrando en la pantalla grande.
+ */
+function TitularDelPase() {
+  const usuarioQuery = useUsuarioActual();
+  const membresiaQuery = useMembresiaActual();
+
+  const nombre = usuarioQuery.data?.nombreVisible?.trim();
+  const plan = membresiaQuery.data?.condiciones.nombre;
+
+  if (!nombre && !plan) {
+    return null;
+  }
+
+  return (
+    <View style={estilos.titular}>
+      <Text style={estilos.nombreTitular}>{nombre ?? 'Tu cuenta'}</Text>
+      {plan ? <Text style={estilos.planTitular}>{plan}</Text> : null}
+    </View>
+  );
+}
