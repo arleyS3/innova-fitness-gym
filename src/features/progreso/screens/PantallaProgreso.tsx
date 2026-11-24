@@ -2,8 +2,17 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
+import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
 import { EncabezadoConectado } from '@/features/perfil';
-import { colors, fontFamily, radii, spacing, typography, useEstiloContenidoSocio } from '@/theme';
+import {
+  colors,
+  fontFamily,
+  radii,
+  spacing,
+  typography,
+  useDispositivoSocio,
+  useEstiloContenidoSocio,
+} from '@/theme';
 
 import { EsqueletoProgreso } from '../components/EsqueletoProgreso';
 import { GraficaPeso } from '../components/GraficaPeso';
@@ -131,10 +140,15 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 export function PantallaProgreso() {
   const progresoQuery = useProgresoPersonal();
   const contenedor = useEstiloContenidoSocio();
+  const { esEscritorio } = useDispositivoSocio();
 
   return (
     <View style={estilos.areaSegura}>
-      <EncabezadoConectado />
+      {esEscritorio ? (
+        <BarraSuperiorSocio subtitulo="Tu peso, tu objetivo y cómo venís" titulo="Progreso" />
+      ) : (
+        <EncabezadoConectado />
+      )}
       <ScrollView
         contentContainerStyle={[estilos.contenido, contenedor]}
         showsVerticalScrollIndicator={false}
