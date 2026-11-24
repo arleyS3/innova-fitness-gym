@@ -179,103 +179,119 @@ export function PantallaPerfil() {
 
         <ContenedorOpcional activo={esEscritorio} estilo={estilos.rejilla}>
           <ContenedorOpcional activo={esEscritorio} estilo={estilos.columnaIdentidad}>
-            <View style={estilos.seccionAvatar}>
-              <View accessible={false} pointerEvents="none" style={estilos.resplandor}>
-                <Svg height={220} width={220}>
-                  <Defs>
-                    <RadialGradient cx="0.5" cy="0.5" id="haloPerfil" r="0.5">
-                      <Stop offset="0" stopColor={colors.selection} stopOpacity={0.45} />
-                      <Stop offset="0.55" stopColor={colors.selection} stopOpacity={0.18} />
-                      <Stop offset="1" stopColor={colors.selection} stopOpacity={0} />
-                    </RadialGradient>
-                  </Defs>
-                  <Circle cx={110} cy={110} fill="url(#haloPerfil)" r={110} />
-                </Svg>
+            <ContenedorOpcional activo={esEscritorio} estilo={estilos.identidadTarjeta}>
+              <View
+                style={[estilos.seccionAvatar, esEscritorio && estilos.seccionAvatarEscritorio]}
+              >
+                <View
+                  accessible={false}
+                  pointerEvents="none"
+                  style={[estilos.resplandor, esEscritorio && estilos.resplandorEscritorio]}
+                >
+                  <Svg height={220} width={220}>
+                    <Defs>
+                      <RadialGradient cx="0.5" cy="0.5" id="haloPerfil" r="0.5">
+                        <Stop offset="0" stopColor={colors.selection} stopOpacity={0.45} />
+                        <Stop offset="0.55" stopColor={colors.selection} stopOpacity={0.18} />
+                        <Stop offset="1" stopColor={colors.selection} stopOpacity={0} />
+                      </RadialGradient>
+                    </Defs>
+                    <Circle cx={110} cy={110} fill="url(#haloPerfil)" r={110} />
+                  </Svg>
+                </View>
+
+                <Pressable
+                  accessibilityLabel="Cambiar foto de perfil"
+                  accessibilityRole="button"
+                  accessibilityState={{ busy: cambiarAvatar.isPending }}
+                  disabled={cambiarAvatar.isPending}
+                  onPress={cambiarFoto}
+                  style={({ pressed }) => [estilos.avatar, pressed && estilos.presionado]}
+                >
+                  {avatarQuery.data ? (
+                    <Image
+                      accessibilityLabel="Foto de perfil"
+                      source={{ uri: avatarQuery.data }}
+                      style={estilos.fotoAvatar}
+                    />
+                  ) : iniciales ? (
+                    <Text style={estilos.iniciales}>{iniciales}</Text>
+                  ) : (
+                    <Image
+                      accessible={false}
+                      resizeMode="contain"
+                      source={require('../../../../assets/icons/tab-perfil.png')}
+                      style={estilos.iconoAvatar}
+                    />
+                  )}
+
+                  <View accessible={false} pointerEvents="none" style={estilos.capaAnillo}>
+                    <Svg height={DIAMETRO_AVATAR} width={DIAMETRO_AVATAR}>
+                      <Defs>
+                        <LinearGradient id="anilloPerfil" x1="0" x2="1" y1="0" y2="1">
+                          <Stop offset="0" stopColor={colors.selection} />
+                          <Stop offset="0.6" stopColor={colors.selection} />
+                          <Stop offset="1" stopColor={colors.supportViolet} />
+                        </LinearGradient>
+                      </Defs>
+                      <Circle
+                        cx={DIAMETRO_AVATAR / 2}
+                        cy={DIAMETRO_AVATAR / 2}
+                        fill="none"
+                        r={(DIAMETRO_AVATAR - GROSOR_ANILLO) / 2}
+                        stroke="url(#anilloPerfil)"
+                        strokeWidth={GROSOR_ANILLO}
+                      />
+                    </Svg>
+                  </View>
+
+                  <View accessible={false} pointerEvents="none" style={estilos.botonCamara}>
+                    <Svg height={18} viewBox="0 0 24 24" width={18}>
+                      <Path
+                        d="M3 8.5h3.2l1.7-2.2h6.2l1.7 2.2H19v10H3z"
+                        fill="none"
+                        stroke={colors.supportBlue}
+                        strokeLinejoin="round"
+                        strokeWidth={1.6}
+                      />
+                      <Circle
+                        cx={11}
+                        cy={13.4}
+                        fill="none"
+                        r={3.1}
+                        stroke={colors.supportBlue}
+                        strokeWidth={1.6}
+                      />
+                    </Svg>
+                  </View>
+                </Pressable>
               </View>
 
-              <Pressable
-                accessibilityLabel="Cambiar foto de perfil"
-                accessibilityRole="button"
-                accessibilityState={{ busy: cambiarAvatar.isPending }}
-                disabled={cambiarAvatar.isPending}
-                onPress={cambiarFoto}
-                style={({ pressed }) => [estilos.avatar, pressed && estilos.presionado]}
-              >
-                {avatarQuery.data ? (
-                  <Image
-                    accessibilityLabel="Foto de perfil"
-                    source={{ uri: avatarQuery.data }}
-                    style={estilos.fotoAvatar}
-                  />
-                ) : iniciales ? (
-                  <Text style={estilos.iniciales}>{iniciales}</Text>
-                ) : (
-                  <Image
-                    accessible={false}
-                    resizeMode="contain"
-                    source={require('../../../../assets/icons/tab-perfil.png')}
-                    style={estilos.iconoAvatar}
-                  />
-                )}
+              <Text style={[estilos.nombre, esEscritorio && estilos.textoIzquierda]}>
+                {nombre ?? 'Tu perfil'}
+              </Text>
+              <Text style={[estilos.subtitulo, esEscritorio && estilos.textoIzquierda]}>
+                {subtitulo}
+              </Text>
 
-                <View accessible={false} pointerEvents="none" style={estilos.capaAnillo}>
-                  <Svg height={DIAMETRO_AVATAR} width={DIAMETRO_AVATAR}>
-                    <Defs>
-                      <LinearGradient id="anilloPerfil" x1="0" x2="1" y1="0" y2="1">
-                        <Stop offset="0" stopColor={colors.selection} />
-                        <Stop offset="0.6" stopColor={colors.selection} />
-                        <Stop offset="1" stopColor={colors.supportViolet} />
-                      </LinearGradient>
-                    </Defs>
-                    <Circle
-                      cx={DIAMETRO_AVATAR / 2}
-                      cy={DIAMETRO_AVATAR / 2}
-                      fill="none"
-                      r={(DIAMETRO_AVATAR - GROSOR_ANILLO) / 2}
-                      stroke="url(#anilloPerfil)"
-                      strokeWidth={GROSOR_ANILLO}
-                    />
-                  </Svg>
-                </View>
-
-                <View accessible={false} pointerEvents="none" style={estilos.botonCamara}>
-                  <Svg height={18} viewBox="0 0 24 24" width={18}>
-                    <Path
-                      d="M3 8.5h3.2l1.7-2.2h6.2l1.7 2.2H19v10H3z"
-                      fill="none"
-                      stroke={colors.supportBlue}
-                      strokeLinejoin="round"
-                      strokeWidth={1.6}
-                    />
-                    <Circle
-                      cx={11}
-                      cy={13.4}
-                      fill="none"
-                      r={3.1}
-                      stroke={colors.supportBlue}
-                      strokeWidth={1.6}
-                    />
-                  </Svg>
-                </View>
-              </Pressable>
-            </View>
-
-            <Text style={estilos.nombre}>{nombre ?? 'Tu perfil'}</Text>
-            <Text style={estilos.subtitulo}>{subtitulo}</Text>
-
-            <View style={estilos.metricas}>
-              <TarjetaMetrica color={colors.surfaceLight} etiqueta="Semanas Racha" valor={racha} />
-              <TarjetaMetrica
-                color={colors.supportBlue}
-                etiqueta="Asistencia"
-                valor={porcentajeAsistencia}
-              />
-              <TarjetaMetrica
-                color={colors.supportViolet}
-                etiqueta="Nivel Tier"
-                valor={nivelTier}
-              />
-            </View>
+              <View style={[estilos.metricas, esEscritorio && estilos.metricasEscritorio]}>
+                <TarjetaMetrica
+                  color={colors.surfaceLight}
+                  etiqueta="Semanas Racha"
+                  valor={racha}
+                />
+                <TarjetaMetrica
+                  color={colors.supportBlue}
+                  etiqueta="Asistencia"
+                  valor={porcentajeAsistencia}
+                />
+                <TarjetaMetrica
+                  color={colors.supportViolet}
+                  etiqueta="Nivel Tier"
+                  valor={nivelTier}
+                />
+              </View>
+            </ContenedorOpcional>
           </ContenedorOpcional>
 
           <ContenedorOpcional activo={esEscritorio} estilo={estilos.columnaCuenta}>
@@ -467,6 +483,27 @@ const estilos = StyleSheet.create({
     alignItems: 'flex-start',
     flexDirection: 'row',
     gap: spacing.xl,
+  },
+  identidadTarjeta: {
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.divider,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    padding: spacing.lg,
+  },
+  seccionAvatarEscritorio: {
+    alignItems: 'flex-start',
+    marginTop: 0,
+  },
+  resplandorEscritorio: {
+    alignSelf: 'flex-start',
+    left: -55,
+  },
+  textoIzquierda: {
+    textAlign: 'left',
+  },
+  metricasEscritorio: {
+    marginTop: spacing.lg,
   },
   columnaIdentidad: {
     flex: 1,
