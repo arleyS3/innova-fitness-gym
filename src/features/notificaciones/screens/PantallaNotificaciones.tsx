@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
+import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
 import {
   colors,
   fontFamily,
@@ -58,10 +59,37 @@ export function PantallaNotificaciones() {
     />
   );
 
+  const resumenAvisos = notificacionesQuery.isError
+    ? 'No se pudieron sincronizar tus avisos'
+    : noLeidas > 0
+      ? `${noLeidas} aviso${noLeidas > 1 ? 's' : ''} sin leer`
+      : 'Al día, sin avisos pendientes';
+
   return (
     <View style={estilos.pantalla}>
+      {esEscritorio ? (
+        <BarraSuperiorSocio
+          acciones={
+            !notificacionesQuery.isError && noLeidas > 0 ? (
+              <Boton
+                alPresionar={() => {
+                  limpiarErrorMarcado();
+                  marcarTodasComoLeidas();
+                }}
+                cargando={estaMarcando}
+                estilo={estilos.botonMarcar}
+                titulo="Marcar leídas"
+                variante="secundario"
+              />
+            ) : null
+          }
+          subtitulo={resumenAvisos}
+          titulo="Centro de avisos"
+        />
+      ) : null}
+
       {/* Barra de acción rápida y contador */}
-      <View style={[estilos.cabeceraResumen, contenedor]}>
+      <View style={[estilos.cabeceraResumen, contenedor, esEscritorio && estilos.cabeceraOculta]}>
         <View style={estilos.infoNoLeidas}>
           <Text style={estilos.tituloSeccion}>Centro de Avisos</Text>
           <Text style={estilos.subtituloNoLeidas}>
@@ -211,6 +239,9 @@ const estilos = StyleSheet.create({
   botonMarcar: {
     height: 38,
     paddingHorizontal: spacing.sm,
+  },
+  cabeceraOculta: {
+    display: 'none',
   },
   cabeceraResumen: {
     alignItems: 'center',

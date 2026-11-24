@@ -3,7 +3,15 @@ import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radii, spacing, typography, useEstiloContenidoSocio } from '@/theme';
+import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
+import {
+  colors,
+  radii,
+  spacing,
+  typography,
+  useDispositivoSocio,
+  useEstiloContenidoSocio,
+} from '@/theme';
 
 import { MENSAJE_PASE_NO_EMITIDO } from '../data/SupabasePaseAccesoRepository';
 import { usePaseAcceso } from '../hooks/usePaseAcceso';
@@ -82,6 +90,7 @@ export function PantallaAccesoQR() {
   const router = useRouter();
   const paseQuery = usePaseAcceso();
   const anchoContenido = useEstiloContenidoSocio();
+  const { esEscritorio } = useDispositivoSocio();
 
   function volver() {
     if (router.canGoBack()) {
@@ -101,30 +110,33 @@ export function PantallaAccesoQR() {
 
   return (
     <View style={estilos.pantalla}>
-      <View style={[estilos.encabezado, { paddingTop: insets.top }]}>
-        <View style={estilos.filaEncabezado}>
-          <Pressable
-            accessibilityLabel="Volver"
-            accessibilityRole="button"
-            onPress={volver}
-            style={({ pressed }) => [estilos.botonVolver, pressed && estilos.presionado]}
-          >
-            <Image
-              accessible={false}
-              resizeMode="contain"
-              source={RECURSOS.volver}
-              style={estilos.iconoVolver}
-            />
-          </Pressable>
+      {esEscritorio ? (
+        <BarraSuperiorSocio subtitulo="Mostralo en recepción para ingresar" titulo="Pase QR" />
+      ) : (
+        <View style={[estilos.encabezado, { paddingTop: insets.top }]}>
+          <View style={estilos.filaEncabezado}>
+            <Pressable
+              accessibilityLabel="Volver"
+              accessibilityRole="button"
+              onPress={volver}
+              style={({ pressed }) => [estilos.botonVolver, pressed && estilos.presionado]}
+            >
+              <Image
+                accessible={false}
+                resizeMode="contain"
+                source={RECURSOS.volver}
+                style={estilos.iconoVolver}
+              />
+            </Pressable>
 
-          <Text accessibilityRole="header" style={estilos.titulo}>
-            CÓDIGO QR
-          </Text>
+            <Text accessibilityRole="header" style={estilos.titulo}>
+              CÓDIGO QR
+            </Text>
 
-          <View accessible={false} style={estilos.marcadorEncabezado} />
+            <View accessible={false} style={estilos.marcadorEncabezado} />
+          </View>
         </View>
-      </View>
-
+      )}
       <ScrollView
         contentContainerStyle={[estilos.contenido, anchoContenido]}
         showsVerticalScrollIndicator={false}

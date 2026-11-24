@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
+import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
 import { useUsuarioActual } from '@/features/autenticacion';
 import {
   colors,
@@ -29,7 +31,7 @@ type PestanaMembresia = 'mi-plan' | 'planes' | 'pagos';
 /** Pantalla de membresía, catálogo de planes e historial de pagos de Innova Fitness. */
 export function PantallaMembresia() {
   const insets = useSafeAreaInsets();
-  const { esMovil } = useDispositivoSocio();
+  const { esEscritorio, esMovil } = useDispositivoSocio();
   const [pestanaActiva, setPestanaActiva] = useState<PestanaMembresia>('mi-plan');
   const aviso = useMensajeModal();
   const anchoContenido = useEstiloContenidoSocio();
@@ -66,6 +68,13 @@ export function PantallaMembresia() {
 
   return (
     <View style={estilos.pantalla}>
+      <Stack.Screen options={{ headerShown: !esEscritorio, title: 'Membresía' }} />
+      {esEscritorio ? (
+        <BarraSuperiorSocio
+          subtitulo="Tu plan, los pagos y las opciones disponibles"
+          titulo="Membresía"
+        />
+      ) : null}
       {/* Selector de pestañas reutilizando el átomo FiltroTemporal */}
       <View style={[estilos.contenedorFiltros, anchoContenido]}>
         <ScrollView

@@ -31,6 +31,8 @@ import {
   useEstiloContenidoSocio,
 } from '@/theme';
 
+import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
+
 import { EncabezadoConectado } from '../components/EncabezadoConectado';
 import { useAvatarPerfil } from '../hooks/useAvatarPerfil';
 import { useCambiarAvatar } from '../hooks/useCambiarAvatar';
@@ -159,7 +161,11 @@ export function PantallaPerfil() {
 
   return (
     <View style={estilos.pantalla}>
-      <EncabezadoConectado />
+      {esEscritorio ? (
+        <BarraSuperiorSocio subtitulo="Tu cuenta, tu membresía y tu sesión" titulo="Perfil" />
+      ) : (
+        <EncabezadoConectado />
+      )}
 
       <ScrollView
         contentContainerStyle={[estilos.contenido, contenedor]}
