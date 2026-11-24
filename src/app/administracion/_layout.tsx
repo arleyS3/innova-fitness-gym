@@ -16,16 +16,18 @@ import { colors, spacing, typography } from '@/theme';
 const ANCHO_ESCRITORIO = 900;
 
 /**
- * Protege el panel de administración y le da su propio armazón.
+ * Protege el panel de gestión y le da su propio armazón.
  *
- * En web ancha muestra la barra lateral de gestión; en pantallas angostas y en móvil usa una
- * pila sin barra. La comprobación de rol decide qué se muestra, pero el servidor vuelve a
- * exigir el rol `admin` en cada escritura: esta guarda no es la frontera de seguridad.
+ * El panel es el armazón del personal en el navegador: entran administración y recepción, y las
+ * pantallas filtran sus módulos por rol. En web ancha muestra la barra lateral de gestión; en
+ * pantallas angostas y en móvil usa una pila sin barra. La comprobación de rol decide qué se
+ * muestra, pero el servidor vuelve a exigir el rol en cada escritura: esta guarda no es la
+ * frontera de seguridad.
  *
- * @returns El panel con su navegación, o una redirección si la cuenta no administra.
+ * @returns El panel con su navegación, o una redirección si la cuenta no es del personal.
  */
 export default function LayoutAdministracion() {
-  const { cargando, esAdministrador } = useRolAdministracion();
+  const { cargando, esRecepcion } = useRolAdministracion();
   const { width } = useWindowDimensions();
   const conBarra = Platform.OS === 'web' && width >= ANCHO_ESCRITORIO;
 
@@ -37,14 +39,14 @@ export default function LayoutAdministracion() {
     );
   }
 
-  if (!esAdministrador) {
+  if (!esRecepcion) {
     return (
       <View style={estilos.centro}>
         <Text accessibilityRole="header" style={estilos.titulo}>
           Acceso restringido
         </Text>
         <Text style={estilos.texto}>
-          El panel de gestión requiere una cuenta con rol de administración.
+          El panel de gestión requiere una cuenta de administración o recepción.
         </Text>
         <Redirect href="/" />
       </View>

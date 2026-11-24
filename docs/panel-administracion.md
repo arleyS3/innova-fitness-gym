@@ -6,14 +6,14 @@ aparte.
 
 ## Quién entra
 
-En web, una cuenta con rol `admin` entra directo al panel desde la raíz: la ruta inicial la
-redirige a `/administracion/clases`, que usa una barra lateral con Clases, Membresías y Coaches,
-la marca y la sesión. En móvil la cuenta administradora sigue entrando a las pestañas del socio:
-el panel no reemplaza la app del socio.
+En web, el panel es el armazón del personal: la ruta inicial manda al panel a las cuentas con rol
+`admin` o `staff`, y la barra lateral muestra solo los módulos que el rol puede abrir (Coaches
+queda para `admin`). Un coach entra a `/mi-clase` y un socio a sus pestañas; en móvil la cuenta
+administradora sigue entrando a las pestañas del socio: el panel no reemplaza la app del socio.
 
-Solo cuentas con rol `admin` en `public.roles_personal`. La guarda del cliente muestra
-«Acceso restringido» y vuelve al inicio, y el servidor vuelve a exigir el rol en cada
-escritura: ocultar la pantalla no es la frontera de seguridad.
+Cuentas con rol `admin` o `staff` en `public.roles_personal`. La guarda del cliente muestra
+«Acceso restringido» y vuelve al inicio para cualquier otro rol, y el servidor vuelve a exigir
+el rol en cada escritura: ocultar la pantalla no es la frontera de seguridad.
 
 | Rol     | Clases | Planes | Agenda | Cobrar membresía | Escanear ingreso |
 | ------- | ------ | ------ | ------ | ---------------- | ---------------- |
@@ -33,10 +33,12 @@ Después de entrar, la ruta inicial decide el destino:
 
 | Plataforma | Cuenta            | Destino                  |
 | ---------- | ----------------- | ------------------------ |
-| Web        | con rol `admin`   | `/administracion/clases` |
-| Web        | cualquier otra    | Pestañas del socio       |
+| Web        | `admin` o `staff` | `/administracion/clases` |
+| Web        | `coach`           | `/mi-clase`              |
+| Web        | socio             | Pestañas del socio       |
 | Móvil      | `admin` o `staff` | `/recepcion` (escaneo)   |
-| Móvil      | socio o coach     | Pestañas del socio       |
+| Móvil      | `coach`           | `/mi-clase`              |
+| Móvil      | socio             | Pestañas del socio       |
 
 ## Rutas
 

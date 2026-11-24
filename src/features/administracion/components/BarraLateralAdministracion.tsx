@@ -2,18 +2,12 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
+import { modulosDelPanel } from '@/features/administracion/domain/modulosPanel';
+import { useRolesPersonales } from '@/features/administracion/hooks/useRolesPersonales';
 import { colors, radii, spacing, typography } from '@/theme';
 
 /** Ancho fijo de la barra lateral en escritorio. */
 const ANCHO_BARRA = 232;
-
-/** Enlaces del panel que muestra la barra lateral. */
-const ENLACES = [
-  { ruta: '/administracion/clases', etiqueta: 'Clases' },
-  { ruta: '/administracion/agenda', etiqueta: 'Agenda' },
-  { ruta: '/administracion/membresias', etiqueta: 'Membresías' },
-  { ruta: '/administracion/coaches', etiqueta: 'Coaches' },
-] as const;
 
 /** Calcula hasta dos iniciales del nombre visible. */
 function inicialesDe(nombre: string | null, correo: string | null): string {
@@ -33,8 +27,9 @@ function inicialesDe(nombre: string | null, correo: string | null): string {
 /**
  * Barra lateral del panel de administración.
  *
- * Agrupa la navegación del panel, la marca y la sesión de quien administra. Solo se muestra
- * en pantallas anchas de web; en móvil el panel usa la navegación de pila.
+ * Agrupa la navegación del panel, la marca y la sesión del personal. Solo muestra los módulos
+ * que el rol de la cuenta puede abrir, y solo aparece en pantallas anchas de web; en móvil el
+ * panel usa la navegación de pila.
  *
  * @returns La barra lateral del panel.
  */
@@ -42,8 +37,10 @@ export function BarraLateralAdministracion() {
   const rutaActual = usePathname();
   const navegacion = useRouter();
   const { data: usuario } = useUsuarioActual();
+  const { roles } = useRolesPersonales();
   const cerrarSesion = useCerrarSesion();
   const iniciales = inicialesDe(usuario?.nombreVisible ?? null, usuario?.correoElectronico ?? null);
+  const modulos = modulosDelPanel(roles);
 
   return (
     <View style={estilos.barra}>
@@ -59,7 +56,7 @@ export function BarraLateralAdministracion() {
       <View style={estilos.navegacion}>
         <Text style={estilos.grupo}>Administración</Text>
 
-        {ENLACES.map((enlace) => {
+        {modulos.map((enlace) => {
           const activo = rutaActual.startsWith(enlace.ruta);
 
           return (
