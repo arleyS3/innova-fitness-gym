@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 
 import { Boton } from '@/components/atoms/Boton';
+import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
 import {
   AvisoModal,
   ModalDialogo,
@@ -24,7 +25,15 @@ import { SupabaseDetallesSesionesRepository } from '@/features/clases/data/Supab
 import { claveConsultaDetallesSesiones } from '@/features/clases/hooks/useCatalogoClases';
 import type { DetalleSesion } from '@/features/inicio/domain/DetalleSesion';
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
-import { colors, fontFamily, radii, spacing, typography, useEstiloContenidoSocio } from '@/theme';
+import {
+  colors,
+  fontFamily,
+  radii,
+  spacing,
+  typography,
+  useDispositivoSocio,
+  useEstiloContenidoSocio,
+} from '@/theme';
 
 import {
   agregarClaseAlCalendario,
@@ -103,6 +112,7 @@ export function PantallaReservas() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const anchoContenido = useEstiloContenidoSocio();
+  const { esEscritorio } = useDispositivoSocio();
   const { reservasQuery, usuarioQuery } = useMisReservas();
   const cancelarMutation = useCancelarReserva();
   const politicaQuery = usePoliticaCancelacion();
@@ -223,34 +233,53 @@ export function PantallaReservas() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={estilos.pantalla}>
-        <View style={[estilos.encabezado, { paddingTop: insets.top }]}>
-          <Pressable
-            accessibilityLabel="Volver"
-            accessibilityRole="button"
-            onPress={volver}
-            style={({ pressed }) => [estilos.botonEncabezado, pressed && estilos.presionado]}
-          >
-            <Image
-              accessible={false}
-              resizeMode="contain"
-              source={ICONOS.volver}
-              style={estilos.iconoVolver}
-            />
-          </Pressable>
-          <Text accessibilityRole="header" style={estilos.tituloEncabezado}>
-            MIS CLASES
-          </Text>
-          <Pressable
-            accessibilityLabel="Ayuda sobre mis clases"
-            accessibilityRole="button"
-            onPress={mostrarAyuda}
-            style={({ pressed }) => [estilos.botonEncabezado, pressed && estilos.presionado]}
-          >
-            <View accessible={false} style={estilos.circuloAyuda}>
-              <Text style={estilos.textoAyuda}>?</Text>
-            </View>
-          </Pressable>
-        </View>
+        {esEscritorio ? (
+          <BarraSuperiorSocio
+            acciones={
+              <Pressable
+                accessibilityLabel="Ayuda sobre mis clases"
+                accessibilityRole="button"
+                onPress={mostrarAyuda}
+                style={({ pressed }) => [estilos.botonEncabezado, pressed && estilos.presionado]}
+              >
+                <View accessible={false} style={estilos.circuloAyuda}>
+                  <Text style={estilos.textoAyuda}>?</Text>
+                </View>
+              </Pressable>
+            }
+            subtitulo="Revisá tus próximas clases y gestioná tu agenda"
+            titulo="Reservas"
+          />
+        ) : (
+          <View style={[estilos.encabezado, { paddingTop: insets.top }]}>
+            <Pressable
+              accessibilityLabel="Volver"
+              accessibilityRole="button"
+              onPress={volver}
+              style={({ pressed }) => [estilos.botonEncabezado, pressed && estilos.presionado]}
+            >
+              <Image
+                accessible={false}
+                resizeMode="contain"
+                source={ICONOS.volver}
+                style={estilos.iconoVolver}
+              />
+            </Pressable>
+            <Text accessibilityRole="header" style={estilos.tituloEncabezado}>
+              MIS CLASES
+            </Text>
+            <Pressable
+              accessibilityLabel="Ayuda sobre mis clases"
+              accessibilityRole="button"
+              onPress={mostrarAyuda}
+              style={({ pressed }) => [estilos.botonEncabezado, pressed && estilos.presionado]}
+            >
+              <View accessible={false} style={estilos.circuloAyuda}>
+                <Text style={estilos.textoAyuda}>?</Text>
+              </View>
+            </Pressable>
+          </View>
+        )}
 
         <ScrollView
           contentContainerStyle={[
@@ -260,14 +289,16 @@ export function PantallaReservas() {
           ]}
           showsVerticalScrollIndicator={false}
         >
-          <View style={estilos.introduccion}>
-            <Text accessibilityRole="header" style={estilos.titulo}>
-              TUS RESERVAS
-            </Text>
-            <Text style={estilos.descripcion}>
-              Revisa tus próximas clases y gestiona tu agenda.
-            </Text>
-          </View>
+          {esEscritorio ? null : (
+            <View style={estilos.introduccion}>
+              <Text accessibilityRole="header" style={estilos.titulo}>
+                TUS RESERVAS
+              </Text>
+              <Text style={estilos.descripcion}>
+                Revisa tus próximas clases y gestiona tu agenda.
+              </Text>
+            </View>
+          )}
 
           <View
             accessibilityLabel="Filtrar reservas"
