@@ -14,13 +14,14 @@ import {
 
 import { colors, radii, spacing, typography } from '@/theme';
 
-import { CAPACIDADES, type AreaCapacidad } from '../domain/capacidades';
+import { CAPACIDADES, MODULOS, modulosVisibles, type AreaCapacidad } from '../domain/capacidades';
 import { puedeEliminarRol, validarRol } from '../domain/validacionRol';
 import {
   useAlternarCapacidad,
   useCapacidadesDelRol,
   useCrearRol,
   useEliminarRol,
+  useRenombrarRol,
   useRolesPanel,
 } from '../hooks/useRolesPanel';
 
@@ -54,6 +55,9 @@ export function PantallaRolesPermisos() {
   const [nombreNuevo, setNombreNuevo] = useState('');
   const [copiarDe, setCopiarDe] = useState('staff');
   const [errorAlta, setErrorAlta] = useState<string | null>(null);
+  const [renombrarAbierto, setRenombrarAbierto] = useState(false);
+  const [nombreRenombrado, setNombreRenombrado] = useState('');
+  const [errorRenombrar, setErrorRenombrar] = useState<string | null>(null);
 
   const elegido = useMemo(
     () => roles.find((rol) => rol.id === rolElegido) ?? roles[0] ?? null,
@@ -62,6 +66,7 @@ export function PantallaRolesPermisos() {
   const matriz = useCapacidadesDelRol(elegido?.id ?? null);
   const alternar = useAlternarCapacidad();
   const crear = useCrearRol();
+  const renombrar = useRenombrarRol();
   const eliminar = useEliminarRol();
 
   const errorVisible = error?.message ?? alternar.error?.message ?? null;
@@ -101,6 +106,37 @@ export function PantallaRolesPermisos() {
     }
 
     eliminar.mutate(elegido.id, { onSuccess: () => setRolElegido(null) });
+  };
+
+  const abrirRenombrar = () => {
+    if (!elegido) {
+      return;
+    }
+
+    setNombreRenombrado(elegido.nombre);
+    setErrorRenombrar(null);
+    setRenombrarAbierto(true);
+  };
+
+  const confirmarRenombrar = () => {
+    if (!elegido) {
+      return;
+    }
+
+    const validacion = validarRol({ nombre: nombreRenombrado });
+
+    if (!validacion.valido) {
+      setErrorRenombrar(validacion.errores.nombre ?? 'Revisá el nombre');
+      return;
+    }
+
+    renombrar.mutate(
+      { rol: elegido.id, nombre: validacion.valor.nombre },
+      {
+        onSuccess: () => setRenombrarAbierto(false),
+        onError: (fallo) => setErrorRenombrar(fallo.message),
+      },
+    );
   };
 
   if (cargando) {
@@ -186,6 +222,19 @@ export function PantallaRolesPermisos() {
                 </View>
                 <View style={estilos.detalleAcciones}>
                   <Pressable
+                    accessibilityLabel={`Renombrar ${elegido.nombre}`}
+                    accessibilityRole="button"
+                    disabled={elegido.sistema || renombrar.isPending}
+                    onPress={abrirRenombrar}
+                    style={({ pressed }) => [
+                      estilos.botonSecundario,
+                      elegido.sistema && estilos.botonDeshabilitado,
+                      pressed && estilos.botonPresionado,
+                    ]}
+                  >
+                    <Text style={estilos.botonSecundarioTexto}>Renombrar</Text>
+                  </Pressable>
+                  <Pressable
                     accessibilityLabel={`Eliminar ${elegido.nombre}`}
                     accessibilityRole="button"
                     disabled={
@@ -264,6 +313,24 @@ export function PantallaRolesPermisos() {
                   </View>
                 );
               })}
+
+              <View style={estilos.previa}>
+                <Text style={estilos.etiqueta}>Con estas capacidades ve</Text>
+                <View style={estilos.previaChips}>
+                  {MODULOS.map((modulo) => {
+                    const visible = modulosVisibles(matriz.capacidades).includes(modulo.id);
+
+                    return (
+                      <Text
+                        key={modulo.id}
+                        style={[estilos.moduloChip, !visible && estilos.moduloOculto]}
+                      >
+                        {modulo.etiqueta}
+                      </Text>
+                    );
+                  })}
+                </View>
+              </View>
 
               <Text style={estilos.notaPie}>
                 Las capacidades fijas se cambian con una migración. Quitar una capacidad no borra
@@ -367,6 +434,70 @@ export function PantallaRolesPermisos() {
                 ]}
               >
                 <Text style={estilos.botonTexto}>{crear.isPending ? 'Creando…' : 'Crear rol'}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setRenombrarAbierto(false)}
+        transparent
+        visible={renombrarAbierto}
+      >
+        <View style={estilos.capa}>
+          <View accessibilityViewIsModal style={estilos.modal}>
+            <View style={estilos.modalCabecera}>
+              <Text accessibilityRole="header" style={estilos.modalTitulo}>
+                Renombrar rol
+              </Text>
+              <Pressable
+                accessibilityLabel="Cerrar"
+                accessibilityRole="button"
+                onPress={() => setRenombrarAbierto(false)}
+                style={estilos.cerrar}
+              >
+                <Text style={estilos.cerrarTexto}>×</Text>
+              </Pressable>
+            </View>
+            <Text style={estilos.modalAyuda}>
+              El identificador no cambia: las cuentas y los permisos siguen donde están.
+            </Text>
+
+            <Text style={estilos.etiqueta}>Nombre visible</Text>
+            <TextInput
+              accessibilityLabel="Nombre visible del rol"
+              autoFocus
+              onChangeText={setNombreRenombrado}
+              placeholder="Recepción"
+              placeholderTextColor={colors.textMuted}
+              style={estilos.campo}
+              value={nombreRenombrado}
+            />
+
+            {errorRenombrar ? <Text style={estilos.textoError}>{errorRenombrar}</Text> : null}
+
+            <View style={estilos.modalPie}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setRenombrarAbierto(false)}
+                style={estilos.botonSecundario}
+              >
+                <Text style={estilos.botonSecundarioTexto}>Cancelar</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={renombrar.isPending}
+                onPress={confirmarRenombrar}
+                style={({ pressed }) => [
+                  estilos.boton,
+                  (pressed || renombrar.isPending) && estilos.botonPresionado,
+                ]}
+              >
+                <Text style={estilos.botonTexto}>
+                  {renombrar.isPending ? 'Guardando…' : 'Guardar nombre'}
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -615,6 +746,30 @@ const estilos = StyleSheet.create({
     color: colors.textMuted,
     fontFamily: typography.label.fontFamily,
     fontSize: 11,
+  },
+  previa: {
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  previaChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  moduloChip: {
+    borderColor: colors.divider,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    color: colors.textSecondary,
+    fontFamily: typography.label.fontFamily,
+    fontSize: 11,
+    paddingHorizontal: spacing.smPlus,
+    paddingVertical: 4,
+  },
+  moduloOculto: {
+    borderStyle: 'dashed',
+    color: colors.textMuted,
+    textDecorationLine: 'line-through',
   },
   notaPie: {
     color: colors.textMuted,

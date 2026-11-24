@@ -117,6 +117,23 @@ assert.ok(otorgarExclusiva.error, 'otorgar una capacidad exclusiva a otro rol ti
 assert.equal(otorgarExclusiva.error.code, '42501');
 ok('el servidor rechaza otorgar una capacidad exclusiva a otro rol');
 
+const renombrar = await cliente
+  .from('roles')
+  .update({ nombre: 'Prueba humo renombrada' })
+  .eq('id', ROL_TEMPORAL)
+  .select('nombre');
+assert.equal(renombrar.error, null, `no se pudo renombrar: ${renombrar.error?.message}`);
+assert.equal(renombrar.data[0].nombre, 'Prueba humo renombrada');
+ok('renombra un rol propio sin tocar su identificador');
+
+const renombrarSistema = await cliente
+  .from('roles')
+  .update({ nombre: 'Administrador' })
+  .eq('id', 'admin');
+assert.ok(renombrarSistema.error, 'renombrar un rol de sistema tiene que fallar');
+assert.equal(renombrarSistema.error.code, '42501');
+ok('el servidor rechaza renombrar un rol de sistema');
+
 const borrarSistema = await cliente.from('roles').delete().eq('id', 'admin');
 assert.ok(borrarSistema.error, 'borrar un rol de sistema tiene que fallar');
 assert.equal(borrarSistema.error.code, '42501');
