@@ -1,20 +1,27 @@
 import { useState } from 'react';
 import * as Linking from 'expo-linking';
 import { Link } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Boton } from '@/components/atoms/Boton';
 import { CampoConEtiqueta } from '@/components/molecules/CampoConEtiqueta';
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
 import { colors, radii, spacing, typography } from '@/theme';
 
+import { VitrinaAccesoWeb } from '../components/VitrinaAccesoWeb';
 import { SupabaseAutenticacionRepository } from '../data/SupabaseAutenticacionRepository';
 import { mensajeErrorRecuperacion } from '../domain/mensajeErrorRecuperacion';
 import { esquemaSolicitudRecuperacion } from '../domain/recuperacionContrasena';
 
 /**
- * Recuperación de contraseña para el navegador: una sola columna, un campo y una acción.
- * La pantalla móvil conserva su composición propia; acá solo cambia la presentación web.
+ * Recuperación de contraseña para el navegador.
+ *
+ * Sigue la vitrina editorial (`design/login-web/05-recuperar.html`) con los textos y las reglas del
+ * móvil: una sola decisión por pantalla y una respuesta que no confirma si la cuenta existe.
+ *
+ * La pantalla móvil no se modifica; esta versión se resuelve únicamente en web.
+ *
+ * @returns La pantalla de solicitud del enlace de recuperación.
  */
 export function PantallaRecuperarContrasenaWeb() {
   const [correo, setCorreo] = useState('');
@@ -60,182 +67,146 @@ export function PantallaRecuperarContrasenaWeb() {
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={estilos.pagina}
-      style={estilos.fondo}
-      keyboardShouldPersistTaps="handled"
+    <VitrinaAccesoWeb
+      acento="entrar"
+      antetitulo="Recuperar acceso"
+      cola="sin drama."
+      entradilla="Ingresá el correo de tu cuenta y te mandamos un enlace seguro para crear una contraseña nueva."
+      titulo="Volvé a"
     >
-      <View style={estilos.columna}>
-        <View style={estilos.marca} accessible accessibilityLabel="Innova Fitness">
-          <View style={estilos.puntoMarca} />
-          <Text style={estilos.palabraMarca}>INNOVA</Text>
+      <Link asChild href="/iniciar-sesion">
+        <Pressable accessibilityRole="link" style={estilos.volver}>
+          <Text style={estilos.textoVolver}>← Volver al acceso</Text>
+        </Pressable>
+      </Link>
+
+      {solicitudEnviada ? (
+        <View>
+          <Text accessibilityRole="header" style={estilos.tituloTarjeta}>
+            Revisá tu correo
+          </Text>
+          <Text accessibilityLiveRegion="polite" style={estilos.subtituloTarjeta}>
+            Si hay una cuenta asociada a este correo, recibirás un enlace para restablecer tu
+            contraseña.
+          </Text>
+          <Text style={estilos.nota}>El enlace será válido durante 10 minutos.</Text>
+
+          <Boton
+            alPresionar={usarOtroCorreo}
+            estilo={estilos.cta}
+            titulo="USAR OTRO CORREO"
+            variante="secundario"
+          />
+
+          {reenviado ? (
+            <Text accessibilityLiveRegion="polite" style={estilos.aviso}>
+              Pediste un enlace nuevo: revisá la última vez que llegó.
+            </Text>
+          ) : null}
         </View>
+      ) : (
+        <View>
+          <Text accessibilityRole="header" style={estilos.tituloTarjeta}>
+            Recuperá tu acceso
+          </Text>
+          <Text style={estilos.subtituloTarjeta}>
+            Ingresá el correo asociado a tu cuenta. Te enviamos un enlace seguro para crear una
+            contraseña nueva.
+          </Text>
 
-        {solicitudEnviada ? (
-          <View>
-            <Text accessibilityRole="header" style={estilos.titulo}>
-              Revisá tu correo
-            </Text>
-            <Text style={estilos.entradilla}>
-              Enviamos un enlace a <Text style={estilos.correoEnviado}>{correo}</Text> para crear
-              una nueva contraseña.
-            </Text>
-            {error ? (
-              <Text accessibilityLiveRegion="polite" style={estilos.error}>
-                {error}
-              </Text>
-            ) : null}
-            <View style={estilos.acciones}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ busy: cargando }}
-                disabled={cargando}
-                onPress={() => void enviarEnlace()}
-                style={({ pressed }) => [estilos.accionTexto, pressed && estilos.accionPresionada]}
-              >
-                <Text style={estilos.textoAccion}>¿No te llegó? Reenviar enlace</Text>
-              </Pressable>
-              {reenviado ? (
-                <Text accessibilityLiveRegion="polite" style={estilos.estado}>
-                  Te enviamos un nuevo enlace.
-                </Text>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                onPress={usarOtroCorreo}
-                style={({ pressed }) => [estilos.accionTexto, pressed && estilos.accionPresionada]}
-              >
-                <Text style={estilos.textoAccion}>Usar otro correo</Text>
-              </Pressable>
-              <EnlaceVolver />
-            </View>
-          </View>
-        ) : (
-          <View>
-            <Text accessibilityRole="header" style={estilos.titulo}>
-              ¿Olvidaste tu contraseña?
-            </Text>
-            <Text style={estilos.entradilla}>
-              Si hay una cuenta con ese correo, te enviamos un enlace para crear una nueva.
-            </Text>
-            <CampoConEtiqueta etiqueta="Correo" error={error} estilo={estilos.campo}>
-              <TextInput
-                accessibilityLabel="Correo"
-                autoCapitalize="none"
-                autoComplete="email"
-                autoCorrect={false}
-                editable={!cargando}
-                keyboardType="email-address"
-                onChangeText={(valor) => {
-                  setCorreo(valor);
-                  setError('');
-                }}
-                onSubmitEditing={() => void enviarEnlace()}
-                placeholder="nombre@correo.com"
-                placeholderTextColor={colors.textMuted}
-                returnKeyType="send"
-                style={[estilos.entrada, error ? estilos.entradaError : null]}
-                textContentType="emailAddress"
-                value={correo}
-              />
-            </CampoConEtiqueta>
-            <Boton
-              titulo="ENVIAR ENLACE"
-              etiquetaAccesible="Enviar enlace"
-              alPresionar={() => void enviarEnlace()}
-              cargando={cargando}
-              estilo={estilos.boton}
+          <CampoConEtiqueta etiqueta="Correo electrónico">
+            <TextInput
+              accessibilityLabel="Correo electrónico"
+              autoCapitalize="none"
+              autoComplete="email"
+              editable={!cargando}
+              inputMode="email"
+              onChangeText={(valor) => {
+                setCorreo(valor);
+                setError('');
+              }}
+              onSubmitEditing={() => void enviarEnlace()}
+              placeholder="ejemplo@correo.com"
+              placeholderTextColor={colors.textMuted}
+              style={estilos.entrada}
+              value={correo}
             />
-            <View style={estilos.acciones}>
-              <EnlaceVolver />
-            </View>
-          </View>
-        )}
-      </View>
-    </ScrollView>
-  );
-}
+          </CampoConEtiqueta>
 
-function EnlaceVolver() {
-  return (
-    <Link href="/iniciar-sesion" asChild>
-      <Pressable
-        accessibilityRole="link"
-        style={({ pressed }) => [estilos.accionTexto, pressed && estilos.accionPresionada]}
-      >
-        <Text style={estilos.textoAccion}>← Volver al acceso</Text>
-      </Pressable>
-    </Link>
+          {error ? (
+            <Text accessibilityLiveRegion="polite" style={estilos.error}>
+              {error}
+            </Text>
+          ) : null}
+
+          <Boton
+            alPresionar={() => void enviarEnlace()}
+            cargando={cargando}
+            estilo={estilos.cta}
+            titulo="ENVIAR ENLACE"
+          />
+
+          <Text style={estilos.nota}>El enlace será válido durante 10 minutos.</Text>
+        </View>
+      )}
+    </VitrinaAccesoWeb>
   );
 }
 
 const estilos = StyleSheet.create({
-  fondo: { backgroundColor: colors.background, flex: 1 },
-  pagina: {
-    alignItems: 'center',
-    flexGrow: 1,
+  volver: {
+    alignSelf: 'flex-start',
     justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xxl,
+    marginBottom: spacing.sm,
+    minHeight: 44,
   },
-  columna: { maxWidth: 400, width: '100%' },
-  marca: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginBottom: 64,
-  },
-  puntoMarca: {
-    backgroundColor: colors.action,
-    borderRadius: 2,
-    height: 8,
-    width: 8,
-  },
-  palabraMarca: {
+  textoVolver: {
     ...typography.label,
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 3,
+    color: colors.textMuted,
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
   },
-  titulo: {
-    ...typography.title,
+  tituloTarjeta: {
+    ...typography.subtitle,
     color: colors.text,
-    fontSize: 32,
-    lineHeight: 38,
-    marginBottom: spacing.smPlus,
   },
-  entradilla: {
+  subtituloTarjeta: {
     ...typography.body,
     color: colors.textMuted,
-    marginBottom: 36,
+    marginBottom: spacing.md,
+    marginTop: spacing.xs,
   },
-  correoEnviado: { color: colors.textSecondary, fontWeight: '600' },
-  campo: { marginBottom: spacing.xs },
   entrada: {
-    backgroundColor: 'transparent',
+    ...typography.body,
+    backgroundColor: colors.surfaceOverlay,
     borderColor: colors.divider,
     borderRadius: radii.md,
     borderWidth: 1,
     color: colors.text,
-    height: 52,
+    height: 48,
     paddingHorizontal: spacing.md,
-    ...typography.body,
   },
-  entradaError: { borderColor: colors.danger },
   error: {
     ...typography.label,
     color: colors.danger,
     marginTop: spacing.sm,
   },
-  boton: { marginTop: spacing.md },
-  acciones: { alignItems: 'flex-start', gap: spacing.sm, marginTop: 28 },
-  accionTexto: {
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: 2,
+  aviso: {
+    ...typography.label,
+    color: colors.textSecondary,
+    marginTop: spacing.sm,
   },
-  accionPresionada: { opacity: 0.7 },
-  textoAccion: { ...typography.label, color: colors.supportBlue },
-  estado: { ...typography.label, color: colors.successBright },
+  cta: {
+    marginTop: spacing.md,
+  },
+  nota: {
+    ...typography.label,
+    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.divider,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    color: colors.textMuted,
+    marginTop: spacing.md,
+    padding: spacing.smPlus,
+  },
 });
