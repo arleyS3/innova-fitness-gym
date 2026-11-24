@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
@@ -67,6 +68,7 @@ export function PantallaNotificaciones() {
 
   return (
     <View style={estilos.pantalla}>
+      <Stack.Screen options={{ headerShown: !esEscritorio, title: 'Notificaciones' }} />
       {esEscritorio ? (
         <BarraSuperiorSocio
           acciones={

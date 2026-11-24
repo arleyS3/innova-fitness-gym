@@ -171,9 +171,11 @@ export function PantallaPerfil() {
         contentContainerStyle={[estilos.contenido, contenedor]}
         showsVerticalScrollIndicator={false}
       >
-        <Text accessibilityRole="header" style={estilos.tituloPantalla}>
-          PERFIL
-        </Text>
+        {esEscritorio ? null : (
+          <Text accessibilityRole="header" style={estilos.tituloPantalla}>
+            PERFIL
+          </Text>
+        )}
 
         <ContenedorOpcional activo={esEscritorio} estilo={estilos.rejilla}>
           <ContenedorOpcional activo={esEscritorio} estilo={estilos.columnaIdentidad}>
