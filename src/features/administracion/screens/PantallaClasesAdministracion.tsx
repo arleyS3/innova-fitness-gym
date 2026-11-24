@@ -18,7 +18,8 @@ import { colors, radii, spacing, typography } from '@/theme';
 import { Campo } from '../components/Campo';
 import type { Clase, IntensidadClase } from '../domain/Clase';
 import type { CampoClase } from '../domain/validacionClase';
-import { validarClase } from '../domain/validacionClase';
+import { kcalPorIntensidad, validarClase } from '../domain/validacionClase';
+import { codigoDesdeNombre } from '../domain/codigos';
 import { useClasesAdministracion, useGuardarClase } from '../hooks/useClasesAdministracion';
 import { useSubirPortadaClase } from '../hooks/useSubirPortadaClase';
 
@@ -46,6 +47,13 @@ const FORMULARIO_VACIO: Formulario = {
 };
 
 const INTENSIDADES: IntensidadClase[] = ['baja', 'media', 'alta'];
+
+/** Pista del campo de calorías: el valor que se va a usar si se deja vacío. */
+function placeholderKcal(intensidad: string): string {
+  const sugeridas = kcalPorIntensidad(intensidad);
+
+  return sugeridas === null ? '450' : String(sugeridas);
+}
 
 /**
  * Panel de administración del catálogo de clases.
@@ -117,7 +125,7 @@ export function PantallaClasesAdministracion() {
 
     const url = await subirPortada.mutateAsync({
       archivo: { mimeType: archivo.mimeType, nombre: archivo.fileName, uri: archivo.uri },
-      codigo: formulario?.codigo ?? '',
+      codigo: codigoDesdeNombre(formulario?.nombre ?? ''),
     });
 
     actualizarCampo('imagenUrl', url);
@@ -289,15 +297,6 @@ export function PantallaClasesAdministracion() {
             />
 
             <Campo
-              autoCapitalize="characters"
-              error={errores.codigo}
-              etiqueta="Código"
-              onChangeText={(texto) => actualizarCampo('codigo', texto)}
-              placeholder="CROSS"
-              value={formulario.codigo}
-            />
-
-            <Campo
               error={errores.descripcion}
               etiqueta="Descripción"
               multiline
@@ -338,7 +337,7 @@ export function PantallaClasesAdministracion() {
               etiqueta="Calorías estimadas"
               keyboardType="number-pad"
               onChangeText={(texto) => actualizarCampo('kcalEstimadas', texto)}
-              placeholder="450"
+              placeholder={placeholderKcal(formulario.intensidad)}
               value={formulario.kcalEstimadas}
             />
 
