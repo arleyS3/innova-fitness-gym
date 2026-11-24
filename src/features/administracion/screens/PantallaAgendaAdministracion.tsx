@@ -15,7 +15,7 @@ import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
 import type { CampoSesion, SesionAgenda } from '../domain/agenda';
-import { validarSesion } from '../domain/agenda';
+import { sesionesPrevistas, validarSesion } from '../domain/agenda';
 import { useClasesAdministracion } from '../hooks/useClasesAdministracion';
 import { useCoachesAdministracion } from '../hooks/useCoachesAdministracion';
 import {
@@ -67,6 +67,15 @@ const FORMATO_DIA = new Intl.DateTimeFormat('es-PE', {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
+});
+
+/** Formato de la vista previa: día de la semana, fecha y hora. */
+const FORMATO_PREVIA = new Intl.DateTimeFormat('es-PE', {
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  month: 'short',
+  weekday: 'short',
 });
 
 const FORMATO_HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
@@ -196,6 +205,14 @@ export function PantallaAgendaAdministracion() {
       return { ...actual, dias };
     });
   };
+
+  const previstas = formulario
+    ? sesionesPrevistas(
+        `${formulario.fecha}T${formulario.hora || '00:00'}:00`,
+        formulario.dias,
+        formulario.hasta,
+      )
+    : [];
 
   const enviar = () => {
     if (formulario === null) {
@@ -570,6 +587,24 @@ export function PantallaAgendaAdministracion() {
               )}
             </View>
 
+            <View style={estilos.previa}>
+              <Text style={estilos.etiquetaCampo}>
+                {previstas.length === 1
+                  ? 'Se va a crear 1 sesión'
+                  : `Se van a crear ${previstas.length} sesiones`}
+              </Text>
+              {previstas.slice(0, 4).map((inicio) => (
+                <Text key={inicio} style={estilos.previaFila}>
+                  {FORMATO_PREVIA.format(new Date(inicio))}
+                </Text>
+              ))}
+              {previstas.length > 4 ? (
+                <Text style={estilos.previaFila}>
+                  y {previstas.length - 4} más hasta el {formulario.hasta}
+                </Text>
+              ) : null}
+            </View>
+
             <View style={estilos.acciones}>
               <Boton
                 alPresionar={enviar}
@@ -797,6 +832,19 @@ const estilos = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     minHeight: 40,
+  },
+  previa: {
+    backgroundColor: colors.surfaceOverlay,
+    borderColor: colors.divider,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    gap: 4,
+    padding: spacing.smPlus,
+  },
+  previaFila: {
+    color: colors.textSecondary,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
   },
   acciones: {
     flexDirection: 'row',
