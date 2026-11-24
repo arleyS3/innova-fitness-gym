@@ -1,30 +1,53 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { modulosDelPanel } from '../src/features/administracion/domain/modulosPanel.ts';
+import {
+  capacidadesDeRoles,
+  modulosDelPanel,
+  modulosDelPanelConCapacidades,
+} from '../src/features/administracion/domain/capacidades.ts';
 
-test('la administración ve todos los módulos del panel', () => {
+test('la administración ve los módulos del catálogo', () => {
   assert.deepEqual(
     modulosDelPanel(['admin']).map((modulo) => modulo.etiqueta),
-    ['Clases', 'Agenda', 'Membresías', 'Coaches'],
+    ['Membresías', 'Clases', 'Agenda'],
   );
 });
 
-test('recepción ve el panel sin el alta de coaches', () => {
+test('recepción ve los mismos módulos de catálogo que administración', () => {
   assert.deepEqual(
     modulosDelPanel(['staff']).map((modulo) => modulo.etiqueta),
-    ['Clases', 'Agenda', 'Membresías'],
+    ['Membresías', 'Clases', 'Agenda'],
   );
 });
 
-test('quien tiene los dos roles de personal ve todos los módulos', () => {
+test('un coach solo ve la agenda', () => {
   assert.deepEqual(
-    modulosDelPanel(['staff', 'admin']).map((modulo) => modulo.etiqueta),
-    ['Clases', 'Agenda', 'Membresías', 'Coaches'],
+    modulosDelPanel(['coach']).map((modulo) => modulo.etiqueta),
+    ['Agenda'],
   );
 });
 
 test('un rol fuera del personal no ve ningún módulo', () => {
-  assert.deepEqual(modulosDelPanel(['coach']), []);
+  assert.deepEqual(modulosDelPanel(['inventado']), []);
   assert.deepEqual(modulosDelPanel([]), []);
+});
+
+test('un rol nuevo con las capacidades de recepción ve los mismos módulos', () => {
+  const deRecepcion = capacidadesDeRoles(['staff']);
+
+  assert.deepEqual(
+    modulosDelPanelConCapacidades(deRecepcion).map((modulo) => modulo.ruta),
+    modulosDelPanel(['staff']).map((modulo) => modulo.ruta),
+  );
+});
+
+test('los módulos sin ruta todavía no se ofrecen en la barra', () => {
+  const rutas = modulosDelPanel(['admin']).map((modulo) => modulo.ruta);
+
+  assert.deepEqual(rutas, [
+    '/administracion/membresias',
+    '/administracion/clases',
+    '/administracion/agenda',
+  ]);
 });

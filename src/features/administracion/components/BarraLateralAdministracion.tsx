@@ -2,7 +2,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
-import { modulosDelPanel } from '@/features/administracion/domain/modulosPanel';
+import { modulosDelPanel } from '@/features/administracion/domain/capacidades';
 import { useRolesPersonales } from '@/features/administracion/hooks/useRolesPersonales';
 import { colors, radii, spacing, typography } from '@/theme';
 
