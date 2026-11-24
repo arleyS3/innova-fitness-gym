@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 
 import { BarraLateralSocio } from '@/components/organisms/BarraLateralSocio';
+import { CuentaSidebar } from '@/features/perfil';
 import { ANCHO_CORTE_TABLETA, colors, useDispositivoSocio } from '@/theme';
 
 /**
@@ -14,7 +15,7 @@ import { ANCHO_CORTE_TABLETA, colors, useDispositivoSocio } from '@/theme';
  * @returns La pila sola, o la pila dentro del armazón con barra lateral.
  */
 export default function LayoutSocio() {
-  const { esWeb, ancho } = useDispositivoSocio();
+  const { esWeb, esEscritorio, ancho } = useDispositivoSocio();
   const conShell = esWeb && ancho >= ANCHO_CORTE_TABLETA;
 
   // Estas opciones repiten las del Stack raíz: las pantallas que se movieron a este grupo
@@ -44,7 +45,7 @@ export default function LayoutSocio() {
 
   return (
     <View style={estilos.armazon}>
-      <BarraLateralSocio />
+      <BarraLateralSocio pie={esEscritorio ? <CuentaSidebar /> : null} />
       <View style={estilos.panel}>{pila}</View>
     </View>
   );

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 
@@ -119,18 +120,26 @@ function estaActivo(rutaActual: string, ruta: string): boolean {
   );
 }
 
+/** Props de la barra lateral del socio. */
+type PropsBarraLateralSocio = {
+  /** Contenido del pie —la cuenta conectada—. Sin pie, la barra sólo navega. */
+  pie?: ReactNode;
+};
+
 /**
  * Navegación persistente de la app del socio en web.
  *
  * Repite la receta de `BarraLateralAdministracion` —filas presionables con pastilla activa
  * sobre `surfaceRaised` y borde izquierdo de selección— con los anchos del contrato
  * responsive: 248 px con etiquetas en escritorio y un rail de 76 px desde el corte de
- * tableta. Sólo navega: la marca, el pase QR, las notificaciones y el avatar siguen en cada
- * pantalla.
+ * tableta. En escritorio suma la marca arriba y el pie que recibe por prop; el rail conserva
+ * sólo los íconos, así la navegación de tableta no gana ruido.
  *
+ * @param props - Props de la barra lateral.
+ * @param props.pie - El pie opcional de la barra.
  * @returns La barra lateral o el rail, según el ancho de la ventana.
  */
-export function BarraLateralSocio() {
+export function BarraLateralSocio({ pie }: PropsBarraLateralSocio = {}) {
   const rutaActual = usePathname();
   const navegacion = useRouter();
   const { esEscritorio } = useDispositivoSocio();
@@ -144,6 +153,18 @@ export function BarraLateralSocio() {
         enRail && estilos.barraRail,
       ]}
     >
+      {enRail ? null : (
+        <View style={estilos.marca}>
+          <Image
+            accessibilityIgnoresInvertColors
+            accessibilityLabel="Innova Fitness"
+            resizeMode="contain"
+            source={require('../../../assets/images/innova-logo-56586a.png')}
+            style={estilos.logo}
+          />
+        </View>
+      )}
+
       {GRUPOS.map((grupo) => (
         <View key={grupo.etiqueta} style={estilos.grupo}>
           {enRail ? null : <Text style={estilos.tituloGrupo}>{grupo.etiqueta}</Text>}
@@ -186,6 +207,8 @@ export function BarraLateralSocio() {
           })}
         </View>
       ))}
+
+      {pie ? <View style={estilos.pie}>{pie}</View> : null}
     </View>
   );
 }
@@ -201,6 +224,22 @@ const estilos = StyleSheet.create({
   },
   barraRail: {
     alignItems: 'center',
+  },
+  marca: {
+    borderBottomColor: colors.divider,
+    borderBottomWidth: 1,
+    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.sm,
+  },
+  logo: {
+    height: 26,
+    width: 70,
+  },
+  pie: {
+    borderTopColor: colors.divider,
+    borderTopWidth: 1,
+    marginTop: 'auto',
+    paddingTop: spacing.md,
   },
   grupo: {
     gap: 2,
