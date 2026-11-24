@@ -1,8 +1,9 @@
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 
+import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
 import { Boton } from '@/components/atoms/Boton';
-import { colors, spacing, typography, useEstiloContenidoSocio } from '@/theme';
+import { colors, spacing, typography, useDispositivoSocio, useEstiloContenidoSocio } from '@/theme';
 
 import { TarjetaAsistencia } from '../components/TarjetaAsistencia';
 import { useHistorialAsistencias } from '../hooks/useHistorialAsistencias';
@@ -18,23 +19,32 @@ export function PantallaAsistencias() {
     usuarioQuery.isFetching ||
     (usuarioAutenticado && historialQuery.isPending);
   const contenedor = useEstiloContenidoSocio();
+  const { esEscritorio } = useDispositivoSocio();
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Asistencias' }} />
+      <Stack.Screen options={{ headerShown: !esEscritorio, title: 'Asistencias' }} />
       <View style={estilos.pantalla}>
+        {esEscritorio ? (
+          <BarraSuperiorSocio
+            subtitulo="Clases con asistencia registrada en el gimnasio"
+            titulo="Asistencias"
+          />
+        ) : null}
         <ScrollView
           contentContainerStyle={[estilos.contenido, contenedor]}
           showsVerticalScrollIndicator={false}
         >
-          <View style={estilos.introduccion}>
-            <Text accessibilityRole="header" style={estilos.titulo}>
-              HISTORIAL DE ASISTENCIAS
-            </Text>
-            <Text style={estilos.descripcion}>
-              Clases con asistencia registrada por el personal del gimnasio.
-            </Text>
-          </View>
+          {esEscritorio ? null : (
+            <View style={estilos.introduccion}>
+              <Text accessibilityRole="header" style={estilos.titulo}>
+                HISTORIAL DE ASISTENCIAS
+              </Text>
+              <Text style={estilos.descripcion}>
+                Clases con asistencia registrada por el personal del gimnasio.
+              </Text>
+            </View>
+          )}
 
           {cargando ? (
             <View
