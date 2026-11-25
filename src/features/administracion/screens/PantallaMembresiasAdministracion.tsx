@@ -20,7 +20,8 @@ import type { MetodoPago, SocioMembresia } from '../domain/SocioMembresia';
 import type { CampoPlan } from '../domain/validacionPlan';
 import { codigoDesdeNombre, validarPlan } from '../domain/validacionPlan';
 import { useGuardarPlan, usePlanesAdministracion } from '../hooks/usePlanesAdministracion';
-import { useCobrarMembresia, useSociosMembresia } from '../hooks/useSociosMembresia';
+import { useCobrarMembresia } from '../hooks/useSociosMembresia';
+import { useSociosPaginados } from '../hooks/useSociosPaginados';
 
 /** Ancho a partir del cual el panel muestra las listas y el formulario en dos columnas. */
 const ANCHO_DOS_COLUMNAS = 900;
@@ -76,7 +77,8 @@ export function PantallaMembresiasAdministracion() {
 
   const planes = usePlanesAdministracion();
   const guardarPlan = useGuardarPlan();
-  const socios = useSociosMembresia();
+  const [busqueda, setBusqueda] = useState('');
+  const socios = useSociosPaginados(busqueda);
   const cobrar = useCobrarMembresia();
 
   const [formularioPlan, setFormularioPlan] = useState<FormularioPlan | null>(null);
@@ -270,7 +272,6 @@ export function PantallaMembresiasAdministracion() {
               <View style={estilos.filaPrincipal}>
                 <Text style={estilos.nombreFila}>{plan.nombre}</Text>
                 <Text style={estilos.metaFila}>
-                  {plan.codigo} ·{' '}
                   {plan.periodoMeses === 1 ? 'mensual' : `${plan.periodoMeses} meses`}
                   {plan.beneficios.length > 0 ? ` · ${plan.beneficios.length} beneficios` : ''}
                 </Text>
@@ -287,31 +288,40 @@ export function PantallaMembresiasAdministracion() {
           <View style={[estilos.filaSecundaria, estilos.separador]}>
             <Text style={estilos.subtitulo}>Socios</Text>
             <Text style={estilos.contador}>
-              {socios.data ? `${socios.data.length} socios` : ''}
+              {socios.cargando ? '' : `${socios.socios.length}${socios.hayMas ? '+' : ''} socios`}
             </Text>
           </View>
 
-          {socios.isPending ? (
+          {socios.cargando ? (
             <ActivityIndicator accessibilityLabel="Cargando socios" color={colors.text} />
           ) : null}
+
+          <View style={estilos.buscadorFila}>
+            <Campo
+              etiqueta="Buscar socio"
+              onChangeText={setBusqueda}
+              placeholder="Nombre o correo"
+              value={busqueda}
+            />
+          </View>
 
           {socios.error ? (
             <View style={estilos.bloqueError}>
               <Text style={estilos.errorGeneral}>No se pudieron leer los socios</Text>
               <Text style={estilos.detalleError}>{socios.error.message}</Text>
               <Boton
-                alPresionar={() => void socios.refetch()}
+                alPresionar={() => void socios.recargar()}
                 titulo="Reintentar"
                 variante="secundario"
               />
             </View>
           ) : null}
 
-          {socios.data?.length === 0 ? (
+          {!socios.cargando && socios.socios.length === 0 ? (
             <Text style={estilos.vacio}>Todavía no hay socios registrados.</Text>
           ) : null}
 
-          {socios.data?.map((socio) => (
+          {socios.socios.map((socio) => (
             <View key={socio.userId} style={estilos.fila}>
               <View style={estilos.filaPrincipal}>
                 <Text style={estilos.nombreFila}>{socio.nombre}</Text>
@@ -599,6 +609,9 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: spacing.xs,
+  },
+  buscadorFila: {
+    marginBottom: spacing.sm,
   },
   separador: {
     marginTop: spacing.lg,

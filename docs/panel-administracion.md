@@ -275,7 +275,8 @@ lo que crece con el gimnasio no es el catálogo.
 | Clases, planes, sesiones próximas              | decenas              | tabla simple, sin paginar                                                                                                                                                        |
 | Equipo y roles                                 | decenas              | lista simple, sin paginar                                                                                                                                                        |
 
-El hook `useSociosPaginados` ya implementa las páginas con búsqueda; se conecta en el rediseño
-de Membresías. Los indicadores giratorios se reemplazaron por el átomo `Esqueleto`, que dibuja
+Membresías ya usa esa paginación: buscador por nombre o correo, 50 socios por página y botón
+«Cargar más» cuando quedan. La lista muestra el total paginado (`3 socios`) sin traer las filas
+restantes, y el código del plan dejó de mostrarse al administrador. Los indicadores giratorios se reemplazaron por el átomo `Esqueleto`, que dibuja
 la forma de la lista y respeta la preferencia de menos movimiento. El scroll usa los tokens del
 sistema: pulgar `surfaceOverlay`, pista transparente y radio de píldora.
