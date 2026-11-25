@@ -57,7 +57,14 @@ function responder(solicitud: Request, cuerpo: unknown, estado: number): Respons
     cabeceras['Access-Control-Allow-Origin'] = origen;
   }
 
-  return new Response(JSON.stringify(cuerpo), { status: estado, headers: cabeceras });
+  // El preflight responde 204 y un 204 no puede llevar cuerpo: armarlo con JSON lanzaba 500 y
+  // el navegador bloqueaba la llamada por CORS.
+  const sinCuerpo = estado === 204 || estado === 205 || estado === 304;
+
+  return new Response(sinCuerpo ? null : JSON.stringify(cuerpo), {
+    headers: cabeceras,
+    status: estado,
+  });
 }
 
 /** Recorta un valor desconocido y lo devuelve como texto, o cadena vacía. */
@@ -105,21 +112,22 @@ Deno.serve(async (solicitud: Request) => {
     auth: { persistSession: false },
   });
 
-  const { data: sesion, error: errorSesion } = await clienteLlamante.auth.getUser();
+  // Una sola llamada a la base con el JWT de quien llama: devuelve su cuenta y sus
+  // capacidades. Así no depende del endpoint de autenticación ni de la clave anónima.
+  const { data: identidad, error: errorIdentidad } = await clienteLlamante
+    .rpc('quien_soy')
+    .maybeSingle();
 
-  if (errorSesion || !sesion.user) {
+  if (errorIdentidad || !identidad?.user_id) {
     return responder(solicitud, { error: 'Sesión inválida' }, 401);
   }
 
-  const { data: puedeEquipo, error: errorEquipo } = await clienteLlamante.rpc('tiene_permiso', {
-    p_capacidad: 'gestionar_equipo',
-  });
+  const capacidades: string[] = Array.isArray(identidad.capacidades) ? identidad.capacidades : [];
+  const puedeEquipo = capacidades.includes('gestionar_equipo');
+  const puedePermisos = capacidades.includes('gestionar_permisos');
+  const sesion = { user: { id: identidad.user_id } };
 
-  if (errorEquipo) {
-    return responder(solicitud, { error: 'No se pudo comprobar el permiso' }, 403);
-  }
-
-  if (puedeEquipo !== true) {
+  if (!puedeEquipo) {
     return responder(solicitud, { error: 'Permiso para gestionar el equipo requerido' }, 403);
   }
 
@@ -180,11 +188,7 @@ Deno.serve(async (solicitud: Request) => {
 
   // Crear otra administración es una operación de permisos, no de equipo.
   if (roles.includes('admin')) {
-    const { data: puedePermisos } = await clienteLlamante.rpc('tiene_permiso', {
-      p_capacidad: 'gestionar_permisos',
-    });
-
-    if (puedePermisos !== true) {
+    if (!puedePermisos) {
       return responder(
         solicitud,
         { error: 'Solo quien gestiona permisos puede crear otra administración' },

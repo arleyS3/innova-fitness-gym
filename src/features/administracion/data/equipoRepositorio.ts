@@ -190,9 +190,35 @@ export type EntradaCuentaEquipo = {
  * @returns La cuenta creada.
  */
 export async function crearCuentaEquipo(entrada: EntradaCuentaEquipo): Promise<{ id: string }> {
-  const { data, error } = await obtenerClienteSupabase().functions.invoke('crear-cuenta', {
-    body: entrada,
-  });
+  const cliente = obtenerClienteSupabase();
+  const { data: sesion } = await cliente.auth.getSession();
+  const token = sesion.session?.access_token;
+
+  if (!token) {
+    throw new Error('Necesitás iniciar sesión para crear cuentas');
+  }
+
+  // El token va explícito: la función valida el permiso con la sesión de quien llama y, si el
+  // cliente mandara la clave anónima, respondería 401.
+  const invocar = (acceso: string) =>
+    cliente.functions.invoke('crear-cuenta', {
+      body: entrada,
+      headers: { Authorization: `Bearer ${acceso}` },
+    });
+
+  let { data, error } = await invocar(token);
+  const estado = (error as { context?: { status?: number } } | null)?.context?.status;
+
+  // Un token vencido devuelve 401 igual que una sesión ausente: se refresca una vez y se
+  // reintenta, que es lo que hace cualquier otro pedido del cliente.
+  if (estado === 401) {
+    const { data: refrescada } = await cliente.auth.refreshSession();
+    const nuevoToken = refrescada.session?.access_token;
+
+    if (nuevoToken) {
+      ({ data, error } = await invocar(nuevoToken));
+    }
+  }
 
   if (error) {
     throw new Error(error.message);

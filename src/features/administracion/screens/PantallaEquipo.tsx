@@ -374,12 +374,13 @@ export function PantallaEquipo() {
         transparent
         visible={altaAbierta}
       >
-        <Pressable
-          accessibilityLabel="Cerrar el diálogo"
-          accessibilityRole="button"
-          onPress={() => setAltaEnRuta(null)}
-          style={estilos.capa}
-        >
+        <View style={estilos.capa}>
+          <Pressable
+            accessibilityLabel="Cerrar el diálogo"
+            accessibilityRole="button"
+            onPress={() => setAltaEnRuta(null)}
+            style={estilos.fondoModal}
+          />
           <View accessibilityViewIsModal style={estilos.modal}>
             <View style={estilos.modalCabecera}>
               <Text accessibilityRole="header" style={estilos.modalTitulo}>
@@ -515,7 +516,7 @@ export function PantallaEquipo() {
               </Pressable>
             </View>
           </View>
-        </Pressable>
+        </View>
       </Modal>
     </ScrollView>
   );
@@ -712,6 +713,13 @@ const estilos = StyleSheet.create({
     fontSize: typography.label.fontSize,
     lineHeight: 18,
     marginTop: spacing.md,
+  },
+  fondoModal: {
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
   },
   capa: {
     alignItems: 'center',

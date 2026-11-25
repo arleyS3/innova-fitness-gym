@@ -328,6 +328,15 @@ contra la base compartida ni contra producción.
 
 ## Alta de cuentas (Edge Function)
 
+La función se despliega con `verify_jwt: false` **a propósito**: con la verificación del gateway
+activa, el navegador no puede completar el preflight CORS y el alta falla antes de llegar a la
+función. La función valida la sesión y el permiso por su cuenta con `quien_soy()`, que devuelve
+la cuenta y sus capacidades a partir del JWT.
+
+> La cuenta `innova.socia.demo@gmail.com` **no acepta** la contraseña documentada en el
+> hospedado: el inicio de sesión responde «Invalid login credentials». Hay que restablecerla o
+> usar la contraseña real para probar la app del socio.
+
 La función está desplegada en el proyecto hospedado. Contra el hospedado solo se comprobaron los rechazos: sin cabecera y con la clave publicable sin sesión, ambas responden 401. El alta real conviene probarla primero en local con el smoke de abajo.
 
 La función `crear-cuenta` existe en `supabase/functions/crear-cuenta/` y se prueba en local sin desplegar nada:
