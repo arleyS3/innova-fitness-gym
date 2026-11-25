@@ -1,16 +1,20 @@
 import {
   ActivityIndicator,
   Platform,
+  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
-import { Redirect, Stack } from 'expo-router';
+import { Redirect, Stack, usePathname, useRouter } from 'expo-router';
 
 import { BarraLateralAdministracion } from '@/features/administracion/components/BarraLateralAdministracion';
 import { useRolAdministracion } from '@/features/administracion';
-import { colors, spacing, typography } from '@/theme';
+import { modulosDelPanelConCapacidades } from '@/features/administracion/domain/capacidades';
+import { useCapacidadesPropias } from '@/features/administracion/hooks/useCapacidadesPropias';
+import { colors, radii, spacing, typography } from '@/theme';
 
 /** Ancho a partir del cual el panel usa la barra lateral de escritorio. */
 const ANCHO_ESCRITORIO = 900;
@@ -28,8 +32,12 @@ const ANCHO_ESCRITORIO = 900;
  */
 export default function LayoutAdministracion() {
   const { cargando, esRecepcion } = useRolAdministracion();
+  const { capacidades } = useCapacidadesPropias(esRecepcion);
   const { width } = useWindowDimensions();
   const conBarra = Platform.OS === 'web' && width >= ANCHO_ESCRITORIO;
+  const modulos = modulosDelPanelConCapacidades(capacidades);
+  const rutaActual = usePathname();
+  const navegacion = useRouter();
 
   if (cargando) {
     return (
@@ -62,8 +70,38 @@ export default function LayoutAdministracion() {
     />
   );
 
+  // Sin barra lateral, la navegación va arriba como pestañas: esconderla del todo dejaba al
+  // panel sin forma de cambiar de módulo en pantallas angostas.
   if (!conBarra) {
-    return pila;
+    return (
+      <View style={estilos.armazon}>
+        <ScrollView
+          contentContainerStyle={estilos.pestanas}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+        >
+          {modulos.map((modulo) => {
+            const activo = rutaActual.startsWith(modulo.ruta);
+
+            return (
+              <Pressable
+                accessibilityLabel={`Ir a ${modulo.etiqueta}`}
+                accessibilityRole="link"
+                accessibilityState={{ selected: activo }}
+                key={modulo.id}
+                onPress={() => navegacion.push(modulo.ruta)}
+                style={[estilos.pestana, activo && estilos.pestanaActiva]}
+              >
+                <Text style={[estilos.pestanaTexto, activo && estilos.pestanaTextoActivo]}>
+                  {modulo.etiqueta}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <View style={estilos.panel}>{pila}</View>
+      </View>
+    );
   }
 
   return (
@@ -75,6 +113,31 @@ export default function LayoutAdministracion() {
 }
 
 const estilos = StyleSheet.create({
+  pestanas: {
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  pestana: {
+    borderColor: colors.divider,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+  },
+  pestanaActiva: {
+    backgroundColor: colors.selectionVeilStrong,
+    borderColor: colors.selectionLine,
+  },
+  pestanaTexto: {
+    color: colors.textSecondary,
+    fontFamily: typography.button.fontFamily,
+    fontSize: 12,
+  },
+  pestanaTextoActivo: {
+    color: colors.text,
+  },
   armazon: {
     backgroundColor: colors.background,
     flex: 1,

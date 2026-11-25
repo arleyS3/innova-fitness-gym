@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { usePathname } from 'expo-router';
 import {
   ActivityIndicator,
   Modal,
@@ -49,13 +50,16 @@ const AREAS: { id: AreaCapacidad; titulo: string; nota?: string }[] = [
 export function PantallaRolesPermisos() {
   const { width } = useWindowDimensions();
   const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
+  const ruta = usePathname();
   const { roles, capacidades, cargando, error, recargar } = useRolesPanel();
   const [rolElegido, setRolElegido] = useState<string | null>(null);
-  const [altaAbierta, setAltaAbierta] = useState(false);
+  const [altaEnRuta, setAltaEnRuta] = useState<string | null>(null);
+  const altaAbierta = altaEnRuta === ruta;
   const [nombreNuevo, setNombreNuevo] = useState('');
   const [copiarDe, setCopiarDe] = useState('staff');
   const [errorAlta, setErrorAlta] = useState<string | null>(null);
-  const [renombrarAbierto, setRenombrarAbierto] = useState(false);
+  const [renombrarEnRuta, setRenombrarEnRuta] = useState<string | null>(null);
+  const renombrarAbierto = renombrarEnRuta === ruta;
   const [nombreRenombrado, setNombreRenombrado] = useState('');
   const [errorRenombrar, setErrorRenombrar] = useState<string | null>(null);
 
@@ -75,7 +79,7 @@ export function PantallaRolesPermisos() {
     setNombreNuevo('');
     setCopiarDe('staff');
     setErrorAlta(null);
-    setAltaAbierta(true);
+    setAltaEnRuta(ruta);
   };
 
   const confirmarAlta = () => {
@@ -88,7 +92,7 @@ export function PantallaRolesPermisos() {
 
     crear.mutate(validacion.valor, {
       onSuccess: () => {
-        setAltaAbierta(false);
+        setAltaEnRuta(null);
         setRolElegido(validacion.valor.id);
       },
       onError: (fallo) => setErrorAlta(fallo.message),
@@ -115,7 +119,7 @@ export function PantallaRolesPermisos() {
 
     setNombreRenombrado(elegido.nombre);
     setErrorRenombrar(null);
-    setRenombrarAbierto(true);
+    setRenombrarEnRuta(ruta);
   };
 
   const confirmarRenombrar = () => {
@@ -133,7 +137,7 @@ export function PantallaRolesPermisos() {
     renombrar.mutate(
       { rol: elegido.id, nombre: validacion.valor.nombre },
       {
-        onSuccess: () => setRenombrarAbierto(false),
+        onSuccess: () => setRenombrarEnRuta(null),
         onError: (fallo) => setErrorRenombrar(fallo.message),
       },
     );
@@ -345,11 +349,16 @@ export function PantallaRolesPermisos() {
 
       <Modal
         animationType="fade"
-        onRequestClose={() => setAltaAbierta(false)}
+        onRequestClose={() => setAltaEnRuta(null)}
         transparent
         visible={altaAbierta}
       >
-        <View style={estilos.capa}>
+        <Pressable
+          accessibilityLabel="Cerrar el diálogo"
+          accessibilityRole="button"
+          onPress={() => setAltaEnRuta(null)}
+          style={estilos.capa}
+        >
           <View accessibilityViewIsModal style={estilos.modal}>
             <View style={estilos.modalCabecera}>
               <Text accessibilityRole="header" style={estilos.modalTitulo}>
@@ -358,7 +367,7 @@ export function PantallaRolesPermisos() {
               <Pressable
                 accessibilityLabel="Cerrar"
                 accessibilityRole="button"
-                onPress={() => setAltaAbierta(false)}
+                onPress={() => setAltaEnRuta(null)}
                 style={estilos.cerrar}
               >
                 <Text style={estilos.cerrarTexto}>×</Text>
@@ -419,7 +428,7 @@ export function PantallaRolesPermisos() {
             <View style={estilos.modalPie}>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setAltaAbierta(false)}
+                onPress={() => setAltaEnRuta(null)}
                 style={estilos.botonSecundario}
               >
                 <Text style={estilos.botonSecundarioTexto}>Cancelar</Text>
@@ -437,16 +446,21 @@ export function PantallaRolesPermisos() {
               </Pressable>
             </View>
           </View>
-        </View>
+        </Pressable>
       </Modal>
 
       <Modal
         animationType="fade"
-        onRequestClose={() => setRenombrarAbierto(false)}
+        onRequestClose={() => setRenombrarEnRuta(null)}
         transparent
         visible={renombrarAbierto}
       >
-        <View style={estilos.capa}>
+        <Pressable
+          accessibilityLabel="Cerrar el diálogo"
+          accessibilityRole="button"
+          onPress={() => setRenombrarEnRuta(null)}
+          style={estilos.capa}
+        >
           <View accessibilityViewIsModal style={estilos.modal}>
             <View style={estilos.modalCabecera}>
               <Text accessibilityRole="header" style={estilos.modalTitulo}>
@@ -455,7 +469,7 @@ export function PantallaRolesPermisos() {
               <Pressable
                 accessibilityLabel="Cerrar"
                 accessibilityRole="button"
-                onPress={() => setRenombrarAbierto(false)}
+                onPress={() => setRenombrarEnRuta(null)}
                 style={estilos.cerrar}
               >
                 <Text style={estilos.cerrarTexto}>×</Text>
@@ -481,7 +495,7 @@ export function PantallaRolesPermisos() {
             <View style={estilos.modalPie}>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setRenombrarAbierto(false)}
+                onPress={() => setRenombrarEnRuta(null)}
                 style={estilos.botonSecundario}
               >
                 <Text style={estilos.botonSecundarioTexto}>Cancelar</Text>
@@ -501,7 +515,7 @@ export function PantallaRolesPermisos() {
               </Pressable>
             </View>
           </View>
-        </View>
+        </Pressable>
       </Modal>
 
       <Text style={estilos.notaCapacidades}>

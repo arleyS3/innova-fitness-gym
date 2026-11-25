@@ -12,6 +12,8 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
+import { usePathname } from 'expo-router';
+
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { generarContrasenaTemporal } from '../domain/contrasenaTemporal';
@@ -53,6 +55,7 @@ export function PantallaEquipo() {
   const { width } = useWindowDimensions();
   const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
   const { personas, cargando, error, recargar } = useEquipo();
+  const ruta = usePathname();
   const { roles } = useRolesPanel();
   const asignar = useAsignarRol();
   const quitar = useQuitarRol();
@@ -81,7 +84,9 @@ export function PantallaEquipo() {
     }));
   };
 
-  const [altaAbierta, setAltaAbierta] = useState(false);
+  // Atado a la ruta: si la persona navega, el modal se cierra solo sin efectos.
+  const [altaEnRuta, setAltaEnRuta] = useState<string | null>(null);
+  const altaAbierta = altaEnRuta === ruta;
   const [nombreNuevo, setNombreNuevo] = useState('');
   const [correoNuevo, setCorreoNuevo] = useState('');
   const [correoEditado, setCorreoEditado] = useState(false);
@@ -112,7 +117,7 @@ export function PantallaEquipo() {
     setEspecialidadNueva('');
     setTelefonoNuevo('');
     setErrorAlta(null);
-    setAltaAbierta(true);
+    setAltaEnRuta(ruta);
   };
 
   const crearCuenta = () => {
@@ -134,7 +139,7 @@ export function PantallaEquipo() {
       {
         onSuccess: () => {
           setAviso(`Cuenta creada: ${(correoEditado ? correoNuevo : correoSugerido).trim()}`);
-          setAltaAbierta(false);
+          setAltaEnRuta(null);
         },
         onError: (fallo: Error) => setErrorAlta(fallo.message),
       },
@@ -365,11 +370,16 @@ export function PantallaEquipo() {
       </View>
       <Modal
         animationType="fade"
-        onRequestClose={() => setAltaAbierta(false)}
+        onRequestClose={() => setAltaEnRuta(null)}
         transparent
         visible={altaAbierta}
       >
-        <View style={estilos.capa}>
+        <Pressable
+          accessibilityLabel="Cerrar el diálogo"
+          accessibilityRole="button"
+          onPress={() => setAltaEnRuta(null)}
+          style={estilos.capa}
+        >
           <View accessibilityViewIsModal style={estilos.modal}>
             <View style={estilos.modalCabecera}>
               <Text accessibilityRole="header" style={estilos.modalTitulo}>
@@ -378,7 +388,7 @@ export function PantallaEquipo() {
               <Pressable
                 accessibilityLabel="Cerrar"
                 accessibilityRole="button"
-                onPress={() => setAltaAbierta(false)}
+                onPress={() => setAltaEnRuta(null)}
               >
                 <Text style={estilos.cerrarTexto}>×</Text>
               </Pressable>
@@ -485,7 +495,7 @@ export function PantallaEquipo() {
             <View style={estilos.modalPie}>
               <Pressable
                 accessibilityRole="button"
-                onPress={() => setAltaAbierta(false)}
+                onPress={() => setAltaEnRuta(null)}
                 style={estilos.botonSecundario}
               >
                 <Text style={estilos.botonSecundarioTexto}>Cancelar</Text>
@@ -505,7 +515,7 @@ export function PantallaEquipo() {
               </Pressable>
             </View>
           </View>
-        </View>
+        </Pressable>
       </Modal>
     </ScrollView>
   );
