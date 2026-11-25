@@ -54,7 +54,14 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 
   const { esEscritorio } = useDispositivoSocio();
 
-  const evolucion = <BloqueEvolucion ahora={ahora} serie={serie} tendencia={tendencia} />;
+  const evolucion = (
+    <BloqueEvolucion
+      ahora={ahora}
+      objetivoPeso={progreso.objetivoPeso}
+      serie={serie}
+      tendencia={tendencia}
+    />
+  );
 
   if (esEscritorio) {
     return (
@@ -89,6 +96,7 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 /** Props del bloque de evolución de peso. */
 type BloqueEvolucionProps = {
   ahora: Date;
+  objetivoPeso: 'bajar' | 'subir' | 'mantener' | null;
   serie: ReturnType<typeof construirSeriePeso>;
   tendencia: ReturnType<typeof calcularTendencia>;
 };
@@ -99,7 +107,7 @@ type BloqueEvolucionProps = {
  * Vive aparte porque escritorio y móvil comparten el mismo bloque y sólo cambia dónde se
  * coloca: a la izquierda en la grilla de escritorio, arriba en la columna móvil.
  */
-function BloqueEvolucion({ ahora, serie, tendencia }: BloqueEvolucionProps) {
+function BloqueEvolucion({ ahora, objetivoPeso, serie, tendencia }: BloqueEvolucionProps) {
   return (
     <>
       <View style={estilos.cabecera}>
@@ -112,6 +120,7 @@ function BloqueEvolucion({ ahora, serie, tendencia }: BloqueEvolucionProps) {
           <GraficaPeso
             metaPesoKg={serie.metaPesoKg}
             meses={mesesDeVentana(ahora)}
+            objetivoPeso={objetivoPeso}
             puntos={serie.puntos}
           />
         ) : (

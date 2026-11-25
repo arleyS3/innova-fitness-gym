@@ -25,6 +25,7 @@ export const FIXTURE_PROGRESO: ProgresoPersonal = {
   ],
   primeraMedicionPeso: { pesoKg: 76.9, medidoEn: '2026-01-08T13:00:00Z' },
   metaPesoKg: 68,
+  objetivoPeso: 'bajar',
   perfilCreadoEn: '2025-10-15T12:00:00Z',
   objetivoSemanal: 4,
   metaSemanalDesde: '2026-06-15',

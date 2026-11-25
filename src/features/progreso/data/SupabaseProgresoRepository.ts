@@ -14,6 +14,19 @@ const DURACION_SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
  * Error de consulta sin sesión iniciada.
  * La pantalla lo distingue de un error de red para no mostrar datos faltantes falsos.
  */
+/**
+ * Convierte el valor crudo de `profiles.objetivo_peso` al objetivo del dominio.
+ *
+ * @param valor - Texto tal como lo devuelve la base.
+ * @returns El objetivo admitido, o `null` si la cuenta no lo declaró.
+ */
+function normalizarObjetivoPeso(
+  valor: string | null | undefined,
+): 'bajar' | 'subir' | 'mantener' | null {
+  return OBJETIVOS_PESO.find((objetivo) => objetivo === valor) ?? null;
+}
+
+/** Error de dominio cuando la consulta de progreso corre sin sesión iniciada. */
 export class ProgresoSinSesionError extends Error {
   constructor() {
     super('Iniciá sesión para consultar tu progreso.');
@@ -40,7 +53,11 @@ type FilaMedicion = {
 
 type FilaPerfil = {
   created_at: string | null;
+  objetivo_peso: string | null;
 };
+
+/** Objetivos de peso admitidos; cualquier otro valor se descarta al leer la fila. */
+const OBJETIVOS_PESO = ['bajar', 'subir', 'mantener'] as const;
 
 /** PostgREST puede tipar la relación embebida como objeto o como arreglo según la cardinalidad. */
 type FilaReservaSemana = {
@@ -106,7 +123,11 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
         .eq('user_id', usuarioId)
         .order('medido_en', { ascending: true })
         .limit(1),
-      this.cliente.from('profiles').select('created_at').eq('user_id', usuarioId).limit(1),
+      this.cliente
+        .from('profiles')
+        .select('created_at, objetivo_peso')
+        .eq('user_id', usuarioId)
+        .limit(1),
       this.cliente
         .from('reservas_clase')
         .select('id, estado, sesiones_clase!inner(inicio, fin), asistencias_clase(reserva_id)')
@@ -161,6 +182,7 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
       primeraMedicionPeso,
       metaPesoKg: numeroONulo(filaResumen?.meta_peso_kg),
       perfilCreadoEn: filaPerfil?.created_at ?? null,
+      objetivoPeso: normalizarObjetivoPeso(filaPerfil?.objetivo_peso),
       objetivoSemanal: numeroONulo(filaResumen?.clases_objetivo_semanal),
       metaSemanalDesde: filaResumen?.meta_semanal_desde ?? null,
       sesionesSemana,

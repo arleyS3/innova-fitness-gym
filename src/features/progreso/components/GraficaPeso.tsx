@@ -24,10 +24,14 @@ const MARGENES_LATERALES = 14;
 
 const TrazoAnimado = Animated.createAnimatedComponent(Path);
 
+/** Objetivo de peso declarado por el socio en el alta. */
+export type ObjetivoPesoGrafica = 'bajar' | 'subir' | 'mantener';
+
 type GraficaPesoProps = {
   puntos: PuntoPeso[];
   metaPesoKg: number | null;
   meses: string[];
+  objetivoPeso?: ObjetivoPesoGrafica | null;
 };
 
 /** Formatea un peso con coma decimal y una décima. */
@@ -56,7 +60,11 @@ type ResumenPeso = {
  * @param metaPesoKg - Meta de peso del socio, si la definió.
  * @returns Las cifras de la cabecera, sin inventar valores cuando falta la meta.
  */
-function resumirPeso(puntos: PuntoPeso[], metaPesoKg: number | null): ResumenPeso | null {
+function resumirPeso(
+  puntos: PuntoPeso[],
+  metaPesoKg: number | null,
+  objetivoPeso: ObjetivoPesoGrafica | null,
+): ResumenPeso | null {
   if (puntos.length === 0) {
     return null;
   }
@@ -64,7 +72,13 @@ function resumirPeso(puntos: PuntoPeso[], metaPesoKg: number | null): ResumenPes
   const primero = puntos[0].pesoKg;
   const actual = puntos[puntos.length - 1].pesoKg;
   const delta = actual - primero;
-  const favorBaja = metaPesoKg === null ? actual < primero : metaPesoKg < actual;
+  // El objetivo declarado manda; sin él se mantiene la deducción por la meta de peso.
+  const favorBaja =
+    objetivoPeso === null
+      ? metaPesoKg === null
+        ? actual < primero
+        : metaPesoKg < actual
+      : objetivoPeso !== 'subir';
   const recorrido = Math.abs(primero - actual);
   const total = metaPesoKg === null ? 0 : Math.abs(primero - metaPesoKg);
 
@@ -84,12 +98,12 @@ function resumirPeso(puntos: PuntoPeso[], metaPesoKg: number | null): ResumenPes
  * gráfica aparece completa en el primer cuadro. La línea une los puntos reales —no se suaviza—
  * para que nunca insinúe un peso que no se midió.
  */
-export function GraficaPeso({ puntos, metaPesoKg, meses }: GraficaPesoProps) {
+export function GraficaPeso({ puntos, metaPesoKg, meses, objetivoPeso = null }: GraficaPesoProps) {
   const [ancho, setAncho] = useState(0);
   const [entrada] = useState(() => new Animated.Value(0.85));
   const [pulso] = useState(() => new Animated.Value(0));
 
-  const resumen = resumirPeso(puntos, metaPesoKg);
+  const resumen = resumirPeso(puntos, metaPesoKg, objetivoPeso ?? null);
   const escala = calcularEscalaPeso(
     puntos.map((punto) => punto.pesoKg),
     metaPesoKg,
