@@ -5,6 +5,7 @@ export {
   OBJETIVOS_PESO,
   PESO_INICIAL_MAXIMO_KG,
   PESO_INICIAL_MINIMO_KG,
+  interpretarPesoInicial,
 } from './domain/credencialesRegistro';
 export type { ObjetivoPeso } from './domain/credencialesRegistro';
 export {
@@ -17,6 +18,7 @@ export { useIniciarSesion } from './hooks/useIniciarSesion';
 export { useUsuarioActual } from './hooks/useUsuarioActual';
 export { PantallaInicioSesion } from './screens/PantallaInicioSesion';
 export { PantallaInicioSesionWeb } from './screens/PantallaInicioSesionWeb';
+export { CamposObjetivoPeso } from './components/CamposObjetivoPeso';
 export { PantallaRegistro } from './screens/PantallaRegistro';
 export { PantallaNuevaContrasena } from './screens/PantallaNuevaContrasena';
 export { PantallaRecuperarContrasena } from './screens/PantallaRecuperarContrasena';

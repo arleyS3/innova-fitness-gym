@@ -72,3 +72,22 @@ export function obtenerEstadosCamposRegistro(datos: DatosEstadoRegistro): Estado
         : null,
   };
 }
+
+/**
+ * Interpreta el texto del campo de peso como kilogramos.
+ *
+ * Acepta coma o punto decimal. Un texto vacío queda como `undefined` (el peso es opcional);
+ * un texto no numérico devuelve `NaN` para que el esquema lo rechace con su mensaje.
+ *
+ * @param texto - Lo escrito por la persona.
+ * @returns Los kilogramos, `undefined` si está vacío, o `NaN` si no es un número.
+ */
+export function interpretarPesoInicial(texto: string): number | undefined {
+  const limpio = texto.trim().replace(',', '.');
+
+  if (!limpio) {
+    return undefined;
+  }
+
+  return Number(limpio);
+}
