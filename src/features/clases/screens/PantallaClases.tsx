@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -8,9 +9,10 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
+import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { EncabezadoConectado } from '@/features/perfil';
@@ -99,15 +101,34 @@ export function PantallaClases() {
 
   return (
     <View style={estilos.pantalla}>
-      <EncabezadoConectado />
+      {esEscritorio ? (
+        <BarraSuperiorSocio
+          acciones={
+            <Link href="/reservas" asChild>
+              <Pressable
+                accessibilityRole="link"
+                style={({ pressed }) => [estilos.accionBarra, pressed && estilos.presionado]}
+              >
+                <Text style={estilos.textoAccionBarra}>Mis reservas</Text>
+              </Pressable>
+            </Link>
+          }
+          subtitulo="Elegí un día para ver las sesiones disponibles"
+          titulo="Clases"
+        />
+      ) : (
+        <EncabezadoConectado />
+      )}
       <ScrollView
         contentContainerStyle={enWebAmplia ? estilos.contenidoWeb : estilos.contenido}
         showsVerticalScrollIndicator={false}
       >
         <ContenedorContenido esAmplia={enWebAmplia} estilo={estiloContenedor}>
-          <Text accessibilityRole="header" style={estilos.titulo}>
-            CLASES GRUPALES
-          </Text>
+          {esEscritorio ? null : (
+            <Text accessibilityRole="header" style={estilos.titulo}>
+              CLASES GRUPALES
+            </Text>
+          )}
 
           <View accessibilityLabel="Filtrar clases por fecha" style={estilos.filtros}>
             {FILTROS.map((opcion) => (
@@ -201,6 +222,19 @@ const estilos = StyleSheet.create({
   pantalla: {
     backgroundColor: colors.background,
     flex: 1,
+  },
+  presionado: {
+    opacity: 0.7,
+  },
+  accionBarra: {
+    justifyContent: 'center',
+    minHeight: 44,
+  },
+  textoAccionBarra: {
+    color: colors.supportBlue,
+    fontFamily: fontFamily.outfit.semiBold,
+    fontSize: 14,
+    lineHeight: 18,
   },
   contenido: {
     gap: spacing.lg,

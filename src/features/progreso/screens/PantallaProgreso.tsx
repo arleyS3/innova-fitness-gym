@@ -2,8 +2,17 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
+import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
 import { EncabezadoConectado } from '@/features/perfil';
-import { colors, fontFamily, radii, spacing, typography, useEstiloContenidoSocio } from '@/theme';
+import {
+  colors,
+  fontFamily,
+  radii,
+  spacing,
+  typography,
+  useDispositivoSocio,
+  useEstiloContenidoSocio,
+} from '@/theme';
 
 import { EsqueletoProgreso } from '../components/EsqueletoProgreso';
 import { GraficaPeso } from '../components/GraficaPeso';
@@ -62,8 +71,59 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
     resumirSemana(progreso.objetivoSemanal, progreso.sesionesSemana, ahora),
   );
 
+  const { esEscritorio } = useDispositivoSocio();
+
+  const evolucion = (
+    <BloqueEvolucion ahora={ahora} avance={avance} serie={serie} tendencia={tendencia} />
+  );
+
+  if (esEscritorio) {
+    return (
+      <View style={estilosEscritorio.grilla}>
+        <View style={estilosEscritorio.principal}>
+          {evolucion}
+          <TarjetaMetaSemanal cumplimiento={cumplimiento} />
+        </View>
+
+        <View style={estilosEscritorio.lateral}>
+          <TarjetaObjetivo objetivo={objetivo} />
+          <TarjetaTiempoEntrenando antiguedad={antiguedad} />
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={estilos.secciones}>
+      {evolucion}
+
+      <View style={estilos.filaTarjetas}>
+        <TarjetaObjetivo objetivo={objetivo} />
+        <TarjetaTiempoEntrenando antiguedad={antiguedad} />
+      </View>
+
+      <TarjetaMetaSemanal cumplimiento={cumplimiento} />
+    </View>
+  );
+}
+
+/** Props del bloque de evolución de peso. */
+type BloqueEvolucionProps = {
+  ahora: Date;
+  avance: ReturnType<typeof evaluarAvance>;
+  serie: ReturnType<typeof construirSeriePeso>;
+  tendencia: ReturnType<typeof calcularTendencia>;
+};
+
+/**
+ * Cabecera y tarjeta del historial de peso.
+ *
+ * Vive aparte porque escritorio y móvil comparten el mismo bloque y sólo cambia dónde se
+ * coloca: a la izquierda en la grilla de escritorio, arriba en la columna móvil.
+ */
+function BloqueEvolucion({ ahora, avance, serie, tendencia }: BloqueEvolucionProps) {
+  return (
+    <>
       <View style={estilos.cabecera}>
         <Text style={estilos.titular}>EVOLUCIÓN DE PESO</Text>
         <PillTendencia tendencia={tendencia} />
@@ -116,14 +176,7 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
           )}
         </View>
       </View>
-
-      <View style={estilos.filaTarjetas}>
-        <TarjetaObjetivo objetivo={objetivo} />
-        <TarjetaTiempoEntrenando antiguedad={antiguedad} />
-      </View>
-
-      <TarjetaMetaSemanal cumplimiento={cumplimiento} />
-    </View>
+    </>
   );
 }
 
@@ -131,10 +184,15 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 export function PantallaProgreso() {
   const progresoQuery = useProgresoPersonal();
   const contenedor = useEstiloContenidoSocio();
+  const { esEscritorio } = useDispositivoSocio();
 
   return (
     <View style={estilos.areaSegura}>
-      <EncabezadoConectado />
+      {esEscritorio ? (
+        <BarraSuperiorSocio subtitulo="Tu peso, tu objetivo y cómo venís" titulo="Progreso" />
+      ) : (
+        <EncabezadoConectado />
+      )}
       <ScrollView
         contentContainerStyle={[estilos.contenido, contenedor]}
         showsVerticalScrollIndicator={false}
@@ -333,5 +391,23 @@ const estilos = StyleSheet.create({
     letterSpacing: 0.8,
     lineHeight: 34,
     textTransform: 'uppercase',
+  },
+});
+
+/** Estilos exclusivos del Progreso de escritorio. */
+const estilosEscritorio = StyleSheet.create({
+  grilla: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.lg,
+  },
+  principal: {
+    flex: 1,
+    gap: spacing.lg,
+    minWidth: 0,
+  },
+  lateral: {
+    gap: spacing.lg,
+    width: 340,
   },
 });
