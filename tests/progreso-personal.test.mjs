@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { calcularImc } from '../src/features/progreso/domain/progresoPersonal.ts';
 import {
   calcularCumplimientoSemanal,
+  calcularImc,
   calcularTiempoEntrenando,
   construirSeriePeso,
   formatearFechaCorta,
