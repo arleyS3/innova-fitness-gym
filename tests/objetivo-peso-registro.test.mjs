@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+import { SupabaseAutenticacionRepository } from '../src/features/autenticacion/data/SupabaseAutenticacionRepository.ts';
+import { esquemaDatosRegistro } from '../src/features/autenticacion/domain/credencialesRegistro.ts';
+
+const BASE = {
+  nombreCompleto: 'Valeria Ríos',
+  correo: 'valeria@correo.pe',
+  contrasena: 'secreto123',
+  confirmarContrasena: 'secreto123',
+  objetivoPeso: 'bajar',
+};
+
+/** Cliente falso que captura el payload del signUp y devuelve un usuario mapeable. */
+function crearCliente(llamadas) {
+  return {
+    auth: {
+      signUp: async (opciones) => {
+        llamadas.push(opciones);
+        return {
+          data: {
+            user: { id: 'nuevo', email: opciones.email, user_metadata: opciones.options.data },
+            session: null,
+          },
+          error: null,
+        };
+      },
+    },
+  };
+}
+
+test('el alta acepta objetivo y peso válidos y los normaliza', () => {
+  const resultado = esquemaDatosRegistro.safeParse({ ...BASE, pesoKg: 68.4 });
+
+  assert.equal(resultado.success, true);
+  assert.equal(resultado.data.objetivoPeso, 'bajar');
+  assert.equal(resultado.data.pesoKg, 68.4);
+});
+
+test('el peso inicial es opcional', () => {
+  const resultado = esquemaDatosRegistro.safeParse(BASE);
+
+  assert.equal(resultado.success, true);
+  assert.equal(resultado.data.pesoKg, undefined);
+});
+
+test('rechaza un objetivo fuera de la lista admitida', () => {
+  const resultado = esquemaDatosRegistro.safeParse({ ...BASE, objetivoPeso: 'engordar' });
+
+  assert.equal(resultado.success, false);
+  assert.equal(resultado.error.issues[0].path[0], 'objetivoPeso');
+});
+
+test('rechaza pesos fuera del rango 30-400 kg', () => {
+  for (const pesoKg of [29.9, 400.1, 0, -5]) {
+    const resultado = esquemaDatosRegistro.safeParse({ ...BASE, pesoKg });
+
+    assert.equal(resultado.success, false, `debería rechazar ${pesoKg}`);
+    assert.equal(resultado.error.issues[0].path[0], 'pesoKg');
+  }
+});
+
+test('el signUp manda objetivo y peso en la metadata para que el trigger los guarde', async () => {
+  const llamadas = [];
+  const repositorio = new SupabaseAutenticacionRepository(crearCliente(llamadas));
+
+  await repositorio.registrarConCorreo(
+    'Valeria Ríos',
+    'valeria@correo.pe',
+    'secreto123',
+    'https://app/auth/email-confirmation',
+    { objetivoPeso: 'subir', pesoKg: 70.25 },
+  );
+
+  assert.deepEqual(llamadas[0].options.data, {
+    full_name: 'Valeria Ríos',
+    objetivo_peso: 'subir',
+    peso_kg: 70.25,
+  });
+});
+
+test('sin perfil inicial no inventa campos en la metadata', async () => {
+  const llamadas = [];
+  const repositorio = new SupabaseAutenticacionRepository(crearCliente(llamadas));
+
+  await repositorio.registrarConCorreo(
+    'Valeria Ríos',
+    'valeria@correo.pe',
+    'secreto123',
+    'https://app/auth/email-confirmation',
+  );
+
+  assert.deepEqual(llamadas[0].options.data, { full_name: 'Valeria Ríos' });
+});
+
+test('la migración agrega la columna con su check y valida la metadata antes de escribir', () => {
+  const sql = readFileSync('supabase/migrations/20261124000001_objetivo_peso_socio.sql', 'utf8');
+
+  assert.match(sql, /add column objetivo_peso text/);
+  assert.match(sql, /objetivo_peso in \('bajar', 'subir', 'mantener'\)/);
+  assert.match(sql, /case when v_objetivo in \('bajar', 'subir', 'mantener'\)/);
+  assert.match(sql, /between 30 and 400/);
+  assert.match(sql, /exception when others/);
+  assert.match(sql, /insert into public\.mediciones_peso/);
+  assert.match(sql, /round\(v_peso, 1\)/);
+});

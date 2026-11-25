@@ -1,6 +1,7 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 
 import type { AutenticacionRepository } from '../domain/AutenticacionRepository';
+import type { ObjetivoPeso } from '../domain/credencialesRegistro';
 import type { Usuario } from '../domain/Usuario';
 
 /** Implementa la autenticación de Innova Fitness mediante Supabase Auth. */
@@ -27,12 +28,17 @@ export class SupabaseAutenticacionRepository implements AutenticacionRepository 
     correo: string,
     contrasena: string,
     emailRedirectTo: string,
+    perfilInicial?: { objetivoPeso?: ObjetivoPeso; pesoKg?: number },
   ): Promise<{ usuario: Usuario; requiereConfirmacion: boolean }> {
     const { data, error } = await this.cliente.auth.signUp({
       email: correo.trim().toLowerCase(),
       password: contrasena,
       options: {
-        data: { full_name: nombre.trim() },
+        data: {
+          full_name: nombre.trim(),
+          ...(perfilInicial?.objetivoPeso ? { objetivo_peso: perfilInicial.objetivoPeso } : {}),
+          ...(perfilInicial?.pesoKg === undefined ? {} : { peso_kg: perfilInicial.pesoKg }),
+        },
         emailRedirectTo,
       },
     });

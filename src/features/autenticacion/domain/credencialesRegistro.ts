@@ -2,6 +2,16 @@ import { z } from 'zod';
 
 const esquemaCorreoRegistro = z.string().trim().email('Ingresá un correo electrónico válido.');
 
+/** Objetivos de peso que el alta acepta; el primero es el valor por defecto del formulario. */
+export const OBJETIVOS_PESO = ['bajar', 'subir', 'mantener'] as const;
+
+/** Objetivo de peso declarado por el socio al darse de alta. */
+export type ObjetivoPeso = (typeof OBJETIVOS_PESO)[number];
+
+/** Rango de peso inicial aceptado, en kilogramos. */
+export const PESO_INICIAL_MINIMO_KG = 30;
+export const PESO_INICIAL_MAXIMO_KG = 400;
+
 /** Valida los campos y reglas de consistencia de una nueva cuenta. */
 export const esquemaDatosRegistro = z
   .object({
@@ -9,6 +19,18 @@ export const esquemaDatosRegistro = z
     correo: esquemaCorreoRegistro,
     contrasena: z.string().min(8, 'Mínimo 8 caracteres.'),
     confirmarContrasena: z.string(),
+    objetivoPeso: z.enum(OBJETIVOS_PESO, { message: 'Elegí tu objetivo de peso.' }),
+    pesoKg: z
+      .number()
+      .min(
+        PESO_INICIAL_MINIMO_KG,
+        `Entre ${PESO_INICIAL_MINIMO_KG} y ${PESO_INICIAL_MAXIMO_KG} kg.`,
+      )
+      .max(
+        PESO_INICIAL_MAXIMO_KG,
+        `Entre ${PESO_INICIAL_MINIMO_KG} y ${PESO_INICIAL_MAXIMO_KG} kg.`,
+      )
+      .optional(),
   })
   .refine((datos) => datos.contrasena === datos.confirmarContrasena, {
     path: ['confirmarContrasena'],

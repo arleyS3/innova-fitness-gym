@@ -1,3 +1,4 @@
+import type { ObjetivoPeso } from './credencialesRegistro';
 import type { Usuario } from './Usuario';
 
 /** Define las operaciones disponibles para autenticar al usuario. */
@@ -11,6 +12,7 @@ export interface AutenticacionRepository {
     correo: string,
     contrasena: string,
     emailRedirectTo: string,
+    perfilInicial?: { objetivoPeso?: ObjetivoPeso; pesoKg?: number },
   ): Promise<{ usuario: Usuario; requiereConfirmacion: boolean }>;
 
   /** Canjea el código PKCE del enlace de confirmación y devuelve el usuario autenticado. */

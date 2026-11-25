@@ -1,6 +1,12 @@
 export type { AutenticacionRepository } from './domain/AutenticacionRepository';
 export { esquemaCredencialesInicioSesion } from './domain/credencialesInicioSesion';
-export { esquemaDatosRegistro } from './domain/credencialesRegistro';
+export {
+  esquemaDatosRegistro,
+  OBJETIVOS_PESO,
+  PESO_INICIAL_MAXIMO_KG,
+  PESO_INICIAL_MINIMO_KG,
+} from './domain/credencialesRegistro';
+export type { ObjetivoPeso } from './domain/credencialesRegistro';
 export {
   esquemaNuevaContrasena,
   esquemaSolicitudRecuperacion,
