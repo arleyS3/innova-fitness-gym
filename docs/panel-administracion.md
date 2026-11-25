@@ -291,3 +291,19 @@ vigentes, más el desglose por plan. La cuenta la hace el servidor con `resumen_
 > `pagos.estado` con `confirmado`, mientras que el proyecto hospedado tiene `completado` para el
 > mismo caso. El resumen acepta las dos formas para no mostrar cero con cobros reales. Conviene
 > unificar el vocabulario en una migración aparte, con datos revisados antes de tocarlos.
+
+## Guardas de acceso por URL
+
+La barra lateral solo ofrece los módulos que el rol habilita, y la ruta también está protegida:
+entrar por URL a un módulo que el rol no tiene redirige a la primera pantalla permitida. Un
+socio que escribe `/administracion/clases` vuelve a su inicio; recepción que escribe
+`/administracion/equipo`, `/administracion/permisos` o `/administracion/reportes` vuelve a
+Membresías. El servidor sigue siendo la frontera: las pantallas bloqueadas ni siquiera llegan a
+consultar datos que no le corresponden.
+
+| Cuenta         | Puede abrir                            |
+| -------------- | -------------------------------------- |
+| Socio          | su app; el panel la devuelve al inicio |
+| Recepción      | Membresías, Clases, Agenda             |
+| Coach          | su clase (`/mi-clase`)                 |
+| Administración | los seis módulos del panel             |

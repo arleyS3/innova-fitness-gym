@@ -319,3 +319,21 @@ export function modulosDelPanelConCapacidades(capacidades: readonly string[]): M
 export function modulosDelPanel(roles: readonly string[]): ModuloNavegable[] {
   return modulosDelPanelConCapacidades(capacidadesDeRoles(roles));
 }
+
+/**
+ * Indica a qué módulo pertenece una ruta del panel.
+ *
+ * Sirve para impedir que alguien entre por URL a un módulo que su rol no habilita: la barra
+ * lateral no lo ofrece, pero la ruta existe igual.
+ *
+ * @param ruta - Ruta actual del panel, por ejemplo `/administracion/equipo`.
+ * @returns El módulo dueño de la ruta, o `null` si no es una ruta de módulo.
+ */
+export function moduloDeRuta(ruta: string): ModuloPanel | null {
+  const entradas = Object.entries(RUTAS_POR_MODULO) as [ModuloPanel, RutaModulo][];
+  const encontrado = entradas.find(
+    ([, rutaModulo]) => ruta === rutaModulo || ruta.startsWith(`${rutaModulo}/`),
+  );
+
+  return encontrado ? encontrado[0] : null;
+}

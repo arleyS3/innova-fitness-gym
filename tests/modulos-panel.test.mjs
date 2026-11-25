@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   capacidadesDeRoles,
+  moduloDeRuta,
   modulosDelPanel,
   modulosDelPanelConCapacidades,
 } from '../src/features/administracion/domain/capacidades.ts';
@@ -53,4 +54,16 @@ test('los módulos sin ruta todavía no se ofrecen en la barra', () => {
     '/administracion/permisos',
     '/administracion/reportes',
   ]);
+});
+
+test('cada ruta del panel se asocia a su módulo', () => {
+  assert.equal(moduloDeRuta('/administracion/equipo'), 'equipo');
+  assert.equal(moduloDeRuta('/administracion/permisos'), 'permisos');
+  assert.equal(moduloDeRuta('/administracion/reportes'), 'reportes');
+  assert.equal(moduloDeRuta('/administracion/equipo/123'), 'equipo');
+});
+
+test('una ruta ajena al panel no tiene módulo', () => {
+  assert.equal(moduloDeRuta('/perfil'), null);
+  assert.equal(moduloDeRuta('/administracion'), null);
 });
