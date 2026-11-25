@@ -204,4 +204,31 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
       sesionesSemana,
     };
   }
+
+  /**
+   * Registra el peso declarado por el titular en la fecha del momento.
+   *
+   * La base valida el rango (30-400 kg) y la política RLS de `mediciones_peso` impide escribir
+   * mediciones de otra persona.
+   *
+   * @param pesoKg - Peso en kilogramos.
+   */
+  async registrarPeso(pesoKg: number): Promise<void> {
+    const { data: authData } = await this.cliente.auth.getUser();
+    const usuarioId = authData.user?.id;
+
+    if (!usuarioId) {
+      throw new ProgresoSinSesionError();
+    }
+
+    const { error } = await this.cliente.from('mediciones_peso').insert({
+      user_id: usuarioId,
+      peso_kg: Math.round(pesoKg * 10) / 10,
+      medido_en: new Date().toISOString(),
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
 }

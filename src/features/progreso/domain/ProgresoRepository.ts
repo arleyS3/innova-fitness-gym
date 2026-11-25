@@ -27,4 +27,7 @@ export type ProgresoPersonal = {
 export interface ProgresoRepository {
   /** Obtiene peso, meta de peso, antigüedad y sesiones de la semana indicada. */
   obtenerProgresoPersonal(ventanas: VentanasProgreso): Promise<ProgresoPersonal>;
+
+  /** Registra una medición de peso del titular, con la fecha del momento. */
+  registrarPeso(pesoKg: number): Promise<void>;
 }

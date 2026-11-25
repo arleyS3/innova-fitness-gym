@@ -151,3 +151,17 @@ test('la migración de talla agrega la columna con su rango y la valida en el al
   assert.match(sql, /v_talla between 100 and 250/);
   assert.match(sql, /round\(v_talla\)/);
 });
+
+test('el formulario de peso valida el número antes de mandarlo', async () => {
+  const { interpretarPesoMedicion } =
+    await import('../src/features/progreso/domain/medicionPeso.ts');
+
+  assert.deepEqual(interpretarPesoMedicion('72,5'), { pesoKg: 72.5 });
+  assert.deepEqual(interpretarPesoMedicion(' 70 '), { pesoKg: 70 });
+  assert.deepEqual(interpretarPesoMedicion(''), { error: 'Ingresá tu peso.' });
+  assert.deepEqual(interpretarPesoMedicion('setenta'), {
+    error: 'Usá un número, por ejemplo 72,5.',
+  });
+  assert.deepEqual(interpretarPesoMedicion('29'), { error: 'Entre 30 y 400 kg.' });
+  assert.deepEqual(interpretarPesoMedicion('401'), { error: 'Entre 30 y 400 kg.' });
+});

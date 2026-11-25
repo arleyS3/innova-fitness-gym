@@ -1,7 +1,9 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Boton } from '@/components/atoms/Boton';
 import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
+import { FormularioPeso } from '../components/FormularioPeso';
 import { EncabezadoConectado } from '@/features/perfil';
 import {
   colors,
@@ -141,11 +143,24 @@ export function PantallaProgreso() {
   const progresoQuery = useProgresoPersonal();
   const contenedor = useEstiloContenidoSocio();
   const { esEscritorio } = useDispositivoSocio();
+  const [registrandoPeso, setRegistrandoPeso] = useState(false);
 
   return (
     <View style={estilos.areaSegura}>
       {esEscritorio ? (
-        <BarraSuperiorSocio subtitulo="Tu peso, tu objetivo y cómo venís" titulo="Progreso" />
+        <BarraSuperiorSocio
+          acciones={
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setRegistrandoPeso((abierto) => !abierto)}
+              style={({ pressed }) => [estilos.accionBarra, pressed && estilos.presionado]}
+            >
+              <Text style={estilos.textoAccionBarra}>Registrar peso</Text>
+            </Pressable>
+          }
+          subtitulo="Tu peso, tu objetivo y cómo venís"
+          titulo="Progreso"
+        />
       ) : (
         <EncabezadoConectado />
       )}
@@ -183,7 +198,19 @@ export function PantallaProgreso() {
           </View>
         ) : null}
 
+        {registrandoPeso ? <FormularioPeso alCerrar={() => setRegistrandoPeso(false)} /> : null}
+
         {progresoQuery.data ? <ContenidoProgreso progreso={progresoQuery.data} /> : null}
+
+        {registrandoPeso || progresoQuery.data === undefined ? null : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setRegistrandoPeso(true)}
+            style={({ pressed }) => [estilos.accionMovil, pressed && estilos.presionado]}
+          >
+            <Text style={estilos.textoAccionMovil}>Registrar peso</Text>
+          </Pressable>
+        )}
       </ScrollView>
     </View>
   );
@@ -193,6 +220,32 @@ const estilos = StyleSheet.create({
   accionError: {
     marginTop: spacing.md,
     width: '100%',
+  },
+  presionado: {
+    opacity: 0.7,
+  },
+  accionBarra: {
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+  },
+  textoAccionBarra: {
+    color: colors.supportBlue,
+    fontFamily: fontFamily.plusJakartaSans.semiBold,
+    fontSize: 13,
+  },
+  accionMovil: {
+    alignItems: 'center',
+    borderColor: colors.divider,
+    borderRadius: 12,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 48,
+  },
+  textoAccionMovil: {
+    color: colors.textSecondary,
+    fontFamily: fontFamily.plusJakartaSans.semiBold,
+    fontSize: 14,
   },
   areaSegura: {
     backgroundColor: colors.background,
