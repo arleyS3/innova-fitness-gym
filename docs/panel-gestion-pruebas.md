@@ -363,3 +363,27 @@ del contenido real y etiqueta accesible), igual que el panel. Quedan ocho `Activ
 que son **estado de una acción** y no carga de contenido: reservar, cancelar, marcar asistencia,
 registrar ingreso y esperar el permiso de cámara. Un esqueleto ahí prometería contenido que no
 va a aparecer.
+
+## Datos de prueba realistas en el hospedado
+
+Sembrados el 25 de noviembre de 2026 para probar el panel sin inventar nada:
+
+| Qué             | Detalle                                                                                |
+| --------------- | -------------------------------------------------------------------------------------- |
+| Clases          | Fuerza Total (alta, 430 kcal), HIIT (alta, 480), Movilidad y Estiramiento (suave, 160) |
+| Sesiones        | siete, repartidas en los próximos tres días en Sala A, Sala B y Estudio 2              |
+| Socia de prueba | `lucia.ferrer@innovafitness.pe` · contraseña `Innova2026!`                             |
+| Su membresía    | Plan Pro Mensual, S/ 149, del 24/11 al 24/12, con su pago                              |
+| Su app          | una reserva en Fuerza Total y un aviso de bienvenida                                   |
+
+**Cobro y renovación:** `registrar_membresia_y_pago` cobra a un socio sin membresía o renueva
+desde el día siguiente al período vigente; nunca solapa. Los guiones `scripts/smoke-cobro.mjs`
+y `scripts/smoke-crud-admin.mjs` verifican esto contra el proyecto configurado y se niegan a
+correr contra otro host.
+
+**Para borrar los datos de prueba** (el socio se borra con sus membresías, pagos y reservas):
+
+```sql
+delete from auth.users where email = 'lucia.ferrer@innovafitness.pe';
+delete from public.clases where codigo in ('FUERZA', 'HIIT', 'MOVILIDAD');
+```
