@@ -16,6 +16,8 @@ export type ProgresoPersonal = {
   perfilCreadoEn: string | null;
   /** Objetivo declarado en el alta; `null` si la cuenta es anterior o no lo declaró. */
   objetivoPeso: 'bajar' | 'subir' | 'mantener' | null;
+  /** Talla declarada en centímetros, `null` si no la declaró. */
+  tallaCm: number | null;
   objetivoSemanal: number | null;
   metaSemanalDesde: string | null;
   sesionesSemana: SesionSemana[];

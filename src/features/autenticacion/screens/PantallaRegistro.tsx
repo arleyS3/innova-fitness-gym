@@ -23,6 +23,7 @@ import { SupabaseAutenticacionRepository } from '../data/SupabaseAutenticacionRe
 import {
   esquemaDatosRegistro,
   interpretarPesoInicial,
+  interpretarTalla,
   obtenerEstadosCamposRegistro,
   type ObjetivoPeso,
 } from '../domain/credencialesRegistro';
@@ -53,6 +54,7 @@ export function PantallaRegistro() {
   const [intentoEnvio, setIntentoEnvio] = useState(false);
   const [objetivo, setObjetivo] = useState<ObjetivoPeso>('bajar');
   const [peso, setPeso] = useState('');
+  const [talla, setTalla] = useState('');
   const router = useRouter();
   const cache = useQueryClient();
   const estados = obtenerEstadosCamposRegistro({
@@ -74,6 +76,7 @@ export function PantallaRegistro() {
       confirmarContrasena: confirmacion,
       objetivoPeso: objetivo,
       pesoKg: interpretarPesoInicial(peso),
+      tallaCm: interpretarTalla(talla),
     });
     if (!resultado.success) {
       setError(resultado.error.issues[0]?.message ?? 'Revisá tus datos.');
@@ -88,7 +91,11 @@ export function PantallaRegistro() {
         resultado.data.correo,
         resultado.data.contrasena,
         Linking.createURL('auth/email-confirmation'),
-        { objetivoPeso: resultado.data.objetivoPeso, pesoKg: resultado.data.pesoKg },
+        {
+          objetivoPeso: resultado.data.objetivoPeso,
+          pesoKg: resultado.data.pesoKg,
+          tallaCm: resultado.data.tallaCm,
+        },
       );
       if (registro.requiereConfirmacion)
         setAviso('Revisá tu correo para confirmar tu cuenta antes de iniciar sesión.');
@@ -241,8 +248,10 @@ export function PantallaRegistro() {
             alCambiarObjetivo={setObjetivo}
             alCambiarPeso={setPeso}
             deshabilitado={cargando}
+            alCambiarTalla={setTalla}
             objetivo={objetivo}
             peso={peso}
+            talla={talla}
           />
 
           {error ? (

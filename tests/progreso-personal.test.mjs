@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { calcularImc } from '../src/features/progreso/domain/progresoPersonal.ts';
 import {
   calcularCumplimientoSemanal,
   calcularTiempoEntrenando,
@@ -295,4 +296,17 @@ test('formatea minutos en horas y minutos', () => {
   assert.equal(formatearMinutos(120), '2 h');
   assert.equal(formatearMinutos(150), '2 h 30 min');
   assert.equal(formatearMinutos(0), '0 min');
+});
+
+test('el IMC se calcula sólo con talla y peso, y clasifica con los cortes de la OMS', () => {
+  const normal = calcularImc(74, 172);
+
+  assert.equal(normal?.valor, 25);
+  assert.equal(normal?.etiqueta, 'Sobrepeso');
+
+  assert.equal(calcularImc(52, 172)?.clasificacion, 'bajo');
+  assert.equal(calcularImc(64, 172)?.clasificacion, 'normal');
+  assert.equal(calcularImc(95, 172)?.clasificacion, 'obesidad');
+  assert.equal(calcularImc(74, null), null);
+  assert.equal(calcularImc(null, 172), null);
 });

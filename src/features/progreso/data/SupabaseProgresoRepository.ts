@@ -26,6 +26,20 @@ function normalizarObjetivoPeso(
   return OBJETIVOS_PESO.find((objetivo) => objetivo === valor) ?? null;
 }
 
+/**
+ * Descarta tallas fuera del rango humano admitido por la base.
+ *
+ * @param valor - Centímetros tal como vienen en la fila.
+ * @returns La talla válida, o `null` si falta o está fuera de 100-250 cm.
+ */
+function normalizarTalla(valor: number | null | undefined): number | null {
+  if (typeof valor !== 'number' || !Number.isFinite(valor)) {
+    return null;
+  }
+
+  return valor >= 100 && valor <= 250 ? Math.round(valor) : null;
+}
+
 /** Error de dominio cuando la consulta de progreso corre sin sesión iniciada. */
 export class ProgresoSinSesionError extends Error {
   constructor() {
@@ -54,6 +68,7 @@ type FilaMedicion = {
 type FilaPerfil = {
   created_at: string | null;
   objetivo_peso: string | null;
+  talla_cm: number | null;
 };
 
 /** Objetivos de peso admitidos; cualquier otro valor se descarta al leer la fila. */
@@ -125,7 +140,7 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
         .limit(1),
       this.cliente
         .from('profiles')
-        .select('created_at, objetivo_peso')
+        .select('created_at, objetivo_peso, talla_cm')
         .eq('user_id', usuarioId)
         .limit(1),
       this.cliente
@@ -183,6 +198,7 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
       metaPesoKg: numeroONulo(filaResumen?.meta_peso_kg),
       perfilCreadoEn: filaPerfil?.created_at ?? null,
       objetivoPeso: normalizarObjetivoPeso(filaPerfil?.objetivo_peso),
+      tallaCm: normalizarTalla(filaPerfil?.talla_cm),
       objetivoSemanal: numeroONulo(filaResumen?.clases_objetivo_semanal),
       metaSemanalDesde: filaResumen?.meta_semanal_desde ?? null,
       sesionesSemana,

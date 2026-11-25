@@ -12,7 +12,7 @@ import Svg, {
 
 import { colors, fontFamily, radii, spacing } from '@/theme';
 
-import { calcularEscalaPeso, type PuntoPeso } from '../domain/progresoPersonal';
+import { calcularEscalaPeso, calcularImc, type PuntoPeso } from '../domain/progresoPersonal';
 
 /** Alto del área del gráfico, con margen para las etiquetas de mes. */
 const ALTO = 168;
@@ -32,6 +32,7 @@ type GraficaPesoProps = {
   metaPesoKg: number | null;
   meses: string[];
   objetivoPeso?: ObjetivoPesoGrafica | null;
+  tallaCm?: number | null;
 };
 
 /** Formatea un peso con coma decimal y una décima. */
@@ -98,7 +99,13 @@ function resumirPeso(
  * gráfica aparece completa en el primer cuadro. La línea une los puntos reales —no se suaviza—
  * para que nunca insinúe un peso que no se midió.
  */
-export function GraficaPeso({ puntos, metaPesoKg, meses, objetivoPeso = null }: GraficaPesoProps) {
+export function GraficaPeso({
+  puntos,
+  metaPesoKg,
+  meses,
+  objetivoPeso = null,
+  tallaCm = null,
+}: GraficaPesoProps) {
   const [ancho, setAncho] = useState(0);
   const [entrada] = useState(() => new Animated.Value(0.85));
   const [pulso] = useState(() => new Animated.Value(0));
@@ -187,6 +194,7 @@ export function GraficaPeso({ puntos, metaPesoKg, meses, objetivoPeso = null }: 
   const mesesVisibles = meses.slice(-puntos.length);
   const saltarEtiquetas = puntos.length > 4 ? 2 : 1;
   const deltaFavorable = resumen.favorBaja ? resumen.delta <= 0 : resumen.delta >= 0;
+  const imc = calcularImc(resumen.actual, tallaCm);
 
   return (
     <View style={estilos.bloque}>
@@ -205,6 +213,11 @@ export function GraficaPeso({ puntos, metaPesoKg, meses, objetivoPeso = null }: 
               {`${resumen.delta > 0 ? '▲' : '▼'} ${variacionLegible(resumen.delta)} desde la primera medición`}
             </Text>
           </View>
+          {imc === null ? null : (
+            <Text style={estilos.imc}>
+              {`IMC ${imc.valor.toFixed(1).replace('.', ',')} · ${imc.etiqueta}`}
+            </Text>
+          )}
         </View>
 
         <View style={estilos.derecha}>
@@ -429,6 +442,12 @@ const estilos = StyleSheet.create({
   },
   estadoNeutro: {
     color: colors.textMuted,
+  },
+  imc: {
+    color: colors.textMuted,
+    fontFamily: fontFamily.plusJakartaSans.medium,
+    fontSize: 11,
+    marginTop: spacing.xs,
   },
   mensaje: {
     color: colors.textMuted,

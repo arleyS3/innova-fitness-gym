@@ -18,6 +18,9 @@ type CamposObjetivoPesoProps = {
   /** Peso tal como se escribe, sin interpretar. */
   peso: string;
   alCambiarPeso: (peso: string) => void;
+  /** Talla en centímetros tal como se escribe, sin interpretar. */
+  talla: string;
+  alCambiarTalla: (talla: string) => void;
   deshabilitado?: boolean;
 };
 
@@ -32,6 +35,8 @@ type CamposObjetivoPesoProps = {
  * @param props.alCambiarObjetivo - Cambia el objetivo elegido.
  * @param props.peso - Peso tal como se escribe.
  * @param props.alCambiarPeso - Cambia el texto del peso.
+ * @param props.talla - Talla tal como se escribe.
+ * @param props.alCambiarTalla - Cambia el texto de la talla.
  * @param props.deshabilitado - Bloquea los controles mientras se envía el alta.
  * @returns El bloque de objetivo y peso.
  */
@@ -40,6 +45,8 @@ export function CamposObjetivoPeso({
   alCambiarObjetivo,
   peso,
   alCambiarPeso,
+  talla,
+  alCambiarTalla,
   deshabilitado = false,
 }: CamposObjetivoPesoProps) {
   return (

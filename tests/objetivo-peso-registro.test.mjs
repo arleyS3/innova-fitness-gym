@@ -106,3 +106,48 @@ test('la migración agrega la columna con su check y valida la metadata antes de
   assert.match(sql, /insert into public\.mediciones_peso/);
   assert.match(sql, /round\(v_peso, 1\)/);
 });
+
+test('la talla es opcional y se valida entre 100 y 250 cm', () => {
+  const conTalla = esquemaDatosRegistro.safeParse({ ...BASE, tallaCm: 172 });
+
+  assert.equal(conTalla.success, true);
+  assert.equal(conTalla.data.tallaCm, 172);
+
+  for (const tallaCm of [99, 251, 172.5]) {
+    const resultado = esquemaDatosRegistro.safeParse({ ...BASE, tallaCm });
+
+    assert.equal(resultado.success, false, `debería rechazar ${tallaCm}`);
+    assert.equal(resultado.error.issues[0].path[0], 'tallaCm');
+  }
+});
+
+test('el signUp manda la talla cuando se declara y la omite cuando no', async () => {
+  const conTalla = [];
+  await new SupabaseAutenticacionRepository(crearCliente(conTalla)).registrarConCorreo(
+    'Valeria Ríos',
+    'valeria@correo.pe',
+    'secreto123',
+    'https://app/auth/email-confirmation',
+    { objetivoPeso: 'mantener', tallaCm: 172 },
+  );
+  assert.equal(conTalla[0].options.data.talla_cm, 172);
+
+  const sinTalla = [];
+  await new SupabaseAutenticacionRepository(crearCliente(sinTalla)).registrarConCorreo(
+    'Valeria Ríos',
+    'valeria@correo.pe',
+    'secreto123',
+    'https://app/auth/email-confirmation',
+    { objetivoPeso: 'mantener' },
+  );
+  assert.equal('talla_cm' in sinTalla[0].options.data, false);
+});
+
+test('la migración de talla agrega la columna con su rango y la valida en el alta', () => {
+  const sql = readFileSync('supabase/migrations/20261124000002_talla_socio.sql', 'utf8');
+
+  assert.match(sql, /add column talla_cm integer/);
+  assert.match(sql, /talla_cm between 100 and 250/);
+  assert.match(sql, /v_talla between 100 and 250/);
+  assert.match(sql, /round\(v_talla\)/);
+});

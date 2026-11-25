@@ -12,7 +12,7 @@ export interface AutenticacionRepository {
     correo: string,
     contrasena: string,
     emailRedirectTo: string,
-    perfilInicial?: { objetivoPeso?: ObjetivoPeso; pesoKg?: number },
+    perfilInicial?: { objetivoPeso?: ObjetivoPeso; pesoKg?: number; tallaCm?: number },
   ): Promise<{ usuario: Usuario; requiereConfirmacion: boolean }>;
 
   /** Canjea el código PKCE del enlace de confirmación y devuelve el usuario autenticado. */

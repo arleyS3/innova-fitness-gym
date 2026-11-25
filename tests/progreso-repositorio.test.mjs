@@ -221,7 +221,7 @@ test('lee el objetivo de peso declarado en el perfil', async () => {
   assert.equal(progreso.objetivoPeso, 'subir');
   assert.ok(
     cliente.registro.some(
-      (llamada) => llamada.tabla === 'profiles' && llamada.campo === 'created_at, objetivo_peso',
+      (llamada) => llamada.tabla === 'profiles' && llamada.campo === 'created_at, objetivo_peso, talla_cm',
     ),
     'la consulta del perfil pide también el objetivo',
   );

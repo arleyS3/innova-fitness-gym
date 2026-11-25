@@ -11,6 +11,8 @@ export type ObjetivoPeso = (typeof OBJETIVOS_PESO)[number];
 /** Rango de peso inicial aceptado, en kilogramos. */
 export const PESO_INICIAL_MINIMO_KG = 30;
 export const PESO_INICIAL_MAXIMO_KG = 400;
+export const TALLA_MINIMA_CM = 100;
+export const TALLA_MAXIMA_CM = 250;
 
 /** Valida los campos y reglas de consistencia de una nueva cuenta. */
 export const esquemaDatosRegistro = z
@@ -30,6 +32,12 @@ export const esquemaDatosRegistro = z
         PESO_INICIAL_MAXIMO_KG,
         `Entre ${PESO_INICIAL_MINIMO_KG} y ${PESO_INICIAL_MAXIMO_KG} kg.`,
       )
+      .optional(),
+    tallaCm: z
+      .number()
+      .int('Usá centímetros sin decimales.')
+      .min(TALLA_MINIMA_CM, `Entre ${TALLA_MINIMA_CM} y ${TALLA_MAXIMA_CM} cm.`)
+      .max(TALLA_MAXIMA_CM, `Entre ${TALLA_MINIMA_CM} y ${TALLA_MAXIMA_CM} cm.`)
       .optional(),
   })
   .refine((datos) => datos.contrasena === datos.confirmarContrasena, {
@@ -83,6 +91,22 @@ export function obtenerEstadosCamposRegistro(datos: DatosEstadoRegistro): Estado
  * @returns Los kilogramos, `undefined` si está vacío, o `NaN` si no es un número.
  */
 export function interpretarPesoInicial(texto: string): number | undefined {
+  const limpio = texto.trim().replace(',', '.');
+
+  if (!limpio) {
+    return undefined;
+  }
+
+  return Number(limpio);
+}
+
+/**
+ * Interpreta el texto de la talla como centímetros enteros.
+ *
+ * @param texto - Lo escrito por la persona.
+ * @returns Los centímetros, `undefined` si está vacío, o `NaN` si no es un número.
+ */
+export function interpretarTalla(texto: string): number | undefined {
   const limpio = texto.trim().replace(',', '.');
 
   if (!limpio) {

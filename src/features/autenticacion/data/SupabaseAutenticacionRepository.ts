@@ -28,7 +28,7 @@ export class SupabaseAutenticacionRepository implements AutenticacionRepository 
     correo: string,
     contrasena: string,
     emailRedirectTo: string,
-    perfilInicial?: { objetivoPeso?: ObjetivoPeso; pesoKg?: number },
+    perfilInicial?: { objetivoPeso?: ObjetivoPeso; pesoKg?: number; tallaCm?: number },
   ): Promise<{ usuario: Usuario; requiereConfirmacion: boolean }> {
     const { data, error } = await this.cliente.auth.signUp({
       email: correo.trim().toLowerCase(),
@@ -38,6 +38,7 @@ export class SupabaseAutenticacionRepository implements AutenticacionRepository 
           full_name: nombre.trim(),
           ...(perfilInicial?.objetivoPeso ? { objetivo_peso: perfilInicial.objetivoPeso } : {}),
           ...(perfilInicial?.pesoKg === undefined ? {} : { peso_kg: perfilInicial.pesoKg }),
+          ...(perfilInicial?.tallaCm === undefined ? {} : { talla_cm: perfilInicial.tallaCm }),
         },
         emailRedirectTo,
       },
