@@ -3,6 +3,7 @@ export { PantallaEquipo } from './screens/PantallaEquipo';
 export { PantallaClasesAdministracion } from './screens/PantallaClasesAdministracion';
 export { PantallaCoachesAdministracion } from './screens/PantallaCoachesAdministracion';
 export { PantallaMembresiasAdministracion } from './screens/PantallaMembresiasAdministracion';
+export { PantallaReportes } from './screens/PantallaReportes';
 export { PantallaRolesPermisos } from './screens/PantallaRolesPermisos';
 export { useCrearSesiones, useSesionesAgenda } from './hooks/useAgendaAdministracion';
 export { useClasesAdministracion, useGuardarClase } from './hooks/useClasesAdministracion';
@@ -25,6 +26,7 @@ export {
   useGuardarFicha,
   useQuitarRol,
 } from './hooks/useEquipo';
+export { claveReportes, useReportes } from './hooks/useReportes';
 export { useRolAdministracion } from './hooks/useRolAdministracion';
 export { useRolesPersonales } from './hooks/useRolesPersonales';
 export { calcularDestinoInicial } from './domain/destinoInicial';

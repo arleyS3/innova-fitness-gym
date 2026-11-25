@@ -280,3 +280,14 @@ Membresías ya usa esa paginación: buscador por nombre o correo, 50 socios por 
 restantes, y el código del plan dejó de mostrarse al administrador. Los indicadores giratorios se reemplazaron por el átomo `Esqueleto`, que dibuja
 la forma de la lista y respeta la preferencia de menos movimiento. El scroll usa los tokens del
 sistema: pulgar `surfaceOverlay`, pista transparente y radio de píldora.
+
+## Reportes
+
+`/administracion/reportes` muestra el mes elegido con cobros, monto, ticket promedio y socios
+vigentes, más el desglose por plan. La cuenta la hace el servidor con `resumen_ingresos()` e
+`ingresos_por_plan()`, que exigen `ver_ingresos`: recepción cobra pero no lee reportes.
+
+> **Esquema separado en el estado de los pagos.** Las migraciones del repo definen
+> `pagos.estado` con `confirmado`, mientras que el proyecto hospedado tiene `completado` para el
+> mismo caso. El resumen acepta las dos formas para no mostrar cero con cobros reales. Conviene
+> unificar el vocabulario en una migración aparte, con datos revisados antes de tocarlos.
