@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
+import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
@@ -225,19 +226,12 @@ export function PantallaRolesPermisos() {
                   </Text>
                 </View>
                 <View style={estilos.detalleAcciones}>
-                  <Pressable
-                    accessibilityLabel={`Renombrar ${elegido.nombre}`}
-                    accessibilityRole="button"
-                    disabled={elegido.sistema || renombrar.isPending}
-                    onPress={abrirRenombrar}
-                    style={({ pressed }) => [
-                      estilos.botonSecundario,
-                      elegido.sistema && estilos.botonDeshabilitado,
-                      pressed && estilos.botonPresionado,
-                    ]}
-                  >
-                    <Text style={estilos.botonSecundarioTexto}>Renombrar</Text>
-                  </Pressable>
+                  <BotonIcono
+                    alPresionar={abrirRenombrar}
+                    deshabilitado={elegido.sistema || renombrar.isPending}
+                    etiqueta={`Renombrar ${elegido.nombre}`}
+                    icono="editar"
+                  />
                   <Pressable
                     accessibilityLabel={`Eliminar ${elegido.nombre}`}
                     accessibilityRole="button"

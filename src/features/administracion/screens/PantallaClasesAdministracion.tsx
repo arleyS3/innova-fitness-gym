@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
@@ -406,14 +407,13 @@ export function PantallaClasesAdministracion() {
                   </Text>
                 </View>
                 <View style={estilos.colAccion}>
-                  <Pressable
-                    accessibilityLabel={`Editar ${clase.nombre}`}
-                    accessibilityRole="button"
-                    onPress={() => abrirEdicion(clase)}
-                    style={({ pressed }) => [estilos.botonFila, pressed && estilos.botonPresionado]}
-                  >
-                    <Text style={estilos.botonFilaTexto}>{enEdicion ? 'Cerrar' : 'Editar'}</Text>
-                  </Pressable>
+                  <BotonIcono
+                    alPresionar={() => abrirEdicion(clase)}
+                    etiqueta={
+                      enEdicion ? `Cerrar la edición de ${clase.nombre}` : `Editar ${clase.nombre}`
+                    }
+                    icono={enEdicion ? 'cerrar' : 'editar'}
+                  />
                 </View>
               </View>
 
