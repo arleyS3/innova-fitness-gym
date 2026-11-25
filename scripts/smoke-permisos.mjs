@@ -148,6 +148,21 @@ assert.equal(errorHistorial, null);
 assert.ok(historial.length >= 2, 'los cambios del smoke test tienen que dejar historial');
 ok('cada cambio quedó en el historial con su acción');
 
+// Navegación y agenda: capacidades de la sesión e instructores.
+const { data: capacidadesAdmin, error: errorPropias } = await cliente.rpc('mis_capacidades');
+assert.equal(errorPropias, null, `no se pudieron leer las capacidades: ${errorPropias?.message}`);
+assert.equal(capacidadesAdmin.length, 13);
+ok('la sesión lee sus capacidades de la base');
+
+const { data: instructores, error: errorInstructores } = await cliente.rpc('listar_instructores');
+assert.equal(
+  errorInstructores,
+  null,
+  `no se pudieron listar instructores: ${errorInstructores?.message}`,
+);
+assert.ok(Array.isArray(instructores));
+ok('lista instructores asignables sin exponer fichas');
+
 // Equipo: personas con roles y ficha de coach como anexo.
 const { data: equipo, error: errorEquipo } = await cliente.rpc('listar_personas');
 assert.equal(errorEquipo, null, `no se pudo listar el equipo: ${errorEquipo?.message}`);

@@ -2,8 +2,8 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
-import { modulosDelPanel } from '@/features/administracion/domain/capacidades';
-import { useRolesPersonales } from '@/features/administracion/hooks/useRolesPersonales';
+import { modulosDelPanelConCapacidades } from '@/features/administracion/domain/capacidades';
+import { useCapacidadesPropias } from '@/features/administracion/hooks/useCapacidadesPropias';
 import { colors, radii, spacing, typography } from '@/theme';
 
 /** Ancho fijo de la barra lateral en escritorio. */
@@ -37,10 +37,10 @@ export function BarraLateralAdministracion() {
   const rutaActual = usePathname();
   const navegacion = useRouter();
   const { data: usuario } = useUsuarioActual();
-  const { roles } = useRolesPersonales();
+  const { capacidades } = useCapacidadesPropias();
   const cerrarSesion = useCerrarSesion();
   const iniciales = inicialesDe(usuario?.nombreVisible ?? null, usuario?.correoElectronico ?? null);
-  const modulos = modulosDelPanel(roles);
+  const modulos = modulosDelPanelConCapacidades(capacidades);
 
   return (
     <View style={estilos.barra}>

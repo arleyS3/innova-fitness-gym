@@ -1,0 +1,316 @@
+# Panel de gestión: pruebas manuales
+
+Checklist para validar el panel de administración de punta a punta: quién entra, qué ve cada
+rol, qué permite la base cuando se apaga una capacidad y cómo se comportan las pantallas que
+derivan datos solas. Cada prueba destructiva dice cómo volver al estado inicial.
+
+## Preparación
+
+Necesitás Docker corriendo y la versión de pnpm fijada en el repositorio. Desde la raíz del
+proyecto:
+
+```bash
+pnpm dlx supabase@latest start
+pnpm dlx supabase@latest migration up --local
+```
+
+Si la base local quedó de una versión anterior y las migraciones no aplican, reconstruila con
+`pnpm dlx supabase@latest db reset --local`. Ese comando **borra la base local** y la vuelve a
+crear desde el historial: usalo solo en una base descartable.
+
+Cargá las cuentas de demostración con la cadena de conexión que imprime el CLI:
+
+```bash
+pnpm dlx supabase@latest status -o env
+eval "$(pnpm dlx supabase@latest status -o env | sed 's/^/export /')"
+psql "$DB_URL" -f supabase/seed-personal-demo.sql
+```
+
+El nombre de la variable lo imprime `status -o env`; si no aparece `DB_URL`, copiá la cadena de
+conexión que muestra `pnpm dlx supabase@latest status`. El archivo es aditivo: se puede repetir
+sin duplicar cuentas. Necesitás `psql` instalado; si no lo tenés, pegá el contenido de
+`supabase/seed-personal-demo.sql` en el SQL Editor de Supabase Studio. El detalle de las cuentas
+está en [docs/personal-y-roles.md](./personal-y-roles.md).
+
+Apuntá la app web a la instancia local en `.env.local`, como explica
+[docs/supabase-migrations.md](./supabase-migrations.md), y arrancala:
+
+```bash
+pnpm start --web
+```
+
+Abrí dos sesiones en navegadores distintos, o una normal y otra de incógnito, para tener
+administración y recepción al mismo tiempo:
+
+| Correo                           | Contraseña    | Rol     |
+| -------------------------------- | ------------- | ------- |
+| `innova.admin.demo@gmail.com`    | `Innova2026!` | `admin` |
+| `innova.personal.demo@gmail.com` | `Innova2026!` | `staff` |
+
+Estado de partida: cuatro roles, trece capacidades y la semilla aplicada. Para comprobarlo:
+
+```sql
+select rol, count(*) as capacidades
+from public.rol_capacidad
+group by rol
+order by rol;
+```
+
+Esperado: `admin` con 13, `coach` con 2 y `staff` con 4. `socio` no aparece porque no tiene
+ninguna.
+
+## Smoke automático
+
+Con la pila local levantada y las cuentas de demostración aplicadas:
+
+```bash
+eval "$(pnpm dlx supabase@latest status -o env | sed 's/^/export /')"
+node --experimental-strip-types scripts/smoke-permisos.mjs
+```
+
+El script ejercita la capa de datos con la sesión real de `innova.admin.demo@gmail.com`, así que
+prueba RLS, triggers y claves foráneas, no solo el cliente. Se niega a correr contra una URL que
+no sea `http://127.0.0.1` o `http://localhost`.
+
+Esperado: veintidós líneas `ok N — …` y al final:
+
+```text
+Smoke test de permisos: 22 comprobaciones en verde.
+```
+
+Qué toca y cómo se limpia:
+
+- Crea el rol temporal `smoke_temporal`, le copia las capacidades de recepción, lo apaga y lo
+  vuelve a encender, comprueba que el servidor rechaza una capacidad exclusiva y que no se puede
+  renombrar ni borrar un rol de sistema, y lo elimina al final.
+- Agrega el rol `coach` a la cuenta de recepción, guarda una ficha, la lee, quita el rol y
+  comprueba que la ficha sigue; después deja la ficha como estaba.
+- Si el script se corta a la mitad, limpiá el rol temporal a mano:
+
+```sql
+delete from public.roles where id = 'smoke_temporal';
+```
+
+## Pruebas manuales
+
+### 1. Entrar como administración y ver el panel
+
+**Qué se hace:** iniciá sesión con `innova.admin.demo@gmail.com` y mirá la barra lateral.
+
+**Esperado:**
+
+- La ruta inicial es `/administracion/clases`.
+- La barra lateral muestra Membresías, Clases, Agenda, Equipo y Roles y permisos.
+- La pantalla se titula «Clases» y la banda de arriba cuenta cuántas clases hay, cuántas son
+  borradores y cuántas tienen portada.
+
+**Restaurar:** nada, la prueba no escribe.
+
+### 2. Entrar como recepción y comprobar que no ve Equipo ni Roles y permisos
+
+**Qué se hace:** en la ventana de incógnito, iniciá sesión con
+`innova.personal.demo@gmail.com`. Después escribí a mano `/administracion/equipo` en la barra de
+direcciones.
+
+**Esperado:**
+
+- La ruta inicial es `/administracion/clases` y la barra lateral muestra solo Membresías, Clases
+  y Agenda.
+- La ruta `/administracion/equipo` carga la pantalla, pero el bloque de error dice «Permiso para
+  gestionar el equipo requerido» con su botón Reintentar: la guarda del cliente no es la
+  frontera, el servidor rechaza `listar_personas()`.
+
+**Restaurar:** nada, la prueba no escribe.
+
+### 3. Crear un rol copiando recepción y ver la vista previa de módulos
+
+**Qué se hace:** como administración, abrí `/administracion/permisos`, pulsá «+ Nuevo rol»,
+escribí el nombre `Supervisión`, elegí Recepción en «Arranca con los permisos de» y pulsá «Crear
+rol». Después elegí «Supervisión» en la columna de roles.
+
+**Esperado:**
+
+- La cabecera pasa a «5 roles · 13 capacidades».
+- La lista muestra Supervisión con `0 personas` y la marca `Editable`.
+- La matriz repite las cuatro capacidades de recepción encendidas y las demás apagadas.
+- El bloque «Con estas capacidades ve» muestra encendidos Hoy, Membresías, Socios, Agenda y
+  Clases, y atenuados Equipo, Roles y permisos y Reportes.
+
+**Restaurar:** con Supervisión elegido, pulsá «Eliminar». No pide confirmación y el rol no tiene
+personas, así que desaparece.
+
+### 4. Apagar `cobrar_membresia` a recepción y comprobar que la base rechaza listar socios
+
+**Qué se hace:** como administración, en `/administracion/permisos` elegí Recepción y apagá el
+interruptor «Cobrar una membresía». Después, en la ventana de recepción, recargá
+`/administracion/membresias`.
+
+**Esperado:**
+
+- En recepción, el bloque de socios muestra «No se pudieron leer los socios» y debajo el mensaje
+  del servidor: «Permiso para cobrar membresías requerido», con su botón Reintentar.
+- Los planes se siguen leyendo: la escritura de precios exige `editar_catalogo`, la lectura no.
+- La barra lateral de recepción no cambia: el mapa de módulos del cliente replica la semilla y no
+  consulta la matriz de la base. Lo que cambia es lo que la base permite, no lo que la barra
+  dibuja.
+
+En administración, este cambio deja su fila en el historial:
+
+```sql
+select rol, capacidad, accion, actor, momento
+from public.permisos_historial
+where rol = 'staff'
+order by momento desc
+limit 5;
+```
+
+Esperado: la última fila dice `revocado` para `cobrar_membresia`.
+
+**Restaurar:** volvé a encender «Cobrar una membresía» en Recepción. En recepción, recargá
+`/administracion/membresias`: la lista de socios vuelve a cargar. La prueba deja además una fila
+`otorgado` en el historial, que es el registro esperado.
+
+### 5. Intentar quitar el último administrador
+
+**Qué se hace:** como administración, abrí `/administracion/equipo`, elegí a Andrés Cabrera y
+pulsá el chip «Administración», que está encendido, para quitarlo.
+
+**Esperado:**
+
+- El chip sigue encendido y la lista no cambia.
+- El mensaje del servidor, «No se puede quitar el último administrador», aparece en el bloque de
+  error de arriba y también como aviso debajo del detalle de la persona.
+- La guarda es solo para `admin`: quitar el rol `Coach` a otra persona sigue funcionando, como en
+  la prueba 7.
+
+**Restaurar:** nada, la operación se rechaza sin escribir.
+
+### 6. Asignar el rol de coach a una persona y comprobar que aparece la ficha
+
+**Qué se hace:** en `/administracion/equipo`, elegí a Marisol Quispe y pulsá el chip `Coach`.
+Completá Especialidad con `Prueba manual`, un teléfono cualquiera y pulsá «Guardar ficha».
+
+**Esperado:**
+
+- La fila de la lista pasa a mostrar los chips `Recepción` y `Coach`.
+- Aparece el bloque «Ficha de coach» con la nota «Aparece porque tiene el rol. Quitar el rol no
+  borra la ficha.» y los campos Especialidad, Teléfono, «Dicta clases» y «Guardar ficha».
+- Al guardar, el aviso dice «Ficha guardada».
+
+**Restaurar:** no hace falta todavía: la prueba 7 sigue con la misma persona y limpia al final.
+
+### 7. Quitar el rol y comprobar que la ficha sigue
+
+**Qué se hace:** con Marisol Quispe elegida, pulsá otra vez el chip `Coach` para quitarlo y
+después volvé a pulsarlo para asignarlo de nuevo.
+
+**Esperado:**
+
+- Al quitar el rol, la ficha desaparece y en su lugar aparece «Sin el rol de coach no hay ficha:
+  los datos de la persona viven en su cuenta y los edita la propia persona desde la app.»
+- Al volver a asignar `Coach`, la ficha reaparece con la especialidad «Prueba manual» intacta: el
+  anexo sobrevivió a la baja del rol.
+
+**Restaurar:** con `Coach` puesto, borrá Especialidad y Teléfono, pulsá «Guardar ficha» y después
+quitá el chip `Coach` para que Marisol quede solo con `Recepción`, su estado de partida. La fila
+de `coaches` queda vacía pero existe, y la agenda la lista como instructor; para dejarla
+exactamente como al principio, borrala:
+
+```sql
+-- Quita la ficha de prueba de la cuenta de recepción de demostración.
+delete from public.coaches
+where user_id = (select id from auth.users where email = 'innova.personal.demo@gmail.com');
+```
+
+### 8. Crear una clase sin escribir código y verificar que el código se generó
+
+**Qué se hace:** como administración, abrí `/administracion/clases`, pulsá «Nueva clase»,
+escribí el nombre `Cross funcional`, elegí la intensidad `Alta` y pulsá «Guardar cambios». No
+hay campo de código en el formulario.
+
+**Esperado:**
+
+- El campo Calorías muestra `450` con la nota `calculado`, y cambia a 250 o 350 al elegir baja o
+  media.
+- Al guardar aparece el aviso «Cross funcional guardada» y la fila entra en la tabla como
+  `Activa`, intensidad `Alta` y `450 kcal`.
+- La consulta confirma el código derivado:
+
+```sql
+select nombre, codigo, kcal_estimadas
+from public.clases
+where nombre in ('Cross funcional', 'Cross funcional PM');
+```
+
+Esperado: una fila con `codigo` = `CROSS-FUNCIONAL` y `450` calorías.
+
+- Al editar la clase y cambiar el nombre a `Cross funcional PM`, el código sigue siendo
+  `CROSS-FUNCIONAL`: se conserva el que la clase ya tenía.
+
+**Restaurar:** borrá las clases de prueba:
+
+```sql
+delete from public.clases
+where nombre in ('Cross funcional', 'Cross funcional PM');
+```
+
+Si usaste esa clase en una sesión, borrá primero esas sesiones desde la agenda con «Cancelar»; la
+clase no se puede eliminar mientras tenga sesiones.
+
+### 9. Programar una sesión repetida y comprobar la vista previa
+
+Hacela como administración: el selector de instructor se llena con `listar_coaches()`, que exige
+`gestionar_equipo`, y recepción no tiene esa capacidad en la semilla.
+
+**Qué se hace:** abrí `/administracion/agenda`, pulsá «Nueva sesión» y completá clase,
+instructor, sala, fecha, hora, duración y cupo. Elegí los días lunes, miércoles y viernes y poné
+en «Hasta (AAAA-MM-DD)» una fecha dos semanas posterior. No confirmes todavía.
+
+**Esperado:**
+
+- La vista previa dice «Se van a crear N sesiones», con N igual a la cantidad de lunes,
+  miércoles y viernes entre la fecha inicial y el corte, ambas inclusive.
+- Debajo lista las cuatro primeras fechas con día, fecha y hora; si la serie es más larga, agrega
+  «y N más hasta <fecha>».
+- Sin días elegidos, el formulario muestra «Sin días elegidos se crea una sola sesión» y la vista
+  previa dice «Se va a crear 1 sesión».
+- Si confirmás, el aviso dice «Sesión programada» o «N sesiones programadas» y las sesiones
+  aparecen agrupadas por día en la agenda.
+
+**Restaurar:** cerrá el formulario sin guardar y no se crea nada. Si confirmaste, cancelá cada
+sesión de la serie con «Cancelar» en la agenda: administración tiene `cancelar_sesion`.
+
+## Restaurar todo
+
+Cada prueba deja su propio estado limpio. Si algo quedó a medias, volvé a aplicar el seed (es
+idempotente) y borrá los roles de prueba que hayas creado desde el panel:
+
+```bash
+eval "$(pnpm dlx supabase@latest status -o env | sed 's/^/export /')"
+psql "$DB_URL" -f supabase/seed-personal-demo.sql
+```
+
+```sql
+delete from public.roles where id not in ('admin', 'staff', 'coach', 'socio');
+```
+
+Un rol con personas asignadas no se puede eliminar: quitalas primero desde **Equipo**.
+
+La última salida es reconstruir la base local, que borra todo lo que no esté en las migraciones:
+
+```bash
+pnpm dlx supabase@latest db reset --local
+```
+
+Después de un reset hay que volver a sembrar las cuentas de demostración. No uses `db reset`
+contra la base compartida ni contra producción.
+
+## Si algo falla
+
+- El rechazo del servidor aparece siempre en pantalla, con el mensaje de la base; si no lo ves,
+  recargá la pantalla para descartar una consulta vieja en caché.
+- Los cambios de permisos quedan en `public.permisos_historial` con su actor y su momento: es la
+  primera consulta para saber si el interruptor llegó a la base.
+- Las pruebas automáticas de la base están en `supabase/tests/` y se ejecutan con
+  `pnpm dlx supabase@latest test db`; el detalle está en
+  [docs/supabase-migrations.md](./supabase-migrations.md).

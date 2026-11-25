@@ -1,41 +1,88 @@
 # Personal, roles y cuenta de demostración
 
-Innova Fitness distingue dos roles de personal en `public.roles_personal`:
+Innova Fitness separa al personal del gimnasio de los socios. Los roles ya no son una lista
+cerrada: viven en `public.roles` y lo que cada uno puede hacer se guarda como capacidades en la
+base. El panel de gestión es el armazón del personal en web y la app de socio no cambia.
 
-| Rol     | Alcance                                                                                                      |
-| ------- | ------------------------------------------------------------------------------------------------------------ |
-| `staff` | Recepción. Puede escanear pases y registrar ingresos al gimnasio.                                            |
-| `admin` | Administración del gimnasio. Además de lo anterior, gestiona clases, membresías y coaches.                   |
-| `coach` | Dicta clases y marca la asistencia de sus propias sesiones. No opera la recepción ni administra el gimnasio. |
+## Roles
 
-Una cuenta puede tener los dos roles porque la clave primaria es la pareja `(user_id, rol)`.
-Los roles nunca se asignan desde la app: la tabla solo se escribe con credenciales elevadas.
+`public.roles` guarda el identificador, el nombre visible y si el rol es de sistema.
+`public.roles_personal` y `public.rol_capacidad` lo referencian: una persona acumula roles y cada
+rol acumula capacidades.
 
-Las operaciones del servidor consultan dos funciones distintas:
+| Rol     | Nombre visible | Sistema | Alcance                                                                                   |
+| ------- | -------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `admin` | Administración | Sí      | Todo el panel: catálogo y precios, agenda, membresías, equipo y permisos.                 |
+| `staff` | Recepción      | No      | Mostrador: cobra membresías, registra ingresos, programa sesiones y consulta el catálogo. |
+| `coach` | Coach          | No      | Dicta clases y marca la asistencia de sus propias sesiones. No opera el panel.            |
+| `socio` | Socio          | Sí      | No usa el panel: vive en la app del socio.                                                |
 
-- `public.es_personal_autorizado()`: hay fila en `roles_personal`, con cualquier rol.
-- `public.es_administrador()`: la fila es de rol `admin`.
+Una cuenta puede tener varios roles porque la clave primaria de `roles_personal` es la pareja
+`(user_id, rol)`. Los roles de sistema existen por código: no se crean, no se renombran y no se
+eliminan desde el panel. Los demás roles se crean en **Roles y permisos** y se asignan en
+**Equipo**, que exige `gestionar_equipo`; también se pueden escribir con credenciales elevadas
+desde el SQL Editor.
 
-## Qué habilita cada rol
+## Capacidades
 
-Sin una fila en `roles_personal`, estas operaciones responden
-`Personal autorizado requerido` y no registran nada:
+Las trece capacidades, sus áreas y sus operaciones están descritas en
+[Panel de administración](./panel-administracion.md#capacidades). Cada permiso se resuelve con
+`public.tiene_permiso(capacidad)`, que busca los roles de la cuenta en `roles_personal`, los une
+con `rol_capacidad` y responde si alguna fila coincide. `public.es_rol_sistema(rol)` marca
+`admin` y `socio`.
 
-- `validar_pase_acceso(token)`: valida el pase, registra el ingreso y consume el pase.
-- `registrar_acceso_gimnasio(user_id, resultado)`.
-- `registrar_membresia_y_pago(...)`: cobrar una membresía en mostrador.
+Semilla de capacidades:
 
-El ingreso al gimnasio exige además `public.es_recepcion()` (rol `admin` o `staff`), no solo ser personal: un coach dicta clases pero no registra entradas.
+| Rol     | Capacidades                                                                    |
+| ------- | ------------------------------------------------------------------------------ |
+| `admin` | Las trece.                                                                     |
+| `staff` | `cobrar_membresia`, `registrar_ingreso`, `programar_sesiones`, `ver_catalogo`. |
+| `coach` | `cancelar_sesion`, `marcar_asistencia`.                                        |
+| `socio` | Ninguna: no usa el panel.                                                      |
 
-La escritura del catálogo y la agenda exige `es_administrador()`:
+La semilla replica el comportamiento de los roles en el momento de la migración. Después manda
+`rol_capacidad`: lo que se encienda o apague en el panel es lo que la base permite en la
+siguiente operación.
 
-- `clases`: crear y editar el catálogo.
-- `sesiones_clase`: programar horarios.
-- `planes_membresia`: editar precios y beneficios.
+## Protecciones
 
-Recepción conserva la lectura de esas tablas, así que puede consultar horarios y precios, pero
-no cambiarlos. La app móvil no decide nada por su cuenta: la pantalla `/recepcion/ingreso`
-envía el token y muestra la respuesta del servidor, incluido el rechazo por falta de permiso.
+| Guarda               | Qué rechaza                                                    |
+| -------------------- | -------------------------------------------------------------- |
+| Rol de sistema       | Eliminarlo o renombrarlo (`admin`, `socio`).                   |
+| Rol con personas     | Eliminarlo mientras tenga filas en `roles_personal`.           |
+| Identificador        | Cambiarlo: hay que crear otro rol.                             |
+| Rol sin capacidades  | Asignarlo a una persona.                                       |
+| Último administrador | Quitarle el rol `admin` a la única cuenta que lo tiene.        |
+| Capacidad fija       | Encenderla o apagarla fuera de una migración.                  |
+| Capacidad exclusiva  | Otorgarla a un rol que no sea `admin`.                         |
+| Rol inexistente      | Asignarlo: «El rol `<id>` no existe».                          |
+| Cambio de capacidad  | Que un alta o baja quede sin registro en `permisos_historial`. |
+
+Cada fila del historial guarda el rol, la capacidad, si se otorgó o se revocó, quién lo hizo y
+cuándo. Además, cuando una migración agrega una capacidad nueva, se otorga sola a `admin`: la
+administración nunca se queda sin una operación por olvido.
+
+## Qué habilita cada capacidad
+
+Sin una fila en `roles_personal`, el servidor responde que falta el permiso y no registra nada.
+
+| Operación                                            | Capacidad o regla                                    |
+| ---------------------------------------------------- | ---------------------------------------------------- |
+| Escribir `clases` y `planes_membresia`               | `editar_catalogo`. Leer está abierto.                |
+| Insertar o editar `sesiones_clase`                   | `programar_sesiones`.                                |
+| Borrar `sesiones_clase`                              | `cancelar_sesion`.                                   |
+| Listar socios con `listar_socios_membresia()`        | `cobrar_membresia`.                                  |
+| Cobrar con `registrar_membresia_y_pago(...)`         | Ser personal (`es_personal_autorizado()`).           |
+| `validar_pase_acceso(token)`                         | `registrar_ingreso`.                                 |
+| `registrar_acceso_gimnasio(user_id, ...)`            | `registrar_ingreso`.                                 |
+| `listar_personas()`, `asignar_rol()`, `quitar_rol()` | `gestionar_equipo`.                                  |
+| `listar_coaches()` y la tabla `coaches`              | `gestionar_equipo`, o la propia ficha.               |
+| Escribir `roles` y `rol_capacidad`                   | `gestionar_permisos`. Leer `roles` está abierto.     |
+| `cancelar_reserva(reserva)`                          | La propia reserva, o `cancelar_reserva` si es ajena. |
+| `registrar_asistencia_por_pase(...)`                 | Solo quien dicta la sesión: no es una capacidad.     |
+
+La app móvil no decide nada por su cuenta: la pantalla `/recepcion/ingreso` envía el token y
+muestra la respuesta del servidor, incluido el rechazo por falta de permiso.
 
 ## Cuentas de demostración
 
@@ -84,7 +131,8 @@ En el proyecto hospedado, sin usar el archivo de demostración:
 1. Entrá al panel de Supabase → **Authentication** → **Users** → **Add user**.
    Usá el correo institucional de la persona y marcá el correo como confirmado.
 2. Copiá el `User UID` que muestra el panel.
-3. Asigná el rol con credenciales elevadas, por ejemplo desde el SQL Editor:
+3. Asigná el rol desde **Equipo** en el panel web, o con credenciales elevadas desde el SQL
+   Editor:
 
 ```sql
 insert into public.roles_personal (user_id, rol, asignado_por)
@@ -95,16 +143,20 @@ on conflict do nothing;
 4. Pedile a la persona que cierre sesión y vuelva a entrar: el cliente no guarda el rol en
    caché, pero el token nuevo evita cualquier estado previo de la sesión.
 
-Para dar permisos de administración, repetí el paso 3 con `'admin'`.
+Para dar permisos de administración, repetí el paso 3 con `'admin'`. Para que dicte clases,
+asigná `'coach'`: la ficha se completa después en **Equipo**, en el anexo que aparece con ese rol.
 
 ## Probar el panel de gestión
 
 1. Iniciá sesión con `innova.admin.demo@gmail.com`.
-2. Navega a `/administracion/clases`.
-3. Creá una clase o editá una existente desde el mismo panel.
+2. Abrí `/administracion/clases`: la barra lateral muestra Membresías, Clases, Agenda, Equipo y
+   Roles y permisos.
+3. Cerrá sesión y entrá con `innova.personal.demo@gmail.com`: la barra muestra solo Membresías,
+   Clases y Agenda. La misma ruta `/administracion/equipo` responde con el rechazo del servidor
+   aunque se escriba a mano.
 
-Una cuenta `staff` que intente abrir esa ruta ve «Acceso restringido» y vuelve al inicio: la
-guarda del cliente comprueba el rol, y el servidor lo vuelve a exigir en cada escritura.
+El recorrido completo, con cada prueba y su estado esperado, está en
+[Panel de gestión: pruebas manuales](./panel-gestion-pruebas.md).
 
 ## Mi clase (coach)
 
@@ -131,18 +183,21 @@ Entrar al gimnasio sigue siendo otro registro: lo hace recepción desde `/recepc
 
 Resultados posibles:
 
-| Respuesta del servidor                   | Significado                                                                     |
-| ---------------------------------------- | ------------------------------------------------------------------------------- |
-| Ingreso registrado                       | El pase era válido y quedó un registro en `accesos_gimnasio`.                   |
-| `Pase inexistente`                       | El código no corresponde a ningún pase vigente; suele ser un pase ya consumido. |
-| `Pase vencido`                           | Pasaron más de 5 minutos desde que el socio lo generó.                          |
-| `Se requiere membresía pagada y vigente` | La membresía está vencida o no tiene pago registrado.                           |
-| `Personal autorizado requerido`          | La cuenta que escanea no tiene fila en `roles_personal`.                        |
+| Respuesta del servidor                      | Significado                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------- |
+| Ingreso registrado                          | El pase era válido y quedó un registro en `accesos_gimnasio`.                   |
+| `Pase inexistente`                          | El código no corresponde a ningún pase vigente; suele ser un pase ya consumido. |
+| `Pase vencido`                              | Pasaron más de 5 minutos desde que el socio lo generó.                          |
+| `Se requiere membresía pagada y vigente`    | La membresía está vencida o no tiene pago registrado.                           |
+| `Permiso para registrar ingresos requerido` | La cuenta que escanea no tiene `registrar_ingreso`.                             |
 
 El pase es de un solo uso: el segundo intento con el mismo código se rechaza y no crea un
 registro nuevo.
 
 ## Quitar el rol
+
+Desde **Equipo**, elegí la persona y apagá el chip del rol. El servidor no deja quitar el último
+`admin` del gimnasio. También se puede hacer con credenciales elevadas:
 
 ```sql
 delete from public.roles_personal
@@ -150,4 +205,5 @@ where user_id = '<uid-de-la-persona>' and rol = 'staff';
 ```
 
 La cuenta de Auth sigue existiendo; si además hay que darle de baja, se elimina desde
-**Authentication** → **Users**.
+**Authentication** → **Users**. La ficha de coach, si existía, no se borra: es un anexo que
+sobrevive a la baja del rol.

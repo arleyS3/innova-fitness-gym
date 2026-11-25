@@ -115,3 +115,50 @@ export async function guardarFichaCoach(userId: string, ficha: FichaCoachEditabl
     throw new Error(error.message);
   }
 }
+
+/** Instructor asignable a una sesión: cuenta y nombre, sin datos de contacto. */
+export type InstructorPanel = {
+  /** Cuenta del coach. */
+  userId: string;
+  /** Nombre visible. */
+  nombre: string;
+};
+
+/**
+ * Lista los instructores asignables a una sesión.
+ *
+ * La resuelve `listar_instructores()`, que pide `programar_sesiones` y devuelve solo nombre y
+ * cuenta: programar una sesión no necesita el teléfono de nadie.
+ *
+ * @returns Los coaches activos ordenados por nombre.
+ */
+export async function listarInstructores(): Promise<InstructorPanel[]> {
+  const { data, error } = await obtenerClienteSupabase().rpc('listar_instructores');
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return ((data ?? []) as { user_id: string; nombre: string | null }[]).map((fila) => ({
+    userId: fila.user_id,
+    nombre: fila.nombre ?? 'Sin nombre',
+  }));
+}
+
+/**
+ * Devuelve las capacidades de la cuenta autenticada.
+ *
+ * Es la fuente de verdad de la navegación: la barra lateral se dibuja con esto y no con un mapa
+ * del cliente, para que apagar un interruptor cambie lo que la cuenta ve en el acto.
+ *
+ * @returns Los identificadores de las capacidades vigentes.
+ */
+export async function listarMisCapacidades(): Promise<string[]> {
+  const { data, error } = await obtenerClienteSupabase().rpc('mis_capacidades');
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return Array.isArray(data) ? (data as string[]) : [];
+}

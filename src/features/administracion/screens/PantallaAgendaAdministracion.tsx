@@ -17,7 +17,7 @@ import { Campo } from '../components/Campo';
 import type { CampoSesion, SesionAgenda } from '../domain/agenda';
 import { sesionesPrevistas, validarSesion } from '../domain/agenda';
 import { useClasesAdministracion } from '../hooks/useClasesAdministracion';
-import { useCoachesAdministracion } from '../hooks/useCoachesAdministracion';
+import { useInstructores } from '../hooks/useInstructores';
 import {
   useActualizarSesion,
   useCancelarSesion,
@@ -109,7 +109,7 @@ export function PantallaAgendaAdministracion() {
 
   const sesiones = useSesionesAgenda();
   const clases = useClasesAdministracion();
-  const coaches = useCoachesAdministracion();
+  const coaches = useInstructores();
   const crear = useCrearSesiones();
   const cancelarSesion = useCancelarSesion();
   const actualizarSesion = useActualizarSesion();
