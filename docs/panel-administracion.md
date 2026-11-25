@@ -212,7 +212,7 @@ El equipo son personas con roles, no un catálogo de coaches.
   guarda especialidad, teléfono y si sigue dictando clases. Quitar el rol no borra la ficha: los
   datos de la persona viven en su cuenta y los edita ella desde la app, así que
   `public.coaches` sobrevive a la baja del rol.
-- **Crear una cuenta del equipo está implementado en la Edge Function `crear-cuenta` y probado en local con `scripts/smoke-alta-cuenta.mjs` (11 comprobaciones). **Todavía no está desplegada**: el proyecto hospedado no tiene las migraciones de capacidades y roles, así que el despliegue va después de aplicarlas.
+- **Crear una cuenta del equipo está implementado en la Edge Function `crear-cuenta`, probado en local con `scripts/smoke-alta-cuenta.mjs` (11 comprobaciones) y **desplegado al proyecto hospedado el 25 de noviembre de 2026 por MCP** (versión 1, `verify_jwt` activo). Las migraciones de capacidades, roles y equipo también están aplicadas allí; el respaldo previo quedó en las tablas `respaldo_panel_roles`, `respaldo_panel_coaches`, `respaldo_panel_clases` y `respaldo_panel_planes`, que se pueden borrar cuando la verificación cierre.
   todavía no forma parte del panel, así que el módulo no tiene botón de alta. Las cuentas se
   crean en Supabase → **Authentication** → **Users** y después se les asignan roles acá. La
   matriz describe `gestionar_equipo` como «crea cuentas y asigna roles» porque eso es lo que la

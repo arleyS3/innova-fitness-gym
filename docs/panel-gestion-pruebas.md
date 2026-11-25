@@ -317,6 +317,8 @@ contra la base compartida ni contra producción.
 
 ## Alta de cuentas (Edge Function)
 
+La función está desplegada en el proyecto hospedado. Contra el hospedado solo se comprobaron los rechazos: sin cabecera y con la clave publicable sin sesión, ambas responden 401. El alta real conviene probarla primero en local con el smoke de abajo.
+
 La función `crear-cuenta` existe en `supabase/functions/crear-cuenta/` y se prueba en local sin desplegar nada:
 
 ```bash
