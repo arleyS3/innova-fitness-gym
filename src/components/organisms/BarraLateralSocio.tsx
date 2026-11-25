@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 
 import {
@@ -165,48 +165,54 @@ export function BarraLateralSocio({ pie }: PropsBarraLateralSocio = {}) {
         </View>
       )}
 
-      {GRUPOS.map((grupo) => (
-        <View key={grupo.etiqueta} style={estilos.grupo}>
-          {enRail ? null : <Text style={estilos.tituloGrupo}>{grupo.etiqueta}</Text>}
+      <ScrollView
+        contentContainerStyle={estilos.navegacion}
+        showsVerticalScrollIndicator={enRail === false}
+        style={estilos.desplazable}
+      >
+        {GRUPOS.map((grupo) => (
+          <View key={grupo.etiqueta} style={estilos.grupo}>
+            {enRail ? null : <Text style={estilos.tituloGrupo}>{grupo.etiqueta}</Text>}
 
-          {grupo.enlaces.map((enlace) => {
-            const activo = estaActivo(rutaActual, enlace.ruta);
+            {grupo.enlaces.map((enlace) => {
+              const activo = estaActivo(rutaActual, enlace.ruta);
 
-            return (
-              <Pressable
-                accessibilityLabel={`Ir a ${enlace.etiqueta}`}
-                accessibilityRole="link"
-                accessibilityState={{ selected: activo }}
-                key={enlace.ruta}
-                onPress={() => navegacion.navigate(enlace.ruta)}
-                style={[
-                  estilos.enlace,
-                  enRail && estilos.enlaceRail,
-                  activo && estilos.enlaceActivo,
-                ]}
-              >
-                <View style={estilos.cajaIcono}>
-                  <Image
-                    accessible={false}
-                    resizeMode="contain"
-                    source={enlace.icono}
-                    style={[
-                      estilos.icono,
-                      { tintColor: activo ? colors.selection : colors.textMuted },
-                    ]}
-                  />
-                </View>
+              return (
+                <Pressable
+                  accessibilityLabel={`Ir a ${enlace.etiqueta}`}
+                  accessibilityRole="link"
+                  accessibilityState={{ selected: activo }}
+                  key={enlace.ruta}
+                  onPress={() => navegacion.navigate(enlace.ruta)}
+                  style={[
+                    estilos.enlace,
+                    enRail && estilos.enlaceRail,
+                    activo && estilos.enlaceActivo,
+                  ]}
+                >
+                  <View style={estilos.cajaIcono}>
+                    <Image
+                      accessible={false}
+                      resizeMode="contain"
+                      source={enlace.icono}
+                      style={[
+                        estilos.icono,
+                        { tintColor: activo ? colors.selection : colors.textMuted },
+                      ]}
+                    />
+                  </View>
 
-                {enRail ? null : (
-                  <Text style={[estilos.textoEnlace, activo && estilos.textoEnlaceActivo]}>
-                    {enlace.etiqueta}
-                  </Text>
-                )}
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
+                  {enRail ? null : (
+                    <Text style={[estilos.textoEnlace, activo && estilos.textoEnlaceActivo]}>
+                      {enlace.etiqueta}
+                    </Text>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </ScrollView>
 
       {pie ? <View style={estilos.pie}>{pie}</View> : null}
     </View>
@@ -225,6 +231,13 @@ const estilos = StyleSheet.create({
   barraRail: {
     alignItems: 'center',
   },
+  desplazable: {
+    flex: 1,
+  },
+  navegacion: {
+    gap: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
   marca: {
     borderBottomColor: colors.divider,
     borderBottomWidth: 1,
@@ -233,10 +246,11 @@ const estilos = StyleSheet.create({
     paddingTop: spacing.xxs,
   },
   logo: {
-    // La altura queda como al principio (26); con la proporción del activo, el dibujo ocupa
-    // 69 de ancho dentro de los 112 disponibles y se centra.
-    height: 26,
-    width: 112,
+    // 34 de alto deja la marca en 91 de ancho: más ancha que al principio (70) sin volver a
+    // los 42 de alto que dominaban la cabecera. El ancho 112 con 26 de alto no existe en este
+    // activo (512x192): habría que deformarlo o rediseñar el logo en una línea.
+    aspectRatio: 8 / 3,
+    height: 34,
   },
   pie: {
     borderTopColor: colors.divider,

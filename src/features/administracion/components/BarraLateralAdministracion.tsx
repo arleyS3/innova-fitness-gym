@@ -1,4 +1,4 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
@@ -53,7 +53,7 @@ export function BarraLateralAdministracion() {
         />
       </View>
 
-      <View style={estilos.navegacion}>
+      <ScrollView contentContainerStyle={estilos.navegacion} style={estilos.desplazable}>
         <Text style={estilos.grupo}>Administración</Text>
 
         {modulos.map((enlace) => {
@@ -74,7 +74,7 @@ export function BarraLateralAdministracion() {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
 
       <View style={estilos.sesion}>
         <View style={estilos.identidad}>
@@ -122,12 +122,16 @@ const estilos = StyleSheet.create({
     paddingTop: spacing.xxs,
   },
   logo: {
-    // Misma altura y ancho disponible que la barra del socio.
-    height: 26,
-    width: 112,
+    // Misma marca que la barra del socio.
+    aspectRatio: 8 / 3,
+    height: 34,
+  },
+  desplazable: {
+    flex: 1,
   },
   navegacion: {
-    flex: 1,
+    gap: spacing.xxs,
+    paddingBottom: spacing.sm,
   },
   grupo: {
     ...typography.label,
