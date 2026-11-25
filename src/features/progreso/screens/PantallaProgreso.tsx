@@ -3,7 +3,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
 import { EncabezadoConectado } from '@/features/perfil';
-import { colors, fontFamily, radii, spacing, typography } from '@/theme';
+import { colors, fontFamily, radii, spacing, typography, useEstiloContenidoSocio } from '@/theme';
 
 import { EsqueletoProgreso } from '../components/EsqueletoProgreso';
 import { GraficaPeso } from '../components/GraficaPeso';
@@ -130,11 +130,15 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 /** Pantalla de progreso del socio, según el diseño de Figma. */
 export function PantallaProgreso() {
   const progresoQuery = useProgresoPersonal();
+  const contenedor = useEstiloContenidoSocio();
 
   return (
     <View style={estilos.areaSegura}>
       <EncabezadoConectado />
-      <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[estilos.contenido, contenedor]}
+        showsVerticalScrollIndicator={false}
+      >
         {progresoQuery.isPending ? <EsqueletoProgreso /> : null}
 
         {progresoQuery.isError ? (

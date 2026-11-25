@@ -83,7 +83,7 @@ export function PantallaRegistro() {
         setAviso('Revisá tu correo para confirmar tu cuenta antes de iniciar sesión.');
       else {
         cache.setQueryData(claveConsultaUsuarioActual, registro.usuario);
-        router.replace('/(tabs)');
+        router.replace('/(socio)/(tabs)');
       }
     } catch (errorRegistro) {
       setError(mensajeErrorRegistro(errorRegistro));

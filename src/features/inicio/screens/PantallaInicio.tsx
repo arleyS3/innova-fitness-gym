@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -6,6 +7,8 @@ import {
   StyleSheet,
   Text,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import { Link } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -13,7 +16,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { useMembresiaActual, type Membresia } from '@/features/membresia';
-import { colors, radii, spacing } from '@/theme';
+import { colors, radii, spacing, useDispositivoSocio, useEstiloContenidoSocio } from '@/theme';
 
 import { EncabezadoConectado } from '@/features/perfil';
 import type { DetalleSesion } from '../domain/DetalleSesion';
@@ -33,6 +36,9 @@ const ESPACIO_SUPERIOR_HERO = 47;
  * hay datos se muestra el estado vacío correspondiente, nunca una cifra de ejemplo.
  */
 export function PantallaInicio() {
+  const { esTableta, esEscritorio } = useDispositivoSocio();
+  const enWebAmplia = esTableta || esEscritorio;
+  const estiloContenedor = useEstiloContenidoSocio();
   const usuarioQuery = useUsuarioActual();
 
   const membresiaQuery = useMembresiaActual();
@@ -42,122 +48,149 @@ export function PantallaInicio() {
   const { resumen, cargando, error, reintentar, detalleSesion } = useResumenInicio();
   const sesionesPendientes = cargando ? SIN_DATO : String(resumen.reservasDeLaSemana);
 
-  const contenido = [estilos.contenido, { paddingTop: ESPACIO_SUPERIOR_HERO }];
+  const contenido = [
+    estilos.contenido,
+    !enWebAmplia && estilos.contenidoMovil,
+    { paddingTop: ESPACIO_SUPERIOR_HERO },
+  ];
 
   return (
     <View style={estilos.pantalla}>
       <EncabezadoConectado />
 
       <ScrollView contentContainerStyle={contenido} showsVerticalScrollIndicator={false}>
-        {usuarioQuery.isPending ? (
-          <View accessibilityLiveRegion="polite" style={estilos.estadoSesion}>
-            <ActivityIndicator accessibilityLabel="Cargando tu cuenta" color={colors.supportBlue} />
-            <Text style={estilos.textoEstadoSesion}>Cargando tu cuenta…</Text>
-          </View>
-        ) : null}
-
-        {usuarioQuery.isError || error ? (
-          <View
-            accessibilityLiveRegion="polite"
-            accessibilityRole="alert"
-            style={estilos.errorSesion}
-          >
-            <View style={estilos.contenidoError}>
-              <Text style={estilos.tituloError}>No pudimos cargar tu resumen</Text>
-              <Text style={estilos.textoError}>
-                Tus datos del gimnasio no están disponibles por ahora.
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                reintentar();
-                if (usuarioQuery.isError) {
-                  void usuarioQuery.refetch();
-                }
-              }}
-              style={({ pressed }) => [estilos.botonReintentar, pressed && estilos.presionado]}
-            >
-              <Text style={estilos.textoReintentar}>Reintentar</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        <TarjetaMembresia
-          cargando={membresiaQuery.isPending}
-          clasesReservadas={sesionesPendientes}
-          membresia={membresia}
-          nombrePlan={nombrePlan}
-        />
-
-        <View style={estilos.seccionMetricas}>
-          <Link href="/asistencias" asChild>
-            <Pressable
-              accessibilityLabel={`Asistencias de este mes: ${cargando ? 'cargando' : resumen.asistenciasDelMes}. Ver historial de asistencias`}
-              accessibilityRole="link"
-              style={({ pressed }) => [estilos.enlaceTarjeta, pressed && estilos.presionado]}
-            >
-              <TarjetaMetrica
-                etiqueta="ASISTENCIAS"
-                icono={require('../../../../assets/icons/inicio/attendance.png')}
-                periodo="MES"
-                subtitulo="este mes"
-                valor={cargando ? SIN_DATO : String(resumen.asistenciasDelMes)}
+        <ContenedorContenido esAmplia={enWebAmplia} estilo={estiloContenedor}>
+          {usuarioQuery.isPending ? (
+            <View accessibilityLiveRegion="polite" style={estilos.estadoSesion}>
+              <ActivityIndicator
+                accessibilityLabel="Cargando tu cuenta"
+                color={colors.supportBlue}
               />
-            </Pressable>
-          </Link>
-          <View style={estilos.enlaceTarjeta}>
-            <TarjetaMetrica
-              etiqueta="RACHA"
-              icono={require('../../../../assets/icons/inicio/streak.png')}
-              periodo="RACHA"
-              subtitulo="semanas"
-              valor={cargando ? SIN_DATO : String(resumen.rachaSemanas)}
-            />
-          </View>
-        </View>
+              <Text style={estilos.textoEstadoSesion}>Cargando tu cuenta…</Text>
+            </View>
+          ) : null}
 
-        <View style={estilos.seccionClase}>
-          <View style={estilos.cabeceraSeccion}>
-            <Text style={estilos.tituloSeccion}>TU PRÓXIMA CLASE</Text>
-            <Link href="/reservas" asChild>
+          {usuarioQuery.isError || error ? (
+            <View
+              accessibilityLiveRegion="polite"
+              accessibilityRole="alert"
+              style={estilos.errorSesion}
+            >
+              <View style={estilos.contenidoError}>
+                <Text style={estilos.tituloError}>No pudimos cargar tu resumen</Text>
+                <Text style={estilos.textoError}>
+                  Tus datos del gimnasio no están disponibles por ahora.
+                </Text>
+              </View>
               <Pressable
-                accessibilityRole="link"
-                style={({ pressed }) => [estilos.enlaceAgenda, pressed && estilos.presionado]}
+                accessibilityRole="button"
+                onPress={() => {
+                  reintentar();
+                  if (usuarioQuery.isError) {
+                    void usuarioQuery.refetch();
+                  }
+                }}
+                style={({ pressed }) => [estilos.botonReintentar, pressed && estilos.presionado]}
               >
-                <Text style={estilos.textoEnlaceAgenda}>Ver agenda</Text>
+                <Text style={estilos.textoReintentar}>Reintentar</Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          <TarjetaMembresia
+            cargando={membresiaQuery.isPending}
+            clasesReservadas={sesionesPendientes}
+            membresia={membresia}
+            nombrePlan={nombrePlan}
+          />
+
+          <View style={[estilos.seccionMetricas, enWebAmplia && estilos.seccionMetricasAmplia]}>
+            <Link href="/asistencias" asChild>
+              <Pressable
+                accessibilityLabel={`Asistencias de este mes: ${cargando ? 'cargando' : resumen.asistenciasDelMes}. Ver historial de asistencias`}
+                accessibilityRole="link"
+                style={({ pressed }) => [
+                  enWebAmplia ? estilos.enlaceTarjetaAmplia : estilos.enlaceTarjeta,
+                  pressed && estilos.presionado,
+                ]}
+              >
+                <TarjetaMetrica
+                  etiqueta="ASISTENCIAS"
+                  icono={require('../../../../assets/icons/inicio/attendance.png')}
+                  periodo="MES"
+                  subtitulo="este mes"
+                  valor={cargando ? SIN_DATO : String(resumen.asistenciasDelMes)}
+                />
               </Pressable>
             </Link>
+            <View style={enWebAmplia ? estilos.enlaceTarjetaAmplia : estilos.enlaceTarjeta}>
+              <TarjetaMetrica
+                etiqueta="RACHA"
+                icono={require('../../../../assets/icons/inicio/streak.png')}
+                periodo="RACHA"
+                subtitulo="semanas"
+                valor={cargando ? SIN_DATO : String(resumen.rachaSemanas)}
+              />
+            </View>
           </View>
 
-          {resumen.proximaClase ? (
-            <TarjetaProximaClase detalle={detalleSesion} reserva={resumen.proximaClase} />
-          ) : (
-            <View style={estilos.tarjetaClase}>
-              <View style={estilos.marcaClase}>
-                <Image
-                  accessible={false}
-                  resizeMode="contain"
-                  source={require('../../../../assets/icons/inicio/reserved-counter.png')}
-                  style={estilos.iconoMarcaClase}
-                />
-              </View>
-              <View style={estilos.detalleClase}>
-                <Text style={estilos.tituloVacio}>
-                  {cargando ? 'Consultando tu agenda…' : 'Tu agenda aparecerá aquí'}
-                </Text>
-                <Text style={estilos.descripcionVacia}>
-                  {cargando
-                    ? 'Estamos buscando tu próxima clase reservada.'
-                    : 'Reservá una clase para verla acá con su horario y sala.'}
-                </Text>
-              </View>
+          <View style={estilos.seccionClase}>
+            <View style={estilos.cabeceraSeccion}>
+              <Text style={estilos.tituloSeccion}>TU PRÓXIMA CLASE</Text>
+              <Link href="/reservas" asChild>
+                <Pressable
+                  accessibilityRole="link"
+                  style={({ pressed }) => [estilos.enlaceAgenda, pressed && estilos.presionado]}
+                >
+                  <Text style={estilos.textoEnlaceAgenda}>Ver agenda</Text>
+                </Pressable>
+              </Link>
             </View>
-          )}
-        </View>
+
+            {resumen.proximaClase ? (
+              <TarjetaProximaClase detalle={detalleSesion} reserva={resumen.proximaClase} />
+            ) : (
+              <View style={estilos.tarjetaClase}>
+                <View style={estilos.marcaClase}>
+                  <Image
+                    accessible={false}
+                    resizeMode="contain"
+                    source={require('../../../../assets/icons/inicio/reserved-counter.png')}
+                    style={estilos.iconoMarcaClase}
+                  />
+                </View>
+                <View style={estilos.detalleClase}>
+                  <Text style={estilos.tituloVacio}>
+                    {cargando ? 'Consultando tu agenda…' : 'Tu agenda aparecerá aquí'}
+                  </Text>
+                  <Text style={estilos.descripcionVacia}>
+                    {cargando
+                      ? 'Estamos buscando tu próxima clase reservada.'
+                      : 'Reservá una clase para verla acá con su horario y sala.'}
+                  </Text>
+                </View>
+              </View>
+            )}
+          </View>
+        </ContenedorContenido>
       </ScrollView>
     </View>
   );
+}
+
+type ContenedorContenidoProps = {
+  children: ReactNode;
+  esAmplia: boolean;
+  estilo?: StyleProp<ViewStyle>;
+};
+
+/** Centra el contenido en web amplia y deja el árbol móvil sin envoltorios. */
+function ContenedorContenido({ children, esAmplia, estilo }: ContenedorContenidoProps) {
+  if (!esAmplia) {
+    return <>{children}</>;
+  }
+
+  return <View style={[estilos.contenedorContenido, estilo]}>{children}</View>;
 }
 
 type TarjetaMembresiaProps = {
@@ -365,7 +398,13 @@ const estilos = StyleSheet.create({
   contenido: {
     gap: 20,
     paddingBottom: spacing.xl,
+  },
+  // En móvil la lista conserva su relleno; en web lo aporta la caja centrada.
+  contenidoMovil: {
     paddingHorizontal: spacing.lg,
+  },
+  contenedorContenido: {
+    gap: 20,
   },
   estadoSesion: {
     alignItems: 'center',
@@ -518,8 +557,17 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
   },
+  seccionMetricasAmplia: {
+    flexWrap: 'wrap',
+  },
   enlaceTarjeta: {
     flex: 1,
+  },
+  enlaceTarjetaAmplia: {
+    // Las dos métricas del socio se reparten la fila completa: dos mitades menos el hueco.
+    flexBasis: '48%',
+    flexGrow: 1,
+    flexShrink: 1,
   },
   tarjetaMetrica: {
     backgroundColor: colors.surfaceBar,

@@ -24,7 +24,7 @@ import { SupabaseDetallesSesionesRepository } from '@/features/clases/data/Supab
 import { claveConsultaDetallesSesiones } from '@/features/clases/hooks/useCatalogoClases';
 import type { DetalleSesion } from '@/features/inicio/domain/DetalleSesion';
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
-import { colors, fontFamily, radii, spacing, typography } from '@/theme';
+import { colors, fontFamily, radii, spacing, typography, useEstiloContenidoSocio } from '@/theme';
 
 import {
   agregarClaseAlCalendario,
@@ -102,6 +102,7 @@ const MENSAJES_CALENDARIO = {
 export function PantallaReservas() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const anchoContenido = useEstiloContenidoSocio();
   const { reservasQuery, usuarioQuery } = useMisReservas();
   const cancelarMutation = useCancelarReserva();
   const politicaQuery = usePoliticaCancelacion();
@@ -254,6 +255,7 @@ export function PantallaReservas() {
         <ScrollView
           contentContainerStyle={[
             estilos.contenido,
+            anchoContenido,
             { paddingBottom: insets.bottom + spacing.xxl },
           ]}
           showsVerticalScrollIndicator={false}

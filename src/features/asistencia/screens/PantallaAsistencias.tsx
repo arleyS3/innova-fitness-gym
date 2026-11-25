@@ -2,7 +2,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { Stack } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
-import { colors, spacing, typography } from '@/theme';
+import { colors, spacing, typography, useEstiloContenidoSocio } from '@/theme';
 
 import { TarjetaAsistencia } from '../components/TarjetaAsistencia';
 import { useHistorialAsistencias } from '../hooks/useHistorialAsistencias';
@@ -17,12 +17,16 @@ export function PantallaAsistencias() {
     usuarioQuery.isPending ||
     usuarioQuery.isFetching ||
     (usuarioAutenticado && historialQuery.isPending);
+  const contenedor = useEstiloContenidoSocio();
 
   return (
     <>
       <Stack.Screen options={{ title: 'Asistencias' }} />
       <View style={estilos.pantalla}>
-        <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={[estilos.contenido, contenedor]}
+          showsVerticalScrollIndicator={false}
+        >
           <View style={estilos.introduccion}>
             <Text accessibilityRole="header" style={estilos.titulo}>
               HISTORIAL DE ASISTENCIAS

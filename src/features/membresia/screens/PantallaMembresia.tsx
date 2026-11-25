@@ -6,7 +6,15 @@ import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useUsuarioActual } from '@/features/autenticacion';
-import { colors, fontFamily, radii, spacing, typography } from '@/theme';
+import {
+  colors,
+  fontFamily,
+  radii,
+  spacing,
+  typography,
+  useDispositivoSocio,
+  useEstiloContenidoSocio,
+} from '@/theme';
 
 import { TarjetaMembresiaDigital } from '../components/TarjetaMembresiaDigital';
 import { TarjetaPago } from '../components/TarjetaPago';
@@ -21,8 +29,10 @@ type PestanaMembresia = 'mi-plan' | 'planes' | 'pagos';
 /** Pantalla de membresía, catálogo de planes e historial de pagos de Innova Fitness. */
 export function PantallaMembresia() {
   const insets = useSafeAreaInsets();
+  const { esMovil } = useDispositivoSocio();
   const [pestanaActiva, setPestanaActiva] = useState<PestanaMembresia>('mi-plan');
   const aviso = useMensajeModal();
+  const anchoContenido = useEstiloContenidoSocio();
 
   const usuarioQuery = useUsuarioActual();
   const membresiaQuery = useMembresiaActual();
@@ -41,14 +51,27 @@ export function PantallaMembresia() {
     });
   }
 
+  // Tarjeta de plan con su estado ya resuelto: la usan la lista móvil y la grilla web.
+  const tarjetaDePlan = (plan: PlanMembresia) => (
+    <TarjetaPlan
+      key={plan.id}
+      plan={plan}
+      esPlanActual={
+        membresia?.planId === plan.id &&
+        (membresia?.estado === 'activa' || membresia?.estado === 'proxima')
+      }
+      alSeleccionar={manejarSeleccionPlan}
+    />
+  );
+
   return (
     <View style={estilos.pantalla}>
       {/* Selector de pestañas reutilizando el átomo FiltroTemporal */}
-      <View style={estilos.contenedorFiltros}>
+      <View style={[estilos.contenedorFiltros, anchoContenido]}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={estilos.filaFiltros}
+          contentContainerStyle={[estilos.filaFiltros, !esMovil && estilos.filaFiltrosWeb]}
         >
           <FiltroTemporal
             etiqueta="Mi Plan"
@@ -69,7 +92,12 @@ export function PantallaMembresia() {
       </View>
 
       <ScrollView
-        contentContainerStyle={[estilos.contenido, { paddingBottom: insets.bottom + spacing.xl }]}
+        contentContainerStyle={[
+          estilos.contenido,
+          esMovil && estilos.contenidoMovil,
+          anchoContenido,
+          { paddingBottom: insets.bottom + spacing.xl },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* PESTAÑA: MI PLAN */}
@@ -167,17 +195,12 @@ export function PantallaMembresia() {
                 </View>
               </View>
             ) : planes.length > 0 ? (
-              planes.map((p) => (
-                <TarjetaPlan
-                  key={p.id}
-                  plan={p}
-                  esPlanActual={
-                    membresia?.planId === p.id &&
-                    (membresia?.estado === 'activa' || membresia?.estado === 'proxima')
-                  }
-                  alSeleccionar={manejarSeleccionPlan}
-                />
-              ))
+              // En móvil las tarjetas se apilan sin envoltorio; en web forman la grilla.
+              esMovil ? (
+                planes.map(tarjetaDePlan)
+              ) : (
+                <View style={estilos.grillaPlanes}>{planes.map(tarjetaDePlan)}</View>
+              )
             ) : (
               <View style={estilos.tarjetaVacia}>
                 <Text style={estilos.iconoVacio}>📋</Text>
@@ -264,8 +287,16 @@ const estilos = StyleSheet.create({
     paddingVertical: spacing.xl,
   },
   contenido: {
-    paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
+  },
+  // En móvil la lista conserva su relleno; en web lo aporta la caja centrada.
+  contenidoMovil: {
+    paddingHorizontal: spacing.md,
+  },
+  grillaPlanes: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
   },
   contenedorFiltros: {
     backgroundColor: colors.background,
@@ -295,6 +326,10 @@ const estilos = StyleSheet.create({
   filaFiltros: {
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
+  },
+  // En web el relleno horizontal lo aporta la caja centrada del selector.
+  filaFiltrosWeb: {
+    paddingHorizontal: 0,
   },
   iconoVacio: {
     fontSize: 40,

@@ -38,7 +38,7 @@ export default function ConfirmacionCorreo() {
       .confirmarCorreoConCodigo(codigo, flowId)
       .then((usuario) => {
         cache.setQueryData(claveConsultaUsuarioActual, usuario);
-        router.replace('/(tabs)');
+        router.replace('/(socio)/(tabs)');
       })
       .catch(() => setFalloIntercambio(true));
   }, [cache, codigo, errorDeSupabase, flowId, router]);

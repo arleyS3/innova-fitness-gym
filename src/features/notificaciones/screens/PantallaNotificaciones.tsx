@@ -4,7 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
-import { colors, fontFamily, radii, spacing } from '@/theme';
+import {
+  colors,
+  fontFamily,
+  radii,
+  spacing,
+  useDispositivoSocio,
+  useEstiloContenidoSocio,
+} from '@/theme';
 
 import { TarjetaNotificacion } from '../components/TarjetaNotificacion';
 import type { Notificacion, TipoNotificacion } from '../domain/Notificacion';
@@ -16,6 +23,8 @@ type FiltroCategoria = 'todas' | TipoNotificacion;
 /** Pantalla de notificaciones del socio con filtros por categoría y marcado de lectura. */
 export function PantallaNotificaciones() {
   const insets = useSafeAreaInsets();
+  const { esEscritorio, esMovil } = useDispositivoSocio();
+  const contenedor = useEstiloContenidoSocio();
   const [filtroActivo, setFiltroActivo] = useState<FiltroCategoria>('todas');
 
   const notificacionesQuery = useNotificaciones();
@@ -35,10 +44,24 @@ export function PantallaNotificaciones() {
     return n.tipo === filtroActivo;
   });
 
+  // Tarjeta con el marcado de lectura ya conectado: la usan la lista móvil y la rejilla.
+  const tarjetaDeAviso = (notif: Notificacion) => (
+    <TarjetaNotificacion
+      key={notif.id}
+      notificacion={notif}
+      alPresionar={(item: Notificacion) => {
+        if (!item.leida) {
+          limpiarErrorMarcado();
+          marcarComoLeida(item.id);
+        }
+      }}
+    />
+  );
+
   return (
     <View style={estilos.pantalla}>
       {/* Barra de acción rápida y contador */}
-      <View style={estilos.cabeceraResumen}>
+      <View style={[estilos.cabeceraResumen, contenedor]}>
         <View style={estilos.infoNoLeidas}>
           <Text style={estilos.tituloSeccion}>Centro de Avisos</Text>
           <Text style={estilos.subtituloNoLeidas}>
@@ -76,11 +99,11 @@ export function PantallaNotificaciones() {
       ) : null}
 
       {/* Barra de filtros reutilizando FiltroTemporal */}
-      <View style={estilos.contenedorFiltros}>
+      <View style={[estilos.contenedorFiltros, contenedor]}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={estilos.filaFiltros}
+          contentContainerStyle={[estilos.filaFiltros, !esMovil && estilos.filaFiltrosWeb]}
         >
           <FiltroTemporal
             etiqueta="Todas"
@@ -107,7 +130,12 @@ export function PantallaNotificaciones() {
 
       {/* Lista de notificaciones */}
       <ScrollView
-        contentContainerStyle={[estilos.contenido, { paddingBottom: insets.bottom + spacing.xl }]}
+        contentContainerStyle={[
+          estilos.contenido,
+          esMovil && estilos.contenidoMovil,
+          { paddingBottom: insets.bottom + spacing.xl },
+          contenedor,
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {notificacionesQuery.isPending ? (
@@ -138,18 +166,19 @@ export function PantallaNotificaciones() {
             </View>
           </View>
         ) : notificacionesFiltradas.length > 0 ? (
-          notificacionesFiltradas.map((notif) => (
-            <TarjetaNotificacion
-              key={notif.id}
-              notificacion={notif}
-              alPresionar={(item: Notificacion) => {
-                if (!item.leida) {
-                  limpiarErrorMarcado();
-                  marcarComoLeida(item.id);
-                }
-              }}
-            />
-          ))
+          // Desde 1200 px los avisos se reparten en dos columnas; en tableta y móvil la lista
+          // mantiene una sola columna con las mismas tarjetas.
+          esEscritorio ? (
+            <View style={estilos.rejilla}>
+              {notificacionesFiltradas.map((notif) => (
+                <View key={notif.id} style={estilos.columnaRejilla}>
+                  {tarjetaDeAviso(notif)}
+                </View>
+              ))}
+            </View>
+          ) : (
+            notificacionesFiltradas.map(tarjetaDeAviso)
+          )
         ) : (
           <View style={estilos.tarjetaVacia}>
             <Text style={estilos.iconoVacio}>🔔</Text>
@@ -199,9 +228,17 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: spacing.xl,
   },
+  columnaRejilla: {
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    width: '50%',
+  },
   contenido: {
-    paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
+  },
+  // En móvil la lista conserva su relleno; en web lo aporta la caja centrada.
+  contenidoMovil: {
+    paddingHorizontal: spacing.md,
   },
   contenedorFiltros: {
     backgroundColor: colors.background,
@@ -220,6 +257,10 @@ const estilos = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
   },
+  // En web el relleno horizontal lo aporta la caja centrada del selector.
+  filaFiltrosWeb: {
+    paddingHorizontal: 0,
+  },
   iconoVacio: {
     fontSize: 40,
     marginBottom: spacing.xs,
@@ -230,6 +271,11 @@ const estilos = StyleSheet.create({
   pantalla: {
     backgroundColor: colors.background,
     flex: 1,
+  },
+  rejilla: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -spacing.sm,
   },
   subtituloNoLeidas: {
     color: colors.textSecondary,

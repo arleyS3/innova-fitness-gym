@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, radii, spacing, typography, useEstiloContenidoSocio } from '@/theme';
 
 import { MENSAJE_PASE_NO_EMITIDO } from '../data/SupabasePaseAccesoRepository';
 import { usePaseAcceso } from '../hooks/usePaseAcceso';
@@ -81,13 +81,14 @@ export function PantallaAccesoQR() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const paseQuery = usePaseAcceso();
+  const anchoContenido = useEstiloContenidoSocio();
 
   function volver() {
     if (router.canGoBack()) {
       router.back();
       return;
     }
-    router.replace('/(tabs)');
+    router.replace('/(socio)/(tabs)');
   }
 
   // Un pase vencido nunca se muestra: si la renovación falla, se muestra el motivo.
@@ -124,7 +125,10 @@ export function PantallaAccesoQR() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[estilos.contenido, anchoContenido]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={estilos.zonaPase}>
           <View style={estilos.marcoPase}>
             <Image

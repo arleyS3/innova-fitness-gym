@@ -2,7 +2,7 @@ import { Image, StyleSheet, View, type ColorValue, type ImageSourcePropType } fr
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '@/theme';
+import { ANCHO_CORTE_TABLETA, colors, spacing, useDispositivoSocio } from '@/theme';
 
 type IconoPestanaProps = {
   color: ColorValue;
@@ -19,7 +19,7 @@ function IconoPestana({ color, enfocado, fuente, alto, ancho }: IconoPestanaProp
         <Image
           accessible={false}
           resizeMode="stretch"
-          source={require('../../../assets/icons/navigation/tab-selection-mask.png')}
+          source={require('../../../../assets/icons/navigation/tab-selection-mask.png')}
           style={estilos.selectorActivo}
         />
       ) : null}
@@ -34,6 +34,10 @@ function IconoPestana({ color, enfocado, fuente, alto, ancho }: IconoPestanaProp
 
 export default function NavegacionPrincipal() {
   const insets = useSafeAreaInsets();
+  const { esWeb, ancho } = useDispositivoSocio();
+  // Desde el corte de tableta la web navega con la barra lateral del socio: la tab bar se
+  // oculta, pero las pestañas siguen montadas, así las URLs y el estado no cambian.
+  const conShell = esWeb && ancho >= ANCHO_CORTE_TABLETA;
 
   return (
     <Tabs
@@ -53,16 +57,18 @@ export default function NavegacionPrincipal() {
           justifyContent: 'center',
           marginHorizontal: spacing.xs,
         },
-        tabBarStyle: {
-          backgroundColor: colors.background,
-          borderTopWidth: 0,
-          elevation: 0,
-          height: 64 + insets.bottom,
-          paddingBottom: insets.bottom,
-          paddingHorizontal: spacing.sm,
-          paddingTop: 0,
-          shadowColor: 'transparent',
-        },
+        tabBarStyle: conShell
+          ? estilos.barraOculta
+          : {
+              backgroundColor: colors.background,
+              borderTopWidth: 0,
+              elevation: 0,
+              height: 64 + insets.bottom,
+              paddingBottom: insets.bottom,
+              paddingHorizontal: spacing.sm,
+              paddingTop: 0,
+              shadowColor: 'transparent',
+            },
       }}
     >
       <Tabs.Screen
@@ -75,7 +81,7 @@ export default function NavegacionPrincipal() {
               ancho={13.33}
               color={color}
               enfocado={focused}
-              fuente={require('../../../assets/icons/tab-inicio.png')}
+              fuente={require('../../../../assets/icons/tab-inicio.png')}
             />
           ),
         }}
@@ -90,7 +96,7 @@ export default function NavegacionPrincipal() {
               ancho={18.15}
               color={color}
               enfocado={focused}
-              fuente={require('../../../assets/icons/tab-clases.png')}
+              fuente={require('../../../../assets/icons/tab-clases.png')}
             />
           ),
         }}
@@ -105,7 +111,7 @@ export default function NavegacionPrincipal() {
               ancho={18.33}
               color={color}
               enfocado={focused}
-              fuente={require('../../../assets/icons/tab-progreso.png')}
+              fuente={require('../../../../assets/icons/tab-progreso.png')}
             />
           ),
         }}
@@ -120,7 +126,7 @@ export default function NavegacionPrincipal() {
               ancho={14.67}
               color={color}
               enfocado={focused}
-              fuente={require('../../../assets/icons/tab-perfil.png')}
+              fuente={require('../../../../assets/icons/tab-perfil.png')}
             />
           ),
         }}
@@ -130,6 +136,9 @@ export default function NavegacionPrincipal() {
 }
 
 const estilos = StyleSheet.create({
+  barraOculta: {
+    display: 'none',
+  },
   contenedorIcono: {
     alignItems: 'center',
     height: 36,

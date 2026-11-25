@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Boton } from '@/components/atoms/Boton';
-import { colors, fontFamily, radii, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing, useDispositivoSocio } from '@/theme';
 
 import type { PlanMembresia } from '../domain/PlanMembresia';
 
@@ -19,8 +19,16 @@ export function TarjetaPlan({
   alSeleccionar,
   estaCargando = false,
 }: TarjetaPlanProps) {
+  const { esMovil, esEscritorio } = useDispositivoSocio();
+  // Desde 768 px la tarjeta vive en la grilla de planes: dos por fila y tres desde 1200 px.
+  const pesoEnGrilla = esEscritorio
+    ? [estilos.tarjetaEnGrilla, estilos.tarjetaEnGrillaEscritorio]
+    : esMovil
+      ? null
+      : estilos.tarjetaEnGrilla;
+
   return (
-    <View style={[estilos.tarjeta, plan.destacado && estilos.tarjetaDestacada]}>
+    <View style={[estilos.tarjeta, plan.destacado && estilos.tarjetaDestacada, pesoEnGrilla]}>
       {plan.destacado ? (
         <View style={estilos.badgeDestacado}>
           <Text style={estilos.textoDestacado}>MÁS POPULAR</Text>
@@ -53,7 +61,7 @@ export function TarjetaPlan({
         ))}
       </View>
 
-      <View style={estilos.pieAccion}>
+      <View style={[estilos.pieAccion, !esMovil && estilos.pieAccionAlPie]}>
         <Boton
           titulo={esPlanActual ? 'Plan Actual' : 'Elegir Plan'}
           alPresionar={() => alSeleccionar(plan)}
@@ -121,6 +129,10 @@ const estilos = StyleSheet.create({
   pieAccion: {
     marginTop: spacing.xs,
   },
+  // Las tarjetas de una misma fila igualan alto, así que el botón baja al pie.
+  pieAccionAlPie: {
+    marginTop: 'auto',
+  },
   precio: {
     color: colors.text,
     fontFamily: fontFamily.outfit.bold,
@@ -144,6 +156,15 @@ const estilos = StyleSheet.create({
   tarjetaDestacada: {
     borderColor: colors.action,
     borderWidth: 1.5,
+  },
+  // La separación de la grilla la aporta el gap del contenedor.
+  tarjetaEnGrilla: {
+    flexBasis: '48%',
+    flexGrow: 1,
+    marginBottom: 0,
+  },
+  tarjetaEnGrillaEscritorio: {
+    flexBasis: '31%',
   },
   textoBeneficio: {
     color: colors.text,

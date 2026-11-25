@@ -77,7 +77,7 @@ export function PantallaNuevaContrasena() {
         obtenerClienteSupabase(),
       ).actualizarContrasena(resultado.data.contrasena);
       cache.setQueryData(claveConsultaUsuarioActual, usuario);
-      router.replace('/(tabs)');
+      router.replace('/(socio)/(tabs)');
     } catch {
       setError('No pudimos actualizar la contraseña. Solicitá un enlace nuevo e intentá de nuevo.');
     } finally {

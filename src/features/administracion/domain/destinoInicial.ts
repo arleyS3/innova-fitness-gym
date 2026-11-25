@@ -2,7 +2,8 @@
 const ROLES_RECEPCION = ['admin', 'staff'];
 
 /** Rutas a las que puede entrar una cuenta después de iniciar sesión. */
-export type DestinoInicial = '/administracion/clases' | '/recepcion' | '/mi-clase' | '/(tabs)';
+export type DestinoInicial =
+  '/administracion/clases' | '/recepcion' | '/mi-clase' | '/(socio)/(tabs)';
 
 /**
  * Decide a dónde entra una cuenta después de iniciar sesión.
@@ -17,12 +18,12 @@ export type DestinoInicial = '/administracion/clases' | '/recepcion' | '/mi-clas
  */
 export function calcularDestinoInicial(plataforma: string, roles: string[]): DestinoInicial {
   if (plataforma === 'web') {
-    return roles.includes('admin') ? '/administracion/clases' : '/(tabs)';
+    return roles.includes('admin') ? '/administracion/clases' : '/(socio)/(tabs)';
   }
 
   if (roles.includes('coach')) {
     return '/mi-clase';
   }
 
-  return roles.some((rol) => ROLES_RECEPCION.includes(rol)) ? '/recepcion' : '/(tabs)';
+  return roles.some((rol) => ROLES_RECEPCION.includes(rol)) ? '/recepcion' : '/(socio)/(tabs)';
 }

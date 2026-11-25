@@ -1,5 +1,13 @@
-import { useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
@@ -9,7 +17,7 @@ import { EncabezadoConectado } from '@/features/perfil';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { mensajeErrorReserva } from '@/features/reservas/domain/mensajeErrorReserva';
 import { useReservarSesion } from '@/features/reservas/hooks/useReservarSesion';
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, spacing, useDispositivoSocio, useEstiloContenidoSocio } from '@/theme';
 
 import { TarjetaSesionClase } from '../components/TarjetaSesionClase';
 import type { FiltroFechaClases, SesionClase } from '../domain/Clase';
@@ -28,6 +36,14 @@ const FILTROS: { etiqueta: string; valor: FiltroFechaClases }[] = [
  * Cada tarjeta abre el detalle de la sesión y reserva en el lugar, sin navegar.
  */
 export function PantallaClases() {
+  const { esTableta, esEscritorio } = useDispositivoSocio();
+  const enWebAmplia = esTableta || esEscritorio;
+  const estiloContenedor = useEstiloContenidoSocio();
+  const estiloTarjeta = esTableta
+    ? estilos.tarjetaTableta
+    : esEscritorio
+      ? estilos.tarjetaEscritorio
+      : undefined;
   const router = useRouter();
   const [filtro, setFiltro] = useState<FiltroFechaClases>('hoy');
   const [reservandoId, setReservandoId] = useState<string | null>(null);
@@ -84,80 +100,101 @@ export function PantallaClases() {
   return (
     <View style={estilos.pantalla}>
       <EncabezadoConectado />
-      <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
-        <Text accessibilityRole="header" style={estilos.titulo}>
-          CLASES GRUPALES
-        </Text>
+      <ScrollView
+        contentContainerStyle={enWebAmplia ? estilos.contenidoWeb : estilos.contenido}
+        showsVerticalScrollIndicator={false}
+      >
+        <ContenedorContenido esAmplia={enWebAmplia} estilo={estiloContenedor}>
+          <Text accessibilityRole="header" style={estilos.titulo}>
+            CLASES GRUPALES
+          </Text>
 
-        <View accessibilityLabel="Filtrar clases por fecha" style={estilos.filtros}>
-          {FILTROS.map((opcion) => (
-            <FiltroTemporal
-              key={opcion.valor}
-              alPresionar={() => setFiltro(opcion.valor)}
-              etiqueta={opcion.etiqueta}
-              seleccionado={filtro === opcion.valor}
-            />
-          ))}
-        </View>
-
-        {cargando ? (
-          <View
-            accessibilityLabel="Cargando clases"
-            accessibilityLiveRegion="polite"
-            accessibilityRole="progressbar"
-            style={estilos.estado}
-          >
-            <ActivityIndicator color={colors.action} size="large" />
-            <Text style={estilos.textoEstado}>Cargando clases…</Text>
-          </View>
-        ) : error ? (
-          <View accessibilityRole="alert" style={estilos.estado}>
-            <Text style={estilos.tituloEstado}>No pudimos cargar las clases</Text>
-            <Text style={estilos.textoEstado}>Revisa tu conexión e inténtalo nuevamente.</Text>
-            <Boton
-              alPresionar={reintentar}
-              estilo={estilos.reintentar}
-              titulo="Reintentar"
-              variante="secundario"
-            />
-          </View>
-        ) : tarjetas.length === 0 ? (
-          <View style={estilos.estado}>
-            <Text style={estilos.tituloEstado}>No hay clases programadas</Text>
-            <Text style={estilos.textoEstado}>
-              Cuando haya nuevas sesiones disponibles, aparecerán aquí.
-            </Text>
-          </View>
-        ) : tarjetasFiltradas.length === 0 ? (
-          <View style={estilos.estado}>
-            <Text style={estilos.tituloEstado}>No hay clases para este periodo</Text>
-            <Text style={estilos.textoEstado}>
-              Prueba con otro filtro para ver las próximas sesiones.
-            </Text>
-          </View>
-        ) : (
-          <View style={estilos.lista}>
-            {tarjetasFiltradas.map((tarjeta) => (
-              <TarjetaSesionClase
-                key={tarjeta.sesion.id}
-                alAbrir={() =>
-                  router.push({
-                    pathname: '/clase/[sesionId]',
-                    params: { sesionId: tarjeta.sesion.id },
-                  })
-                }
-                alReservar={() => reservarSesion(tarjeta.sesion)}
-                presentacion={tarjeta.presentacion}
-                reservando={reservandoId === tarjeta.sesion.id}
-                sesion={tarjeta.sesion}
+          <View accessibilityLabel="Filtrar clases por fecha" style={estilos.filtros}>
+            {FILTROS.map((opcion) => (
+              <FiltroTemporal
+                key={opcion.valor}
+                alPresionar={() => setFiltro(opcion.valor)}
+                etiqueta={opcion.etiqueta}
+                seleccionado={filtro === opcion.valor}
               />
             ))}
           </View>
-        )}
+
+          {cargando ? (
+            <View
+              accessibilityLabel="Cargando clases"
+              accessibilityLiveRegion="polite"
+              accessibilityRole="progressbar"
+              style={estilos.estado}
+            >
+              <ActivityIndicator color={colors.action} size="large" />
+              <Text style={estilos.textoEstado}>Cargando clases…</Text>
+            </View>
+          ) : error ? (
+            <View accessibilityRole="alert" style={estilos.estado}>
+              <Text style={estilos.tituloEstado}>No pudimos cargar las clases</Text>
+              <Text style={estilos.textoEstado}>Revisa tu conexión e inténtalo nuevamente.</Text>
+              <Boton
+                alPresionar={reintentar}
+                estilo={estilos.reintentar}
+                titulo="Reintentar"
+                variante="secundario"
+              />
+            </View>
+          ) : tarjetas.length === 0 ? (
+            <View style={estilos.estado}>
+              <Text style={estilos.tituloEstado}>No hay clases programadas</Text>
+              <Text style={estilos.textoEstado}>
+                Cuando haya nuevas sesiones disponibles, aparecerán aquí.
+              </Text>
+            </View>
+          ) : tarjetasFiltradas.length === 0 ? (
+            <View style={estilos.estado}>
+              <Text style={estilos.tituloEstado}>No hay clases para este periodo</Text>
+              <Text style={estilos.textoEstado}>
+                Prueba con otro filtro para ver las próximas sesiones.
+              </Text>
+            </View>
+          ) : (
+            <View style={[estilos.lista, enWebAmplia && estilos.listaAmplia]}>
+              {tarjetasFiltradas.map((tarjeta) => (
+                <TarjetaSesionClase
+                  key={tarjeta.sesion.id}
+                  estilo={estiloTarjeta}
+                  alAbrir={() =>
+                    router.push({
+                      pathname: '/clase/[sesionId]',
+                      params: { sesionId: tarjeta.sesion.id },
+                    })
+                  }
+                  alReservar={() => reservarSesion(tarjeta.sesion)}
+                  presentacion={tarjeta.presentacion}
+                  reservando={reservandoId === tarjeta.sesion.id}
+                  sesion={tarjeta.sesion}
+                />
+              ))}
+            </View>
+          )}
+        </ContenedorContenido>
       </ScrollView>
       <AvisoModal alCerrar={aviso.cerrar} mensaje={aviso.mensaje} />
     </View>
   );
+}
+
+type ContenedorContenidoProps = {
+  children: ReactNode;
+  esAmplia: boolean;
+  estilo?: StyleProp<ViewStyle>;
+};
+
+/** Centra el contenido en web amplia y deja el árbol móvil sin envoltorios. */
+function ContenedorContenido({ children, esAmplia, estilo }: ContenedorContenidoProps) {
+  if (!esAmplia) {
+    return <>{children}</>;
+  }
+
+  return <View style={[estilos.contenedorContenido, estilo]}>{children}</View>;
 }
 
 const estilos = StyleSheet.create({
@@ -170,6 +207,14 @@ const estilos = StyleSheet.create({
     paddingBottom: spacing.xxl,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
+  },
+  contenidoWeb: {
+    gap: spacing.lg,
+    paddingBottom: spacing.xxl,
+    paddingTop: spacing.lg,
+  },
+  contenedorContenido: {
+    gap: spacing.lg,
   },
   titulo: {
     color: colors.text,
@@ -184,6 +229,19 @@ const estilos = StyleSheet.create({
   },
   lista: {
     gap: spacing.smPlus,
+  },
+  listaAmplia: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  tarjetaTableta: {
+    flexBasis: '48%',
+    flexGrow: 1,
+  },
+  tarjetaEscritorio: {
+    flexBasis: '31%',
+    flexGrow: 1,
   },
   estado: {
     alignItems: 'center',

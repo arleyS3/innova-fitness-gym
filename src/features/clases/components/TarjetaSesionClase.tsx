@@ -1,4 +1,13 @@
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Etiqueta } from '@/components/atoms/Etiqueta';
@@ -26,6 +35,7 @@ type TarjetaSesionClaseProps = {
   alAbrir: () => void;
   alReservar: () => void;
   reservando: boolean;
+  estilo?: StyleProp<ViewStyle>;
 };
 
 /**
@@ -40,6 +50,7 @@ export function TarjetaSesionClase({
   alAbrir,
   alReservar,
   reservando,
+  estilo,
 }: TarjetaSesionClaseProps) {
   const portada = portadaClase(sesion.clase);
   const reservada = presentacion.reservada;
@@ -55,7 +66,7 @@ export function TarjetaSesionClase({
     .join(', ');
 
   return (
-    <View style={estilos.tarjeta}>
+    <View style={[estilos.tarjeta, estilo]}>
       <Pressable
         accessibilityHint="Abre el detalle de la sesión"
         accessibilityLabel={`${etiquetaAccesible}. Abre el detalle`}

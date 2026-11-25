@@ -15,7 +15,14 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
-import { colors, fontFamily, radii, spacing } from '@/theme';
+import {
+  colors,
+  fontFamily,
+  radii,
+  spacing,
+  useDispositivoSocio,
+  useEstiloContenidoSocio,
+} from '@/theme';
 
 import { agregarClaseAlCalendario } from '../calendar/agregarClaseAlCalendario';
 import { formatearSesionEnLima } from '../../clases/domain/filtrarSesionesPorFecha';
@@ -54,12 +61,15 @@ export function PantallaReservaConfirmada() {
       : undefined;
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { esEscritorio, esTableta } = useDispositivoSocio();
+  const enWebAmplia = esTableta || esEscritorio;
   const detalleQuery = useDetalleSesion(sesionId);
   const instructorQuery = useDetalleSesionInstructor(sesionId);
   const usuarioQuery = useUsuarioActual();
   const politicaQuery = usePoliticaCancelacion();
   const [agregando, setAgregando] = useState(false);
   const aviso = useMensajeModal();
+  const anchoContenido = useEstiloContenidoSocio();
 
   const sesion = detalleQuery.data;
   const horario = sesion ? formatearSesionEnLima(sesion.inicio, sesion.fin) : null;
@@ -80,7 +90,7 @@ export function PantallaReservaConfirmada() {
       return;
     }
 
-    router.replace('/(tabs)/clases');
+    router.replace('/(socio)/(tabs)/clases');
   }
 
   async function agregarAlCalendario() {
@@ -163,14 +173,24 @@ export function PantallaReservaConfirmada() {
       </View>
 
       <ScrollView
-        contentContainerStyle={{
-          paddingBottom: ALTO_ACCIONES + insets.bottom + spacing.smPlus,
-          paddingTop: ESPACIO_SOBRE_CONTENIDO,
-        }}
+        contentContainerStyle={[
+          anchoContenido,
+          enWebAmplia && estilos.cajaSinRelleno,
+          {
+            paddingBottom: ALTO_ACCIONES + insets.bottom + spacing.smPlus,
+            paddingTop: ESPACIO_SOBRE_CONTENIDO,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={estilos.contenido}>
-          <View style={estilos.mensajeExito}>
+        <View
+          style={[
+            estilos.contenido,
+            enWebAmplia && estilos.contenidoWeb,
+            esEscritorio && estilos.contenidoEnFila,
+          ]}
+        >
+          <View style={[estilos.mensajeExito, esEscritorio && estilos.columnaEnFila]}>
             <View style={estilos.halo}>
               <View style={estilos.insignia}>
                 <Image
@@ -193,13 +213,13 @@ export function PantallaReservaConfirmada() {
             <View
               accessibilityLabel="Cargando los datos de la reserva"
               accessibilityLiveRegion="polite"
-              style={estilos.estadoTicket}
+              style={[estilos.estadoTicket, esEscritorio && estilos.columnaEnFila]}
             >
               <ActivityIndicator color={colors.supportBlue} size="small" />
               <Text style={estilos.textoEstadoTicket}>Cargando tu reserva…</Text>
             </View>
           ) : sesion && horario ? (
-            <View style={estilos.ticket}>
+            <View style={[estilos.ticket, esEscritorio && estilos.columnaEnFila]}>
               <View style={estilos.cabeceraTicket}>
                 <View pointerEvents="none" style={StyleSheet.absoluteFill}>
                   <Svg height="100%" width="100%">
@@ -291,7 +311,7 @@ export function PantallaReservaConfirmada() {
             </View>
           )}
 
-          <View style={estilos.notaCancelacion}>
+          <View style={[estilos.notaCancelacion, esEscritorio && estilos.notaCancelacionEnFila]}>
             <Image
               accessible={false}
               resizeMode="contain"
@@ -303,7 +323,13 @@ export function PantallaReservaConfirmada() {
         </View>
       </ScrollView>
 
-      <View style={[estilos.acciones, { paddingBottom: insets.bottom + 18 }]}>
+      <View
+        style={[
+          estilos.acciones,
+          esEscritorio && estilos.accionesEscritorio,
+          { paddingBottom: insets.bottom + 18 },
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           disabled={agregando || !sesion}
@@ -396,6 +422,25 @@ const estilos = StyleSheet.create({
     paddingBottom: 13.96,
     paddingHorizontal: 20.94,
     paddingTop: 26.18,
+  },
+  // En web la tarjeta ocupa la caja centrada y aporta el relleno interior de 24 px.
+  contenidoWeb: {
+    marginHorizontal: 0,
+    paddingHorizontal: spacing.lg,
+  },
+  // La caja centrada aporta el relleno: la tarjeta no lo duplica.
+  cajaSinRelleno: {
+    paddingHorizontal: 0,
+  },
+  // Desde 1200 px el mensaje de éxito va a la izquierda y el ticket a la derecha.
+  contenidoEnFila: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  columnaEnFila: {
+    flex: 1,
+    minWidth: 320,
   },
   mensajeExito: {
     alignItems: 'center',
@@ -599,6 +644,10 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 12.22,
     paddingVertical: 9.6,
   },
+  // En la fila de escritorio la nota ocupa el ancho completo debajo del ticket.
+  notaCancelacionEnFila: {
+    flexBasis: '100%',
+  },
   iconoInfo: {
     height: 14.83,
     tintColor: colors.textSecondary,
@@ -622,6 +671,13 @@ const estilos = StyleSheet.create({
     paddingTop: spacing.smPlus,
     position: 'absolute',
     right: 0,
+  },
+  // En escritorio la barra conserva su ancho completo, pero los botones pasan a una fila centrada.
+  accionesEscritorio: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.smPlus,
+    justifyContent: 'center',
   },
   botonPrimario: {
     alignItems: 'center',
