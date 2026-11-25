@@ -333,9 +333,15 @@ activa, el navegador no puede completar el preflight CORS y el alta falla antes 
 función. La función valida la sesión y el permiso por su cuenta con `quien_soy()`, que devuelve
 la cuenta y sus capacidades a partir del JWT.
 
-> La cuenta `innova.socia.demo@gmail.com` **no acepta** la contraseña documentada en el
-> hospedado: el inicio de sesión responde «Invalid login credentials». Hay que restablecerla o
-> usar la contraseña real para probar la app del socio.
+> La cuenta `innova.socia.demo@gmail.com` tenía una contraseña distinta de la documentada; se
+> restableció a `Innova2026!` en el hospedado el 25 de noviembre de 2026 y ya inicia sesión.
+
+### Que la app del socio lea la base y no mocks
+
+Se verificó contra el hospedado: una sesión creada en `sesiones_clase` apareció en la app del
+socio (`SALA PROPAGACIÓN · CROSS TRAINING · 19:00-20:00`, con coach y cupos) y desapareció al
+borrarla. El plan y los días restantes de la membresía salen de `membresias`. Sin sesión
+iniciada, la app no muestra clases: no hay datos locales que dibujen la pantalla.
 
 La función está desplegada en el proyecto hospedado. Contra el hospedado solo se comprobaron los rechazos: sin cabecera y con la clave publicable sin sesión, ambas responden 401. El alta real conviene probarla primero en local con el smoke de abajo.
 
