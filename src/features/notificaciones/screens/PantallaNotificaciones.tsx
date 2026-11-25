@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -174,8 +176,7 @@ export function PantallaNotificaciones() {
             accessibilityState={{ busy: true }}
             style={estilos.cargando}
           >
-            <ActivityIndicator color={colors.action} size="large" />
-            <Text style={estilos.textoCargando}>Cargando avisos…</Text>
+            <Esqueleto altoFila={64} etiqueta="Cargando avisos" filas={4} />
           </View>
         ) : notificacionesQuery.isError ? (
           <View style={estilos.tarjetaError}>

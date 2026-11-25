@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -10,6 +9,8 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { Link } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -883,8 +884,7 @@ function EstadoSesion({ cargando, error, alReintentar }: EstadoSesionProps) {
     <>
       {cargando ? (
         <View accessibilityLiveRegion="polite" style={estilos.estadoSesion}>
-          <ActivityIndicator accessibilityLabel="Cargando tu cuenta" color={colors.supportBlue} />
-          <Text style={estilos.textoEstadoSesion}>Cargando tu cuenta…</Text>
+          <Esqueleto altoFila={44} etiqueta="Cargando tu cuenta" filas={2} />
         </View>
       ) : null}
 

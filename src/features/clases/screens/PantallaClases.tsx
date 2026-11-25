@@ -1,6 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,6 +18,7 @@ import { EncabezadoConectado } from '@/features/perfil';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { mensajeErrorReserva } from '@/features/reservas/domain/mensajeErrorReserva';
 import { useReservarSesion } from '@/features/reservas/hooks/useReservarSesion';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, fontFamily, spacing, useDispositivoSocio, useEstiloContenidoSocio } from '@/theme';
 
 import { TarjetaSesionClase } from '../components/TarjetaSesionClase';
@@ -148,8 +148,7 @@ export function PantallaClases() {
               accessibilityRole="progressbar"
               style={estilos.estado}
             >
-              <ActivityIndicator color={colors.action} size="large" />
-              <Text style={estilos.textoEstado}>Cargando clases…</Text>
+              <Esqueleto altoFila={88} etiqueta="Cargando clases" filas={3} />
             </View>
           ) : error ? (
             <View accessibilityRole="alert" style={estilos.estado}>

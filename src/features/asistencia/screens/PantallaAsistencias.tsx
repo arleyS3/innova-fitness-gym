@@ -1,4 +1,6 @@
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { Stack } from 'expo-router';
 
 import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
@@ -53,8 +55,7 @@ export function PantallaAsistencias() {
               accessibilityRole="progressbar"
               style={estilos.estado}
             >
-              <ActivityIndicator color={colors.action} size="large" />
-              <Text style={estilos.textoEstado}>Cargando asistencias…</Text>
+              <Esqueleto altoFila={56} etiqueta="Cargando asistencias" filas={3} />
             </View>
           ) : null}
 

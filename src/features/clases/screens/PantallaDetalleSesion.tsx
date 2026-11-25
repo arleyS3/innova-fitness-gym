@@ -12,6 +12,8 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -229,8 +231,7 @@ export function PantallaDetalleSesion() {
               accessibilityRole="progressbar"
               style={estilos.estado}
             >
-              <ActivityIndicator color={colors.action} size="large" />
-              <Text style={estilos.textoEstado}>Cargando detalle…</Text>
+              <Esqueleto altoFila={72} etiqueta="Cargando el detalle de la sesión" filas={3} />
             </View>
           ) : detalleQuery.isError ? (
             <View accessibilityRole="alert" style={estilos.estado}>

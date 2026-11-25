@@ -355,3 +355,11 @@ SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_URL="$API_URL" \
 ```
 
 Esperado: once comprobaciones en verde, incluidos los rechazos sin sesión (401), desde recepción (403), nombre corto (400), rol inexistente (400), rol de socio (400) y correo repetido (409). El script imprime la sentencia para borrar la cuenta de prueba.
+
+## Esqueletos en la app del socio
+
+Las once cargas de contenido de las pantallas del socio usan `Esqueleto` (filas con la altura
+del contenido real y etiqueta accesible), igual que el panel. Quedan ocho `ActivityIndicator`
+que son **estado de una acción** y no carga de contenido: reservar, cancelar, marcar asistencia,
+registrar ingreso y esperar el permiso de cámara. Un esqueleto ahí prometería contenido que no
+va a aparecer.

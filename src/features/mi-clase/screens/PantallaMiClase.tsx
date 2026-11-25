@@ -4,6 +4,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { useMisSesionesDelDia, useRegistrarAsistencia } from '../hooks/useMiClase';
@@ -83,7 +84,7 @@ export function PantallaMiClase() {
       </View>
 
       {sesiones.isPending ? (
-        <ActivityIndicator accessibilityLabel="Cargando tus sesiones" color={colors.text} />
+        <Esqueleto altoFila={64} etiqueta="Cargando tus sesiones" filas={3} />
       ) : null}
 
       {sesiones.error ? (

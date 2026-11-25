@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -118,8 +120,7 @@ export function PantallaMembresia() {
                 accessibilityState={{ busy: true }}
                 style={estilos.cargando}
               >
-                <ActivityIndicator color={colors.action} size="large" />
-                <Text style={estilos.textoCargando}>Cargando tu membresía…</Text>
+                <Esqueleto altoFila={72} etiqueta="Cargando tu membresía" filas={2} />
               </View>
             ) : membresiaQuery.isError ? (
               <View style={estilos.tarjetaError}>
@@ -182,8 +183,7 @@ export function PantallaMembresia() {
                 accessibilityState={{ busy: true }}
                 style={estilos.cargando}
               >
-                <ActivityIndicator color={colors.action} size="large" />
-                <Text style={estilos.textoCargando}>Cargando planes…</Text>
+                <Esqueleto altoFila={64} etiqueta="Cargando planes" filas={2} />
               </View>
             ) : planesQuery.isError ? (
               <View style={estilos.tarjetaError}>
@@ -240,8 +240,7 @@ export function PantallaMembresia() {
                 accessibilityState={{ busy: true }}
                 style={estilos.cargando}
               >
-                <ActivityIndicator color={colors.action} size="large" />
-                <Text style={estilos.textoCargando}>Cargando historial…</Text>
+                <Esqueleto altoFila={56} etiqueta="Cargando historial" filas={3} />
               </View>
             ) : pagosQuery.isError ? (
               <View style={estilos.tarjetaError}>
