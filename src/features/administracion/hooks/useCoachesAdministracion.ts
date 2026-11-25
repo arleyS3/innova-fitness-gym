@@ -6,6 +6,7 @@ import { SupabaseCoachRepository } from '../data/SupabaseCoachRepository';
 import type { Coach, EntradaCoach } from '../domain/Coach';
 import type { FichaCoach } from '../domain/fichaCoach';
 
+/** Clave de la consulta que resuelve coachesadministracion del panel. */
 export const claveCoachesAdministracion = ['administracion', 'coaches'] as const;
 
 /** Lee los coaches con su ficha para el panel. */

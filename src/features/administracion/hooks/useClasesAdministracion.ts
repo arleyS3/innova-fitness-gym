@@ -5,6 +5,7 @@ import { obtenerClienteSupabase } from '@/services/supabaseClient';
 import { SupabaseClaseRepository } from '../data/SupabaseClaseRepository';
 import type { Clase, EntradaClase } from '../domain/Clase';
 
+/** Clave de la consulta que resuelve clasesadministracion del panel. */
 export const claveClasesAdministracion = ['administracion', 'clases'] as const;
 
 /** Lee el catálogo completo para el panel de administración. */

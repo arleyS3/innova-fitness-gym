@@ -544,12 +544,12 @@ const estilos = StyleSheet.create({
   estadoActiva: {
     color: colors.successBright,
     fontFamily: typography.label.fontFamily,
-    fontSize: 12,
+    fontSize: typography.label.fontSize,
   },
   estadoBorrador: {
     color: colors.textMuted,
     fontFamily: typography.label.fontFamily,
-    fontSize: 12,
+    fontSize: typography.label.fontSize,
   },
   botonFila: {
     borderColor: colors.divider,
@@ -563,7 +563,7 @@ const estilos = StyleSheet.create({
   botonFilaTexto: {
     color: colors.textSecondary,
     fontFamily: typography.button.fontFamily,
-    fontSize: 12,
+    fontSize: typography.label.fontSize,
   },
   editor: {
     backgroundColor: colors.surfaceRaised,
@@ -606,9 +606,9 @@ const estilos = StyleSheet.create({
   chipTexto: {
     color: colors.textSecondary,
     fontFamily: typography.button.fontFamily,
-    fontSize: 12,
+    fontSize: typography.label.fontSize,
   },
-  chipTextoActivo: { color: '#FFFFFF' },
+  chipTextoActivo: { color: colors.text },
   valorCalculado: {
     alignItems: 'baseline',
     backgroundColor: colors.surfaceOverlay,
@@ -622,7 +622,7 @@ const estilos = StyleSheet.create({
   valorCifra: {
     color: colors.text,
     fontFamily: typography.subtitle.fontFamily,
-    fontSize: 18,
+    fontSize: typography.subtitle.fontSize,
   },
   valorNota: {
     color: colors.textMuted,
@@ -650,7 +650,7 @@ const estilos = StyleSheet.create({
   portadaTitulo: {
     color: colors.text,
     fontFamily: typography.label.fontFamily,
-    fontSize: 12,
+    fontSize: typography.label.fontSize,
   },
   portadaNota: {
     color: colors.textMuted,

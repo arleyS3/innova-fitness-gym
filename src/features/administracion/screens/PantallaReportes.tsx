@@ -173,9 +173,9 @@ const estilos = StyleSheet.create({
   mesTexto: {
     color: colors.textSecondary,
     fontFamily: typography.button.fontFamily,
-    fontSize: 12,
+    fontSize: typography.label.fontSize,
   },
-  mesTextoActivo: { color: '#FFFFFF' },
+  mesTextoActivo: { color: colors.text },
   bloqueError: {
     alignItems: 'center',
     backgroundColor: colors.dangerVeil,

@@ -652,9 +652,9 @@ const estilos = StyleSheet.create({
   opcionTexto: {
     color: colors.textSecondary,
     fontFamily: typography.button.fontFamily,
-    fontSize: 12,
+    fontSize: typography.label.fontSize,
   },
-  opcionTextoActivo: { color: '#FFFFFF' },
+  opcionTextoActivo: { color: colors.text },
   anexo: {
     borderTopColor: colors.divider,
     borderTopWidth: 1,
@@ -769,7 +769,7 @@ const estilos = StyleSheet.create({
   claveTexto: {
     color: colors.text,
     fontFamily: typography.button.fontFamily,
-    fontSize: 14,
+    fontSize: typography.body.fontSize,
     letterSpacing: 1,
   },
   botonSecundario: {
@@ -783,7 +783,7 @@ const estilos = StyleSheet.create({
   botonSecundarioTexto: {
     color: colors.textSecondary,
     fontFamily: typography.button.fontFamily,
-    fontSize: 12,
+    fontSize: typography.label.fontSize,
   },
   modalPie: {
     flexDirection: 'row',

@@ -312,3 +312,21 @@ consultar datos que no le corresponden.
 | Recepción      | Membresías, Clases, Agenda             |
 | Coach          | su clase (`/mi-clase`)                 |
 | Administración | los seis módulos del panel             |
+
+## Uso del sistema de diseño
+
+Reglas que el panel respeta y que conviene revisar antes de agregar una pantalla:
+
+- **Color**: siempre desde `@/theme`. Un literal (`#FFFFFF`, `rgba(...)`) en una pantalla es una
+  desviación: el texto sobre selección usa `colors.text`, no blanco puro. Excepción: los
+  degradados del hero de membresía y las veladuras sobre foto, que ya existen como tokens
+  (`surfaceGlass`, `selectionVeil`, `actionGlow`).
+- **Tipografía**: los roles de la escala (`typography.title/subtitle/body/label/button`) en lugar
+  de números. Los tamaños compactos (10, 11) y las cifras grandes (24) son variantes admitidas
+  por `design/system.md` para metadatos y números, no un descuido.
+- **Espaciado y radios**: tokens de `spacing` y `radii`. Queda una excepción conocida: apilar
+  etiqueta y valor usa 2 px, por debajo del mínimo de la escala (`xs = 4`). Está anotado como
+  deuda: o se normaliza a 4, o se agrega un token documentado para micro-espaciado.
+- **Comentarios**: bloque `/** */` en toda exportación (componentes, hooks, claves de consulta y
+  funciones de dominio), con `@param` por campo cuando recibe un objeto. Los comentarios dentro
+  del cuerpo explican el _por qué_ de una decisión, no lo que el código ya dice.

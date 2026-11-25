@@ -876,10 +876,10 @@ const estilos = StyleSheet.create({
   opcionTexto: {
     color: colors.textSecondary,
     fontFamily: typography.button.fontFamily,
-    fontSize: 12,
+    fontSize: typography.label.fontSize,
   },
   opcionTextoActivo: {
-    color: '#FFFFFF',
+    color: colors.text,
   },
   modalPie: {
     flexDirection: 'row',
