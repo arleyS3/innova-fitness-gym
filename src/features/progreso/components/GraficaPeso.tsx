@@ -1,17 +1,28 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Animated, StyleSheet, Text, View } from 'react-native';
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient,
+  Line,
+  Path,
+  Stop,
+  Text as SvgText,
+} from 'react-native-svg';
 
-import { colors, fontFamily, spacing } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import { calcularEscalaPeso, type PuntoPeso } from '../domain/progresoPersonal';
 
-/** Alto total del área del gráfico, incluido el margen de las marcas del eje. */
-const ALTURA = 196;
+/** Alto del área del gráfico, con margen para las etiquetas de mes. */
+const ALTO = 168;
 const MARGEN_SUPERIOR = 14;
-const MARGEN_INFERIOR = 10;
-const MARGEN_IZQUIERDO = 30;
-const MARGEN_DERECHO = 10;
+const MARGEN_INFERIOR = 26;
+const ANIMACION_ENTRADA = 220;
+const ANIMACION_PULSO = 2600;
+const MARGENES_LATERALES = 14;
+
+const TrazoAnimado = Animated.createAnimatedComponent(Path);
 
 type GraficaPesoProps = {
   puntos: PuntoPeso[];
@@ -19,25 +30,73 @@ type GraficaPesoProps = {
   meses: string[];
 };
 
-/** Formatea un peso para el globo del valor actual, con coma decimal. */
+/** Formatea un peso con coma decimal y una décima. */
 function pesoLegible(valor: number): string {
   return `${valor.toFixed(1).replace('.', ',')} kg`;
 }
 
+/** Formatea una variación con signo, para el chip del delta. */
+function variacionLegible(valor: number): string {
+  const signo = valor > 0 ? '+' : '−';
+  return `${signo}${Math.abs(valor).toFixed(1).replace('.', ',')} kg`;
+}
+
+type ResumenPeso = {
+  actual: number;
+  delta: number;
+  avance: number | null;
+  favorBaja: boolean;
+};
+
 /**
- * Gráfico de líneas de la evolución de peso con la meta punteada.
- * Es geometría real: usa react-native-svg porque el diseño la requiere.
+ * Resume los puntos en lo que muestra la cabecera: peso actual, cuánto cambió desde la
+ * primera medición y qué porcentaje del camino a la meta está recorrido.
+ *
+ * @param puntos - Mediciones ordenadas de más vieja a más nueva.
+ * @param metaPesoKg - Meta de peso del socio, si la definió.
+ * @returns Las cifras de la cabecera, sin inventar valores cuando falta la meta.
+ */
+function resumirPeso(puntos: PuntoPeso[], metaPesoKg: number | null): ResumenPeso | null {
+  if (puntos.length === 0) {
+    return null;
+  }
+
+  const primero = puntos[0].pesoKg;
+  const actual = puntos[puntos.length - 1].pesoKg;
+  const delta = actual - primero;
+  const favorBaja = metaPesoKg === null ? actual < primero : metaPesoKg < actual;
+  const recorrido = Math.abs(primero - actual);
+  const total = metaPesoKg === null ? 0 : Math.abs(primero - metaPesoKg);
+
+  return {
+    actual,
+    delta,
+    avance: total > 0 ? Math.min(1, recorrido / total) : null,
+    favorBaja,
+  };
+}
+
+/**
+ * Gráfica de evolución de peso con la dirección C del diseño: cifra protagonista, barra de
+ * avance, curva que se dibuja y un solo punto anotado en la última medición.
+ *
+ * La animación respeta `prefers-reduced-motion`: si el sistema pide movimiento reducido, la
+ * gráfica aparece completa en el primer cuadro. La línea une los puntos reales —no se suaviza—
+ * para que nunca insinúe un peso que no se midió.
  */
 export function GraficaPeso({ puntos, metaPesoKg, meses }: GraficaPesoProps) {
   const [ancho, setAncho] = useState(0);
+  const [entrada] = useState(() => new Animated.Value(0.85));
+  const [pulso] = useState(() => new Animated.Value(0));
 
+  const resumen = resumirPeso(puntos, metaPesoKg);
   const escala = calcularEscalaPeso(
     puntos.map((punto) => punto.pesoKg),
     metaPesoKg,
   );
   const rango = escala.maximo - escala.minimo === 0 ? 1 : escala.maximo - escala.minimo;
-  const altoUtil = ALTURA - MARGEN_SUPERIOR - MARGEN_INFERIOR;
-  const anchoUtil = Math.max(ancho - MARGEN_IZQUIERDO - MARGEN_DERECHO, 1);
+  const altoUtil = ALTO - MARGEN_SUPERIOR - MARGEN_INFERIOR;
+  const anchoUtil = Math.max(ancho - MARGENES_LATERALES * 2, 1);
 
   function posicionY(valor: number): number {
     return MARGEN_SUPERIOR + ((escala.maximo - valor) / rango) * altoUtil;
@@ -45,10 +104,10 @@ export function GraficaPeso({ puntos, metaPesoKg, meses }: GraficaPesoProps) {
 
   function posicionX(indice: number): number {
     if (puntos.length <= 1) {
-      return MARGEN_IZQUIERDO + anchoUtil / 2;
+      return MARGENES_LATERALES + anchoUtil / 2;
     }
 
-    return MARGEN_IZQUIERDO + (indice / (puntos.length - 1)) * anchoUtil;
+    return MARGENES_LATERALES + (indice / (puntos.length - 1)) * anchoUtil;
   }
 
   const trazado = puntos
@@ -59,163 +118,307 @@ export function GraficaPeso({ puntos, metaPesoKg, meses }: GraficaPesoProps) {
     })
     .join(' ');
 
-  const ultimo = puntos[puntos.length - 1];
-  const lineaMeta = metaPesoKg === null ? null : { valor: metaPesoKg, y: posicionY(metaPesoKg) };
-  const yUltimo = posicionY(ultimo.pesoKg);
-  const xUltimo = posicionX(puntos.length - 1);
-  const globoAncho = 62;
-  const globoX = Math.min(Math.max(xUltimo - globoAncho / 2, MARGEN_IZQUIERDO), ancho - globoAncho);
-  const globoY = Math.max(yUltimo - 30, 0);
+  const ultimo = puntos.length - 1;
+  const xUltimo = ultimo >= 0 ? posicionX(ultimo) : 0;
+  const yUltimo = ultimo >= 0 ? posicionY(puntos[ultimo].pesoKg) : 0;
+  const area =
+    puntos.length > 1
+      ? `${trazado} L${posicionX(ultimo).toFixed(1)} ${(ALTO - MARGEN_INFERIOR).toFixed(1)} L${MARGENES_LATERALES} ${(ALTO - MARGEN_INFERIOR).toFixed(1)} Z`
+      : '';
 
-  const resumen =
-    `Evolución de peso en kilogramos: ${pesoLegible(puntos[0].pesoKg)} al inicio y ` +
-    `${pesoLegible(ultimo.pesoKg)} ahora. ` +
-    (metaPesoKg === null ? 'Sin meta de peso definida.' : `Meta ${pesoLegible(metaPesoKg)}.`);
+  useEffect(() => {
+    let cancelado = false;
+
+    void AccessibilityInfo.isReduceMotionEnabled().then((reducir) => {
+      if (cancelado) {
+        return;
+      }
+
+      if (reducir) {
+        entrada.setValue(1);
+        return;
+      }
+
+      Animated.timing(entrada, {
+        duration: ANIMACION_ENTRADA,
+        toValue: 1,
+        useNativeDriver: false,
+      }).start();
+
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulso, {
+            duration: ANIMACION_PULSO,
+            toValue: 1,
+            useNativeDriver: false,
+          }),
+          Animated.timing(pulso, { duration: 0, toValue: 0, useNativeDriver: false }),
+        ]),
+      ).start();
+    });
+
+    return () => {
+      cancelado = true;
+      entrada.stopAnimation();
+      pulso.stopAnimation();
+    };
+  }, [entrada, pulso]);
+
+  if (resumen === null) {
+    return (
+      <Text style={estilos.mensaje}>Todavía no hay mediciones suficientes para la gráfica.</Text>
+    );
+  }
+
+  const mesesVisibles = meses.slice(-puntos.length);
+  const saltarEtiquetas = puntos.length > 4 ? 2 : 1;
+  const deltaFavorable = resumen.favorBaja ? resumen.delta <= 0 : resumen.delta >= 0;
 
   return (
-    <View style={estilos.contenedor}>
-      <View
-        accessibilityLabel={resumen}
-        accessibilityRole="image"
-        onLayout={(evento) => setAncho(evento.nativeEvent.layout.width)}
-        style={estilos.area}
-      >
+    <View style={estilos.bloque}>
+      <View style={estilos.cabecera}>
+        <View style={estilos.izquierda}>
+          <Text style={estilos.rotulo}>Tu peso hoy</Text>
+          <Text
+            accessibilityLabel={`Peso actual ${pesoLegible(resumen.actual)}`}
+            style={estilos.cifra}
+          >
+            {resumen.actual.toFixed(1).replace('.', ',')}
+            <Text style={estilos.unidad}>kg</Text>
+          </Text>
+          <View style={[estilos.chip, !deltaFavorable && estilos.chipNeutro]}>
+            <Text style={[estilos.textoChip, !deltaFavorable && estilos.textoChipNeutro]}>
+              {`${resumen.delta > 0 ? '▲' : '▼'} ${variacionLegible(resumen.delta)} desde la primera medición`}
+            </Text>
+          </View>
+        </View>
+
+        <View style={estilos.derecha}>
+          <Text style={estilos.rotulo}>Meta</Text>
+          <Text style={estilos.meta}>
+            {metaPesoKg === null ? 'Sin definir' : pesoLegible(metaPesoKg)}
+          </Text>
+          {metaPesoKg === null ? null : (
+            <Text
+              style={estilos.falta}
+            >{`faltan ${pesoLegible(Math.abs(resumen.actual - metaPesoKg))}`}</Text>
+          )}
+        </View>
+      </View>
+
+      {resumen.avance === null ? null : (
+        <View
+          accessibilityLabel={`${Math.round(resumen.avance * 100)} por ciento del camino a la meta`}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ max: 100, min: 0, now: Math.round(resumen.avance * 100) }}
+          style={estilos.barra}
+        >
+          <View
+            style={[estilos.barraRelleno, { width: `${Math.max(3, resumen.avance * 100)}%` }]}
+          />
+        </View>
+      )}
+
+      <View onLayout={(evento) => setAncho(evento.nativeEvent.layout.width)} style={estilos.lienzo}>
         {ancho > 0 ? (
-          <Svg height={ALTURA} width={ancho}>
-            {escala.ticks.map((tick) => (
-              <Line
-                key={`guia-${tick}`}
-                stroke={colors.divider}
-                strokeWidth={1}
-                x1={MARGEN_IZQUIERDO}
-                x2={ancho - MARGEN_DERECHO}
-                y1={posicionY(tick)}
-                y2={posicionY(tick)}
-              />
-            ))}
+          <Svg height={ALTO} width={ancho}>
+            <Defs>
+              <LinearGradient id="degradadoPeso" x1="0" x2="0" y1="0" y2="1">
+                <Stop offset="0" stopColor={colors.supportViolet} stopOpacity={0.34} />
+                <Stop offset="1" stopColor={colors.supportViolet} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
 
-            {escala.ticks.map((tick) => (
-              <SvgText
-                fill={colors.textMuted}
-                fontFamily={fontFamily.plusJakartaSans.regular}
-                fontSize={10}
-                key={`marca-${tick}`}
-                textAnchor="end"
-                x={MARGEN_IZQUIERDO - 8}
-                y={posicionY(tick) + 3}
-              >
-                {tick}
-              </SvgText>
-            ))}
+            <TrazoAnimado d={area} fill="url(#degradadoPeso)" opacity={entrada} />
 
-            {lineaMeta === null ? null : (
-              <>
-                <Line
-                  stroke={colors.textMuted}
-                  strokeDasharray="5 4"
-                  strokeWidth={1.5}
-                  x1={MARGEN_IZQUIERDO}
-                  x2={ancho - MARGEN_DERECHO}
-                  y1={lineaMeta.y}
-                  y2={lineaMeta.y}
-                />
-                <Rect
-                  fill={colors.surfaceElevated}
-                  height={20}
-                  rx={10}
-                  width={78}
-                  x={ancho - MARGEN_DERECHO - 78}
-                  y={lineaMeta.y - 24}
-                />
-                <SvgText
-                  fill={colors.textSecondary}
-                  fontFamily={fontFamily.plusJakartaSans.semiBold}
-                  fontSize={9}
-                  textAnchor="middle"
-                  x={ancho - MARGEN_DERECHO - 39}
-                  y={lineaMeta.y - 11}
-                >
-                  {`META ${lineaMeta.valor.toFixed(0)} KG`}
-                </SvgText>
-              </>
-            )}
-
-            <Path d={trazado} fill="none" stroke={colors.supportViolet} strokeWidth={2.5} />
-
-            {puntos.slice(0, -1).map((punto, indice) => (
-              <Circle
-                cx={posicionX(indice)}
-                cy={posicionY(punto.pesoKg)}
-                fill={colors.supportViolet}
-                key={`${punto.fecha}-${indice}`}
-                r={3}
-              />
-            ))}
-
-            <Circle
-              cx={xUltimo}
-              cy={yUltimo}
-              fill={colors.background}
-              r={5}
+            <TrazoAnimado
+              d={trazado}
+              fill="none"
+              opacity={entrada}
               stroke={colors.supportViolet}
+              strokeLinecap="round"
+              strokeLinejoin="round"
               strokeWidth={2.5}
             />
 
-            <Rect
-              fill={colors.surfaceElevated}
-              height={22}
-              rx={11}
-              width={globoAncho}
-              x={globoX}
-              y={globoY}
+            {puntos.map((punto, indice) => (
+              <Circle
+                cx={posicionX(indice)}
+                cy={posicionY(punto.pesoKg)}
+                fill={colors.background}
+                key={`${punto.fecha}-${indice}`}
+                r={indice === ultimo ? 5.5 : 3.5}
+                stroke={colors.supportViolet}
+                strokeWidth={2}
+              />
+            ))}
+
+            <AnimatedCircle
+              cx={xUltimo}
+              cy={yUltimo}
+              fill="none"
+              opacity={pulso.interpolate({ inputRange: [0, 1], outputRange: [0, 0.8] })}
+              r={14}
+              stroke={colors.supportViolet}
+              strokeWidth={2}
             />
-            <SvgText
-              fill={colors.text}
-              fontFamily={fontFamily.plusJakartaSans.semiBold}
-              fontSize={10}
-              textAnchor="middle"
-              x={globoX + globoAncho / 2}
-              y={globoY + 15}
-            >
-              {pesoLegible(ultimo.pesoKg)}
-            </SvgText>
+
+            {mesesVisibles.map((mes, indice) =>
+              indice % saltarEtiquetas === 0 || indice === puntos.length - 1 ? (
+                <SvgText
+                  fill={colors.textMuted}
+                  fontFamily={fontFamily.plusJakartaSans.medium}
+                  fontSize={10}
+                  key={`${mes}-${indice}`}
+                  textAnchor="middle"
+                  x={posicionX(indice)}
+                  y={ALTO - 6}
+                >
+                  {mes.toUpperCase()}
+                </SvgText>
+              ) : null,
+            )}
+
+            {metaPesoKg === null ? null : (
+              <Line
+                stroke={colors.textMuted}
+                strokeDasharray="5 5"
+                strokeWidth={1.2}
+                x1={MARGENES_LATERALES}
+                x2={ancho - MARGENES_LATERALES}
+                y1={posicionY(metaPesoKg)}
+                y2={posicionY(metaPesoKg)}
+              />
+            )}
           </Svg>
-        ) : (
-          <View style={estilos.medidor} />
-        )}
+        ) : null}
       </View>
 
-      <View accessible={false} style={estilos.ejeMeses}>
-        {meses.map((mes) => (
-          <Text key={mes} style={estilos.mes}>
-            {mes}
+      <View style={estilos.pie}>
+        <Text style={estilos.textoPie}>
+          {metaPesoKg === null
+            ? 'Definí una meta de peso para ver tu avance'
+            : deltaFavorable
+              ? 'Avanzás hacia tu meta de peso'
+              : 'Tu peso se aleja de la meta'}
+        </Text>
+        {metaPesoKg === null ? null : (
+          <Text style={[estilos.estado, !deltaFavorable && estilos.estadoNeutro]}>
+            {deltaFavorable ? 'EN CAMINO' : 'A REVISAR'}
           </Text>
-        ))}
+        )}
       </View>
     </View>
   );
 }
 
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
 const estilos = StyleSheet.create({
-  area: {
-    width: '100%',
+  bloque: {
+    gap: spacing.smPlus,
   },
-  contenedor: {
-    marginTop: spacing.xs,
-    width: '100%',
-  },
-  ejeMeses: {
+  cabecera: {
+    alignItems: 'flex-start',
     flexDirection: 'row',
+    gap: spacing.md,
     justifyContent: 'space-between',
-    paddingLeft: MARGEN_IZQUIERDO,
-    paddingRight: MARGEN_DERECHO,
   },
-  medidor: {
-    height: ALTURA,
+  izquierda: {
+    flex: 1,
+    minWidth: 0,
   },
-  mes: {
+  derecha: {
+    alignItems: 'flex-end',
+  },
+  rotulo: {
+    color: colors.textMuted,
+    fontFamily: fontFamily.plusJakartaSans.medium,
+    fontSize: 10,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  cifra: {
+    color: colors.text,
+    fontFamily: fontFamily.outfit.semiBold,
+    fontSize: 32,
+    letterSpacing: -1,
+    lineHeight: 36,
+  },
+  unidad: {
+    color: colors.textMuted,
+    fontFamily: fontFamily.outfit.medium,
+    fontSize: 13,
+    letterSpacing: 0,
+  },
+  chip: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.successVeil,
+    borderRadius: radii.pill,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.smPlus,
+    paddingVertical: 3,
+  },
+  chipNeutro: {
+    backgroundColor: colors.surfaceOverlay,
+  },
+  textoChip: {
+    color: colors.successBright,
+    fontFamily: fontFamily.plusJakartaSans.semiBold,
+    fontSize: 11,
+  },
+  textoChipNeutro: {
+    color: colors.textMuted,
+  },
+  meta: {
+    color: colors.text,
+    fontFamily: fontFamily.outfit.semiBold,
+    fontSize: 16,
+    lineHeight: 20,
+  },
+  falta: {
     color: colors.textMuted,
     fontFamily: fontFamily.plusJakartaSans.regular,
-    fontSize: 10,
+    fontSize: 11,
+  },
+  barra: {
+    backgroundColor: colors.surfaceOverlay,
+    borderRadius: radii.pill,
+    height: 5,
+    overflow: 'hidden',
+  },
+  barraRelleno: {
+    backgroundColor: colors.supportViolet,
+    borderRadius: radii.pill,
+    height: '100%',
+  },
+  lienzo: {
+    minHeight: ALTO,
+  },
+  pie: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    justifyContent: 'space-between',
+  },
+  textoPie: {
+    color: colors.textSecondary,
+    flex: 1,
+    fontFamily: fontFamily.plusJakartaSans.regular,
+    fontSize: 12,
+  },
+  estado: {
+    color: colors.text,
+    fontFamily: fontFamily.outfit.semiBold,
+    fontSize: 11,
+    letterSpacing: 0.6,
+  },
+  estadoNeutro: {
+    color: colors.textMuted,
+  },
+  mensaje: {
+    color: colors.textMuted,
+    fontFamily: fontFamily.plusJakartaSans.regular,
+    fontSize: 12,
   },
 });

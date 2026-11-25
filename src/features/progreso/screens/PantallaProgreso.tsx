@@ -1,5 +1,4 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import { Boton } from '@/components/atoms/Boton';
 import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
@@ -29,27 +28,10 @@ import {
   calcularTendencia,
   combinarPuntosHistoricos,
   construirSeriePeso,
-  evaluarAvance,
   mesesDeVentana,
   resumirSemana,
 } from '../domain/progresoPersonal';
 import { useProgresoPersonal } from '../hooks/useProgresoPersonal';
-
-/** Leyenda del gráfico: punto relleno para lo real y guion para la meta. */
-function Leyenda() {
-  return (
-    <View style={estilos.leyenda}>
-      <View style={estilos.leyendaPar}>
-        <View style={estilos.puntoLeyenda} />
-        <Text style={estilos.textoLeyenda}>REAL</Text>
-      </View>
-      <View style={estilos.leyendaPar}>
-        <View style={estilos.guionLeyenda} />
-        <Text style={estilos.textoLeyenda}>META</Text>
-      </View>
-    </View>
-  );
-}
 
 /** Contenido con datos reales del titular. */
 function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
@@ -61,7 +43,6 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
     primera === null ? null : { fecha: primera.medidoEn, pesoKg: primera.pesoKg },
     serie.puntos,
   );
-  const avance = evaluarAvance({ puntos: puntosBase, metaPesoKg: progreso.metaPesoKg });
   const objetivo = calcularObjetivoPeso({
     puntos: puntosBase,
     metaPesoKg: progreso.metaPesoKg,
@@ -73,9 +54,7 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 
   const { esEscritorio } = useDispositivoSocio();
 
-  const evolucion = (
-    <BloqueEvolucion ahora={ahora} avance={avance} serie={serie} tendencia={tendencia} />
-  );
+  const evolucion = <BloqueEvolucion ahora={ahora} serie={serie} tendencia={tendencia} />;
 
   if (esEscritorio) {
     return (
@@ -110,7 +89,6 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 /** Props del bloque de evolución de peso. */
 type BloqueEvolucionProps = {
   ahora: Date;
-  avance: ReturnType<typeof evaluarAvance>;
   serie: ReturnType<typeof construirSeriePeso>;
   tendencia: ReturnType<typeof calcularTendencia>;
 };
@@ -121,7 +99,7 @@ type BloqueEvolucionProps = {
  * Vive aparte porque escritorio y móvil comparten el mismo bloque y sólo cambia dónde se
  * coloca: a la izquierda en la grilla de escritorio, arriba en la columna móvil.
  */
-function BloqueEvolucion({ ahora, avance, serie, tendencia }: BloqueEvolucionProps) {
+function BloqueEvolucion({ ahora, serie, tendencia }: BloqueEvolucionProps) {
   return (
     <>
       <View style={estilos.cabecera}>
@@ -130,23 +108,6 @@ function BloqueEvolucion({ ahora, avance, serie, tendencia }: BloqueEvolucionPro
       </View>
 
       <View style={estilos.tarjeta}>
-        <View style={estilos.cabeceraTarjeta}>
-          <View style={estilos.tituloConIcono}>
-            <Svg height={14} width={14}>
-              <Path
-                d="M1 10.5 5.5 6 8.5 8.5 13 3"
-                fill="none"
-                stroke={colors.supportBlue}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.6}
-              />
-            </Svg>
-            <Text style={estilos.tituloTarjeta}>Historial Semestral</Text>
-          </View>
-          <Leyenda />
-        </View>
-
         {serie.estado === 'con-evolucion' ? (
           <GraficaPeso
             metaPesoKg={serie.metaPesoKg}
@@ -158,23 +119,6 @@ function BloqueEvolucion({ ahora, avance, serie, tendencia }: BloqueEvolucionPro
             {serie.mensaje ?? 'Todavía no hay mediciones suficientes.'}
           </Text>
         )}
-
-        <View style={estilos.divisor} />
-
-        <View style={estilos.pieTarjeta}>
-          <View style={estilos.avance}>
-            <View
-              style={[
-                estilos.puntoEstado,
-                avance.estado === 'a-revisar' ? estilos.puntoAviso : null,
-              ]}
-            />
-            <Text style={estilos.textoAvance}>{avance.detalle}</Text>
-          </View>
-          {avance.etiqueta === null ? null : (
-            <Text style={estilos.etiquetaAvance}>{avance.etiqueta}</Text>
-          )}
-        </View>
       </View>
     </>
   );
