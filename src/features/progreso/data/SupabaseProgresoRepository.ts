@@ -14,6 +14,33 @@ const DURACION_SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
  * Error de consulta sin sesión iniciada.
  * La pantalla lo distingue de un error de red para no mostrar datos faltantes falsos.
  */
+/**
+ * Convierte el valor crudo de `profiles.objetivo_peso` al objetivo del dominio.
+ *
+ * @param valor - Texto tal como lo devuelve la base.
+ * @returns El objetivo admitido, o `null` si la cuenta no lo declaró.
+ */
+function normalizarObjetivoPeso(
+  valor: string | null | undefined,
+): 'bajar' | 'subir' | 'mantener' | null {
+  return OBJETIVOS_PESO.find((objetivo) => objetivo === valor) ?? null;
+}
+
+/**
+ * Descarta tallas fuera del rango humano admitido por la base.
+ *
+ * @param valor - Centímetros tal como vienen en la fila.
+ * @returns La talla válida, o `null` si falta o está fuera de 100-250 cm.
+ */
+function normalizarTalla(valor: number | null | undefined): number | null {
+  if (typeof valor !== 'number' || !Number.isFinite(valor)) {
+    return null;
+  }
+
+  return valor >= 100 && valor <= 250 ? Math.round(valor) : null;
+}
+
+/** Error de dominio cuando la consulta de progreso corre sin sesión iniciada. */
 export class ProgresoSinSesionError extends Error {
   constructor() {
     super('Iniciá sesión para consultar tu progreso.');
@@ -40,7 +67,12 @@ type FilaMedicion = {
 
 type FilaPerfil = {
   created_at: string | null;
+  objetivo_peso: string | null;
+  talla_cm: number | null;
 };
+
+/** Objetivos de peso admitidos; cualquier otro valor se descarta al leer la fila. */
+const OBJETIVOS_PESO = ['bajar', 'subir', 'mantener'] as const;
 
 /** PostgREST puede tipar la relación embebida como objeto o como arreglo según la cardinalidad. */
 type FilaReservaSemana = {
@@ -106,7 +138,11 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
         .eq('user_id', usuarioId)
         .order('medido_en', { ascending: true })
         .limit(1),
-      this.cliente.from('profiles').select('created_at').eq('user_id', usuarioId).limit(1),
+      this.cliente
+        .from('profiles')
+        .select('created_at, objetivo_peso, talla_cm')
+        .eq('user_id', usuarioId)
+        .limit(1),
       this.cliente
         .from('reservas_clase')
         .select('id, estado, sesiones_clase!inner(inicio, fin), asistencias_clase(reserva_id)')
@@ -161,9 +197,38 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
       primeraMedicionPeso,
       metaPesoKg: numeroONulo(filaResumen?.meta_peso_kg),
       perfilCreadoEn: filaPerfil?.created_at ?? null,
+      objetivoPeso: normalizarObjetivoPeso(filaPerfil?.objetivo_peso),
+      tallaCm: normalizarTalla(filaPerfil?.talla_cm),
       objetivoSemanal: numeroONulo(filaResumen?.clases_objetivo_semanal),
       metaSemanalDesde: filaResumen?.meta_semanal_desde ?? null,
       sesionesSemana,
     };
+  }
+
+  /**
+   * Registra el peso declarado por el titular en la fecha del momento.
+   *
+   * La base valida el rango (30-400 kg) y la política RLS de `mediciones_peso` impide escribir
+   * mediciones de otra persona.
+   *
+   * @param pesoKg - Peso en kilogramos.
+   */
+  async registrarPeso(pesoKg: number): Promise<void> {
+    const { data: authData } = await this.cliente.auth.getUser();
+    const usuarioId = authData.user?.id;
+
+    if (!usuarioId) {
+      throw new ProgresoSinSesionError();
+    }
+
+    const { error } = await this.cliente.from('mediciones_peso').insert({
+      user_id: usuarioId,
+      peso_kg: Math.round(pesoKg * 10) / 10,
+      medido_en: new Date().toISOString(),
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
   }
 }

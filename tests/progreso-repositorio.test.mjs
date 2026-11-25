@@ -199,3 +199,87 @@ test('propaga el error de Supabase en lugar de mostrar datos inventados', async 
     /permiso denegado/,
   );
 });
+
+test('lee el objetivo de peso declarado en el perfil', async () => {
+  const cliente = crearClienteFalso({
+    rpc: { data: [RESUMEN_RPC], error: null },
+    tablas: {
+      mediciones_peso: { data: [{ peso_kg: 74, medido_en: '2026-11-22T12:00:00Z' }], error: null },
+      profiles: {
+        data: [{ created_at: '2026-03-01T00:00:00Z', objetivo_peso: 'subir' }],
+        error: null,
+      },
+      reservas_clase: { data: [], error: null },
+    },
+  });
+
+  const progreso = await new SupabaseProgresoRepository(cliente).obtenerProgresoPersonal({
+    inicioSemana: '2026-11-23T05:00:00Z',
+    inicioVentana: '2026-05-23T05:00:00Z',
+  });
+
+  assert.equal(progreso.objetivoPeso, 'subir');
+  assert.ok(
+    cliente.registro.some(
+      (llamada) =>
+        llamada.tabla === 'profiles' && llamada.campo === 'created_at, objetivo_peso, talla_cm',
+    ),
+    'la consulta del perfil pide también el objetivo',
+  );
+});
+
+test('descarta un objetivo desconocido en la base', async () => {
+  const cliente = crearClienteFalso({
+    rpc: { data: [RESUMEN_RPC], error: null },
+    tablas: {
+      mediciones_peso: { data: [{ peso_kg: 74, medido_en: '2026-11-22T12:00:00Z' }], error: null },
+      profiles: {
+        data: [{ created_at: '2026-03-01T00:00:00Z', objetivo_peso: 'adelgazar' }],
+        error: null,
+      },
+      reservas_clase: { data: [], error: null },
+    },
+  });
+
+  const progreso = await new SupabaseProgresoRepository(cliente).obtenerProgresoPersonal({
+    inicioSemana: '2026-11-23T05:00:00Z',
+    inicioVentana: '2026-05-23T05:00:00Z',
+  });
+
+  assert.equal(progreso.objetivoPeso, null);
+});
+
+test('registrar peso inserta la medición del titular con la fecha del momento', async () => {
+  const insertados = [];
+  const cliente = {
+    auth: { getUser: async () => ({ data: { user: { id: 'usuario-1' } } }) },
+    from: (tabla) => ({
+      insert: async (fila) => {
+        insertados.push({ tabla, fila });
+        return { error: null };
+      },
+    }),
+  };
+
+  await new SupabaseProgresoRepository(cliente).registrarPeso(72.46);
+
+  assert.equal(insertados.length, 1);
+  assert.equal(insertados[0].tabla, 'mediciones_peso');
+  assert.equal(insertados[0].fila.user_id, 'usuario-1');
+  assert.equal(insertados[0].fila.peso_kg, 72.5);
+  assert.ok(Date.parse(insertados[0].fila.medido_en));
+});
+
+test('registrar peso sin sesión no escribe nada', async () => {
+  let escribio = false;
+  const cliente = {
+    auth: { getUser: async () => ({ data: { user: null } }) },
+    from: () => ({ insert: async () => ((escribio = true), { error: null }) }),
+  };
+
+  await assert.rejects(
+    () => new SupabaseProgresoRepository(cliente).registrarPeso(70),
+    ProgresoSinSesionError,
+  );
+  assert.equal(escribio, false);
+});

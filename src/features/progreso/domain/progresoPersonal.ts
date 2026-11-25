@@ -601,3 +601,41 @@ export function calcularObjetivoPeso(params: {
     etiquetaMeta,
   };
 }
+
+/** Clasificación del IMC según los cortes de la Organización Mundial de la Salud. */
+export type ClasificacionImc = 'bajo' | 'normal' | 'sobrepeso' | 'obesidad';
+
+/** Resultado del IMC con su etiqueta legible. */
+export type Imc = {
+  valor: number;
+  clasificacion: ClasificacionImc;
+  etiqueta: string;
+};
+
+/**
+ * Calcula el IMC con el peso de la última medición y la talla declarada.
+ *
+ * No se muestra cuando falta la talla: sin ella el índice no existe y no se estima.
+ *
+ * @param pesoKg - Peso en kilogramos.
+ * @param tallaCm - Talla en centímetros.
+ * @returns El índice redondeado a una décima con su clasificación, o `null` sin talla.
+ */
+export function calcularImc(pesoKg: number | null, tallaCm: number | null): Imc | null {
+  if (pesoKg === null || tallaCm === null || tallaCm <= 0) {
+    return null;
+  }
+
+  const alturaM = tallaCm / 100;
+  const valor = Math.round((pesoKg / (alturaM * alturaM)) * 10) / 10;
+  const clasificacion: ClasificacionImc =
+    valor < 18.5 ? 'bajo' : valor < 25 ? 'normal' : valor < 30 ? 'sobrepeso' : 'obesidad';
+  const etiquetas: Record<ClasificacionImc, string> = {
+    bajo: 'Bajo',
+    normal: 'Normal',
+    sobrepeso: 'Sobrepeso',
+    obesidad: 'Obesidad',
+  };
+
+  return { valor, clasificacion, etiqueta: etiquetas[clasificacion] };
+}

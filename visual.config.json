@@ -1,7 +1,7 @@
 {
   "progreso": {
     "ruta": "/visual/progreso",
-    "referencia": "design/verificacion/progreso/figma.png",
+    "referencia": "design/verificacion/progreso/referencia-c.png",
     "artefactos": "design/verificacion/progreso",
     "viewport": {
       "ancho": 390,
@@ -9,11 +9,11 @@
     },
     "escala": 2,
     "relojFijo": "2026-06-15T12:00:00Z",
-    "esperaTexto": "Historial Semestral",
+    "esperaTexto": "Tu peso hoy",
     "esperaHidratacion": "ENE",
     "recorteReferencia": {
       "x": 0,
-      "y": 222,
+      "y": 128,
       "ancho": 780,
       "alto": 1266
     },
