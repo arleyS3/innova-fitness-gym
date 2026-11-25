@@ -117,11 +117,14 @@ const estilos = StyleSheet.create({
     width: ANCHO_BARRA,
   },
   marca: {
+    paddingBottom: spacing.md,
     paddingHorizontal: spacing.sm,
+    paddingTop: spacing.xs,
   },
   logo: {
-    height: 44,
-    width: 132,
+    // Mismo activo 8:3, proporcional al ancho de esta barra.
+    aspectRatio: 8 / 3,
+    width: 168,
   },
   navegacion: {
     flex: 1,
