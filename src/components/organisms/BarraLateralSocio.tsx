@@ -155,13 +155,15 @@ export function BarraLateralSocio({ pie }: PropsBarraLateralSocio = {}) {
     >
       {enRail ? null : (
         <View style={estilos.marca}>
-          <Image
-            accessibilityIgnoresInvertColors
-            accessibilityLabel="Innova Fitness"
-            resizeMode="contain"
-            source={require('../../../assets/images/innova-logo-56586a.png')}
-            style={estilos.logo}
-          />
+          <View style={estilos.cajaLogo}>
+            <Image
+              accessibilityIgnoresInvertColors
+              accessibilityLabel="Innova Fitness"
+              resizeMode="contain"
+              source={require('../../../assets/images/innova-logo-56586a.png')}
+              style={estilos.logo}
+            />
+          </View>
         </View>
       )}
 
@@ -248,12 +250,14 @@ const estilos = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingTop: spacing.xxs,
   },
-  logo: {
-    // 34 de alto deja la marca en 91 de ancho: más ancha que al principio (70) sin volver a
-    // los 42 de alto que dominaban la cabecera. El ancho 112 con 26 de alto no existe en este
-    // activo (512x192): habría que deformarlo o rediseñar el logo en una línea.
-    aspectRatio: 8 / 3,
+  cajaLogo: {
     height: 34,
+    width: 91,
+  },
+  logo: {
+    // La caja mide 91×34 y la imagen la llena: tamaño explícito, sin depender de `aspectRatio`.
+    height: '100%',
+    width: '100%',
   },
   pie: {
     borderTopColor: colors.divider,

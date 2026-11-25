@@ -45,12 +45,14 @@ export function BarraLateralAdministracion() {
   return (
     <View style={estilos.barra}>
       <View style={estilos.marca}>
-        <Image
-          accessibilityLabel="Innova Fitness"
-          resizeMode="contain"
-          source={require('../../../../assets/images/innova-logo-56586a.png')}
-          style={estilos.logo}
-        />
+        <View style={estilos.cajaLogo}>
+          <Image
+            accessibilityLabel="Innova Fitness"
+            resizeMode="contain"
+            source={require('../../../../assets/images/innova-logo-56586a.png')}
+            style={estilos.logo}
+          />
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={estilos.navegacion} style={estilos.desplazable}>
@@ -123,10 +125,14 @@ const estilos = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingTop: spacing.xxs,
   },
-  logo: {
-    // Misma marca que la barra del socio.
-    aspectRatio: 8 / 3,
+  cajaLogo: {
     height: 34,
+    width: 91,
+  },
+  logo: {
+    // Misma caja que la barra del socio.
+    height: '100%',
+    width: '100%',
   },
   desplazable: {
     flex: 1,
