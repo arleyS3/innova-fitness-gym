@@ -28,6 +28,9 @@ export interface AutenticacionRepository {
   /** Inicia una sesión con Google; devuelve null si la persona cancela el flujo. */
   iniciarSesionConGoogle(): Promise<Usuario | null>;
 
+  /** Canjea el código PKCE del retorno de Google y devuelve el usuario autenticado. */
+  completarInicioSesionConCodigo(codigo: string): Promise<Usuario>;
+
   /** Obtiene el usuario de la sesión actual, si existe. */
   obtenerUsuarioActual(): Promise<Usuario | null>;
 
