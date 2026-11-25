@@ -314,3 +314,16 @@ contra la base compartida ni contra producción.
 - Las pruebas automáticas de la base están en `supabase/tests/` y se ejecutan con
   `pnpm dlx supabase@latest test db`; el detalle está en
   [docs/supabase-migrations.md](./supabase-migrations.md).
+
+## Alta de cuentas (Edge Function)
+
+La función `crear-cuenta` existe en `supabase/functions/crear-cuenta/` y se prueba en local sin desplegar nada:
+
+```bash
+pnpm dlx supabase@latest functions serve crear-cuenta --no-verify-jwt &
+eval "$(pnpm dlx supabase@latest status -o env | sed 's/^/export /')"
+SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_URL="$API_URL" \
+  node --experimental-strip-types scripts/smoke-alta-cuenta.mjs
+```
+
+Esperado: once comprobaciones en verde, incluidos los rechazos sin sesión (401), desde recepción (403), nombre corto (400), rol inexistente (400), rol de socio (400) y correo repetido (409). El script imprime la sentencia para borrar la cuenta de prueba.
