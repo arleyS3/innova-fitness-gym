@@ -233,9 +233,9 @@ const estilos = StyleSheet.create({
     paddingTop: spacing.xxs,
   },
   logo: {
-    // El activo es 2,67:1: 112 de ancho deja 42 de alto, apenas por encima de la mitad de la
-    // barra y sin competir con la navegación.
-    aspectRatio: 8 / 3,
+    // La altura queda como al principio (26); con la proporción del activo, el dibujo ocupa
+    // 69 de ancho dentro de los 112 disponibles y se centra.
+    height: 26,
     width: 112,
   },
   pie: {

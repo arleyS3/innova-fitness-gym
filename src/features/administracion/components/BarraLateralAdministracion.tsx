@@ -122,8 +122,8 @@ const estilos = StyleSheet.create({
     paddingTop: spacing.xxs,
   },
   logo: {
-    // Mismo activo 2,67:1, con la misma marca que la barra del socio.
-    aspectRatio: 8 / 3,
+    // Misma altura y ancho disponible que la barra del socio.
+    height: 26,
     width: 112,
   },
   navegacion: {
