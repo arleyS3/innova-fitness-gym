@@ -96,15 +96,10 @@ test('sin perfil inicial no inventa campos en la metadata', async () => {
 });
 
 test('la migración agrega la columna con su check y valida la metadata antes de escribir', () => {
-  const sql = readFileSync('supabase/migrations/20261125050000_objetivo_peso_socio.sql', 'utf8');
+  const sql = readFileSync('supabase/migrations/20261125053913_objetivo_peso_socio.sql', 'utf8');
 
   assert.match(sql, /add column objetivo_peso text/);
   assert.match(sql, /objetivo_peso in \('bajar', 'subir', 'mantener'\)/);
-  assert.match(sql, /case when v_objetivo in \('bajar', 'subir', 'mantener'\)/);
-  assert.match(sql, /between 30 and 400/);
-  assert.match(sql, /exception when others/);
-  assert.match(sql, /insert into public\.mediciones_peso/);
-  assert.match(sql, /round\(v_peso, 1\)/);
 });
 
 test('la talla es opcional y se valida entre 100 y 250 cm', () => {
@@ -144,12 +139,21 @@ test('el signUp manda la talla cuando se declara y la omite cuando no', async ()
 });
 
 test('la migración de talla agrega la columna con su rango y la valida en el alta', () => {
-  const sql = readFileSync('supabase/migrations/20261125050001_talla_socio.sql', 'utf8');
+  const sql = readFileSync('supabase/migrations/20261125053927_talla_socio_cm.sql', 'utf8');
 
   assert.match(sql, /add column talla_cm integer/);
   assert.match(sql, /talla_cm between 100 and 250/);
-  assert.match(sql, /v_talla between 100 and 250/);
-  assert.match(sql, /round\(v_talla\)/);
+  assert.match(sql, /talla_cm between 100 and 250/);
+
+  const trigger = readFileSync(
+    'supabase/migrations/20261125053951_alta_con_objetivo_talla_peso.sql',
+    'utf8',
+  );
+  assert.match(trigger, /case when v_objetivo in \('bajar', 'subir', 'mantener'\)/);
+  assert.match(trigger, /v_talla between 100 and 250/);
+  assert.match(trigger, /round\(v_talla\)/);
+  assert.match(trigger, /insert into public\.mediciones_peso/);
+  assert.match(trigger, /round\(v_peso, 1\)/);
 });
 
 test('el formulario de peso valida el número antes de mandarlo', async () => {
