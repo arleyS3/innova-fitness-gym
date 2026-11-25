@@ -279,7 +279,12 @@ Membresías ya usa esa paginación: buscador por nombre o correo, 50 socios por 
 «Cargar más» cuando quedan. La lista muestra el total paginado (`3 socios`) sin traer las filas
 restantes, y el código del plan dejó de mostrarse al administrador. Los indicadores giratorios se reemplazaron por el átomo `Esqueleto`, que dibuja
 la forma de la lista y respeta la preferencia de menos movimiento. El scroll usa los tokens del
-sistema: pulgar `surfaceOverlay`, pista transparente y radio de píldora.
+sistema: pulgar `surfaceOverlay`, pista transparente y radio de píldora, más `color-scheme: dark`
+para que el navegador dibuje sus propios widgets en oscuro.
+
+El estilo se inyecta en runtime desde `src/theme/scrollWeb.ts`. **No va en `app/+html.tsx`**: ese
+archivo solo se usa con render estático y el proyecto exporta como SPA (`web.output: "single"`),
+así que sus reglas nunca llegaban al navegador.
 
 ## Reportes
 
