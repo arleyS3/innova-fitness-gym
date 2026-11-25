@@ -600,7 +600,7 @@ const estilos = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   filaPersonaActiva: { backgroundColor: colors.selectionVeilStrong },
-  personaTexto: { flex: 1, gap: 2 },
+  personaTexto: { flex: 1, gap: spacing.xxs },
   personaNombre: {
     color: colors.text,
     fontFamily: typography.body.fontFamily,
@@ -611,7 +611,12 @@ const estilos = StyleSheet.create({
     fontFamily: typography.label.fontFamily,
     fontSize: 11,
   },
-  chipsRoles: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, justifyContent: 'flex-end' },
+  chipsRoles: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    justifyContent: 'flex-end',
+  },
   chip: {
     borderColor: colors.divider,
     borderRadius: radii.pill,
@@ -620,14 +625,14 @@ const estilos = StyleSheet.create({
     fontFamily: typography.label.fontFamily,
     fontSize: 10,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    paddingVertical: spacing.xxs,
   },
   detalleCabecera: {
     borderBottomColor: colors.divider,
     borderBottomWidth: 1,
     paddingBottom: spacing.sm,
   },
-  detalleTexto: { gap: 2 },
+  detalleTexto: { gap: spacing.xxs },
   detalleTitulo: {
     color: colors.text,
     fontFamily: typography.subtitle.fontFamily,
@@ -764,7 +769,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 44,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
   },
   claveTexto: {
     color: colors.text,

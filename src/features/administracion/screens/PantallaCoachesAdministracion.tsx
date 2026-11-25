@@ -440,7 +440,7 @@ const estilos = StyleSheet.create({
   },
   filaPrincipal: {
     flexShrink: 1,
-    gap: 2,
+    gap: spacing.xxs,
   },
   nombreFila: {
     ...typography.body,
@@ -486,7 +486,7 @@ const estilos = StyleSheet.create({
   },
   filaDerecha: {
     alignItems: 'flex-end',
-    gap: 4,
+    gap: spacing.xs,
   },
   botonEstado: {
     borderColor: colors.border,

@@ -488,7 +488,7 @@ const estilos = StyleSheet.create({
     borderRightColor: colors.divider,
     borderRightWidth: 1,
     flex: 1,
-    gap: 2,
+    gap: spacing.xxs,
     padding: spacing.md,
   },
   bandaCifra: {
@@ -502,7 +502,7 @@ const estilos = StyleSheet.create({
     fontFamily: typography.label.fontFamily,
     fontSize: 11,
   },
-  tabla: { gap: 0 },
+  tabla: {},
   fila: {
     alignItems: 'center',
     borderBottomColor: colors.divider,
@@ -526,7 +526,7 @@ const estilos = StyleSheet.create({
     fontFamily: typography.body.fontFamily,
     fontSize: typography.body.fontSize,
   },
-  colClase: { flex: 3, gap: 2 },
+  colClase: { flex: 3, gap: spacing.xxs },
   colIntensidad: { flex: 1 },
   colKcal: { flex: 1 },
   colEstado: { flex: 1 },
@@ -574,7 +574,7 @@ const estilos = StyleSheet.create({
     padding: spacing.md,
   },
   editorFila: { marginVertical: spacing.sm },
-  editorCabecera: { gap: 2 },
+  editorCabecera: { gap: spacing.xxs },
   editorTitulo: {
     color: colors.text,
     fontFamily: typography.subtitle.fontFamily,
@@ -646,7 +646,7 @@ const estilos = StyleSheet.create({
     height: 40,
     width: 64,
   },
-  portadaTexto: { flex: 1, gap: 2 },
+  portadaTexto: { flex: 1, gap: spacing.xxs },
   portadaTitulo: {
     color: colors.text,
     fontFamily: typography.label.fontFamily,

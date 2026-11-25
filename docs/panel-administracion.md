@@ -324,9 +324,9 @@ Reglas que el panel respeta y que conviene revisar antes de agregar una pantalla
 - **Tipografía**: los roles de la escala (`typography.title/subtitle/body/label/button`) en lugar
   de números. Los tamaños compactos (10, 11) y las cifras grandes (24) son variantes admitidas
   por `design/system.md` para metadatos y números, no un descuido.
-- **Espaciado y radios**: tokens de `spacing` y `radii`. Queda una excepción conocida: apilar
-  etiqueta y valor usa 2 px, por debajo del mínimo de la escala (`xs = 4`). Está anotado como
-  deuda: o se normaliza a 4, o se agrega un token documentado para micro-espaciado.
+- **Espaciado y radios**: siempre tokens de `spacing` y `radii`. El micro-espacio entre una
+  etiqueta y su valor tiene su propio token, `spacing.xxs` (2 px), documentado como extensión
+  del sistema; no se usa para separar bloques.
 - **Comentarios**: bloque `/** */` en toda exportación (componentes, hooks, claves de consulta y
   funciones de dominio), con `@param` por campo cuando recibe un objeto. Los comentarios dentro
   del cuerpo explican el _por qué_ de una decisión, no lo que el código ya dice.

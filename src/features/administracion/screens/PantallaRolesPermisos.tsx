@@ -660,7 +660,7 @@ const estilos = StyleSheet.create({
   },
   rolTexto: {
     flex: 1,
-    gap: 2,
+    gap: spacing.xxs,
   },
   rolNombre: {
     color: colors.text,
@@ -690,7 +690,7 @@ const estilos = StyleSheet.create({
   },
   detalleTexto: {
     flex: 1,
-    gap: 2,
+    gap: spacing.xxs,
   },
   detalleTitulo: {
     color: colors.text,
@@ -722,7 +722,7 @@ const estilos = StyleSheet.create({
   },
   capacidadTexto: {
     flex: 1,
-    gap: 2,
+    gap: spacing.xxs,
     paddingRight: spacing.sm,
   },
   capacidadNombre: {
@@ -774,7 +774,7 @@ const estilos = StyleSheet.create({
     fontFamily: typography.label.fontFamily,
     fontSize: 11,
     paddingHorizontal: spacing.smPlus,
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
   },
   moduloOculto: {
     borderStyle: 'dashed',

@@ -212,7 +212,7 @@ const estilos = StyleSheet.create({
     borderRightWidth: 1,
     flexBasis: 180,
     flexGrow: 1,
-    gap: 2,
+    gap: spacing.xxs,
     padding: spacing.md,
   },
   cifra: {

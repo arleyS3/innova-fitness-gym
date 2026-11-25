@@ -707,11 +707,11 @@ const estilos = StyleSheet.create({
   },
   filaPrincipal: {
     flexShrink: 1,
-    gap: 2,
+    gap: spacing.xxs,
   },
   filaDerecha: {
     alignItems: 'flex-end',
-    gap: 4,
+    gap: spacing.xs,
   },
   nombreFila: {
     ...typography.body,

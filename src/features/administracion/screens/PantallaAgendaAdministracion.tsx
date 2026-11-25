@@ -727,7 +727,7 @@ const estilos = StyleSheet.create({
   },
   filaPrincipal: {
     flexShrink: 1,
-    gap: 2,
+    gap: spacing.xxs,
   },
   nombreFila: {
     ...typography.body,
@@ -745,19 +745,19 @@ const estilos = StyleSheet.create({
   },
   filaDerecha: {
     alignItems: 'flex-end',
-    gap: 4,
+    gap: spacing.xs,
     marginLeft: 'auto',
   },
   accionesFila: {
     flexDirection: 'row',
-    gap: 4,
+    gap: spacing.xs,
   },
   botonFila: {
     borderColor: colors.border,
     borderRadius: radii.sm,
     borderWidth: 1,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: spacing.xxs,
   },
   textoBotonFila: {
     ...typography.label,
@@ -831,7 +831,7 @@ const estilos = StyleSheet.create({
     borderColor: colors.divider,
     borderRadius: radii.md,
     borderWidth: 1,
-    gap: 4,
+    gap: spacing.xs,
     padding: spacing.smPlus,
   },
   previaFila: {

@@ -137,7 +137,7 @@ const estilos = StyleSheet.create({
   enlace: {
     borderRadius: radii.md,
     justifyContent: 'center',
-    marginBottom: 2,
+    marginBottom: spacing.xxs,
     minHeight: 44,
     paddingHorizontal: spacing.smPlus,
   },
