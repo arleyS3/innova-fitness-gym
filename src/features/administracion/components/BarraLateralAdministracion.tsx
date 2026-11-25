@@ -124,7 +124,7 @@ const estilos = StyleSheet.create({
   logo: {
     // Mismo activo 2,67:1, con la misma marca que la barra del socio.
     aspectRatio: 8 / 3,
-    width: 144,
+    width: 112,
   },
   navegacion: {
     flex: 1,

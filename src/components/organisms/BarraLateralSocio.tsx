@@ -233,9 +233,10 @@ const estilos = StyleSheet.create({
     paddingTop: spacing.xxs,
   },
   logo: {
-    // El activo es 2,67:1; 144 de ancho deja la marca con 54 de alto, sin dominar la cabecera.
+    // El activo es 2,67:1: 112 de ancho deja 42 de alto, apenas por encima de la mitad de la
+    // barra y sin competir con la navegación.
     aspectRatio: 8 / 3,
-    width: 144,
+    width: 112,
   },
   pie: {
     borderTopColor: colors.divider,
