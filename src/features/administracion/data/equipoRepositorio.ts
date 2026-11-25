@@ -162,3 +162,51 @@ export async function listarMisCapacidades(): Promise<string[]> {
 
   return Array.isArray(data) ? (data as string[]) : [];
 }
+
+/** Datos para crear una cuenta del equipo. */
+export type EntradaCuentaEquipo = {
+  /** Nombre visible de la persona. */
+  nombre: string;
+  /** Correo de acceso. */
+  email: string;
+  /** Contraseña temporal que se le entrega. */
+  password: string;
+  /** Roles a asignar; al menos uno. */
+  roles: string[];
+  /** Especialidad, solo si se crea con rol de coach. */
+  especialidad?: string;
+  /** Teléfono, solo si se crea con rol de coach. */
+  telefono?: string;
+};
+
+/**
+ * Crea una cuenta del equipo con sus roles y, si corresponde, su ficha de coach.
+ *
+ * La operación la resuelve la Edge Function `crear-cuenta`, que comprueba el permiso con el
+ * token de quien llama y usa privilegios elevados del lado del servidor: el panel nunca ve la
+ * clave de servicio.
+ *
+ * @param entrada - Nombre, correo, contraseña temporal y roles.
+ * @returns La cuenta creada.
+ */
+export async function crearCuentaEquipo(entrada: EntradaCuentaEquipo): Promise<{ id: string }> {
+  const { data, error } = await obtenerClienteSupabase().functions.invoke('crear-cuenta', {
+    body: entrada,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const respuesta = (data ?? null) as { id?: string; error?: string } | null;
+
+  if (respuesta?.error) {
+    throw new Error(respuesta.error);
+  }
+
+  if (!respuesta?.id) {
+    throw new Error('La cuenta se creó pero el servidor no devolvió su identificador');
+  }
+
+  return { id: respuesta.id };
+}

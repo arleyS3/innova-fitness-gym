@@ -315,6 +315,17 @@ contra la base compartida ni contra producción.
   `pnpm dlx supabase@latest test db`; el detalle está en
   [docs/supabase-migrations.md](./supabase-migrations.md).
 
+### Alta de una cuenta desde el panel
+
+1. Entrá como administración y abrí **Equipo**.
+2. Pulsá **+ Nueva cuenta**, escribí un nombre y mirá cómo el correo se arma solo.
+3. Dejá la contraseña generada (o pulsá **Generar** para otra) y elegí el rol de coach.
+4. Completá especialidad y teléfono, y pulsá **Crear cuenta**.
+   **Esperado:** el modal se cierra con «Cuenta creada: …», la persona aparece en la lista con sus roles y su ficha, y la contraseña mostrada sirve para entrar.
+5. Elegí solo el rol de recepción en otra alta y comprobá que los campos de coach desaparecen.
+
+**Restaurar:** borrá la cuenta de prueba desde el SQL Editor (`delete from auth.users where email = '<correo>';`), que arrastra perfil, roles y ficha.
+
 ## Alta de cuentas (Edge Function)
 
 La función está desplegada en el proyecto hospedado. Contra el hospedado solo se comprobaron los rechazos: sin cabecera y con la clave publicable sin sesión, ambas responden 401. El alta real conviene probarla primero en local con el smoke de abajo.

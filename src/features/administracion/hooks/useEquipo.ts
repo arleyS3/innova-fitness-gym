@@ -4,9 +4,11 @@ import { claveRolesPersonales } from './useRolesPersonales';
 import { claveRolesPanel } from './useRolesPanel';
 import {
   asignarRolPersona,
+  crearCuentaEquipo,
   guardarFichaCoach,
   listarEquipo,
   quitarRolPersona,
+  type EntradaCuentaEquipo,
   type FichaCoachEditable,
 } from '../data/equipoRepositorio';
 
@@ -76,6 +78,21 @@ export function useGuardarFicha() {
   return useMutation({
     mutationFn: (cambio: { userId: string; ficha: FichaCoachEditable }) =>
       guardarFichaCoach(cambio.userId, cambio.ficha),
+    onSuccess: invalidar,
+  });
+}
+
+/**
+ * Crea una cuenta del equipo con sus roles y su ficha.
+ *
+ * La alta la valida la Edge Function `crear-cuenta`; al terminar se refrescan el equipo, los
+ * conteos por rol y las capacidades de la sesión.
+ */
+export function useCrearCuentaEquipo() {
+  const invalidar = useInvalidarEquipo();
+
+  return useMutation({
+    mutationFn: (entrada: EntradaCuentaEquipo) => crearCuentaEquipo(entrada),
     onSuccess: invalidar,
   });
 }

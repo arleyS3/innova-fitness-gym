@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,8 +14,15 @@ import {
 
 import { colors, radii, spacing, typography } from '@/theme';
 
+import { generarContrasenaTemporal } from '../domain/contrasenaTemporal';
 import type { PersonaEquipo } from '../data/equipoRepositorio';
-import { useAsignarRol, useEquipo, useGuardarFicha, useQuitarRol } from '../hooks/useEquipo';
+import {
+  useAsignarRol,
+  useCrearCuentaEquipo,
+  useEquipo,
+  useGuardarFicha,
+  useQuitarRol,
+} from '../hooks/useEquipo';
 import { useRolesPanel } from '../hooks/useRolesPanel';
 
 /** Ancho a partir del cual la lista y el detalle conviven en dos columnas. */
@@ -49,6 +57,7 @@ export function PantallaEquipo() {
   const asignar = useAsignarRol();
   const quitar = useQuitarRol();
   const ficha = useGuardarFicha();
+  const alta = useCrearCuentaEquipo();
   const [userId, setUserId] = useState<string | null>(null);
   const [borradores, setBorradores] = useState<Record<string, BorradorFicha>>({});
   const [aviso, setAviso] = useState<string | null>(null);
@@ -72,10 +81,65 @@ export function PantallaEquipo() {
     }));
   };
 
+  const [altaAbierta, setAltaAbierta] = useState(false);
+  const [nombreNuevo, setNombreNuevo] = useState('');
+  const [correoNuevo, setCorreoNuevo] = useState('');
+  const [correoEditado, setCorreoEditado] = useState(false);
+  const [claveNueva, setClaveNueva] = useState(() => generarContrasenaTemporal());
+  const [rolesNuevos, setRolesNuevos] = useState<string[]>(['staff']);
+  const [especialidadNueva, setEspecialidadNueva] = useState('');
+  const [telefonoNuevo, setTelefonoNuevo] = useState('');
+  const [errorAlta, setErrorAlta] = useState<string | null>(null);
+
   const esCoach = Boolean(persona?.roles.includes('coach'));
   const errorVisible =
     error?.message ?? asignar.error?.message ?? quitar.error?.message ?? ficha.error?.message;
   const cambiando = asignar.isPending || quitar.isPending;
+
+  const correoSugerido = `${nombreNuevo
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '.')
+    .replace(/^\.+|\.+$/g, '')}@innovafitness.pe`;
+
+  const abrirAlta = () => {
+    setNombreNuevo('');
+    setCorreoNuevo('');
+    setCorreoEditado(false);
+    setClaveNueva(generarContrasenaTemporal());
+    setRolesNuevos(['staff']);
+    setEspecialidadNueva('');
+    setTelefonoNuevo('');
+    setErrorAlta(null);
+    setAltaAbierta(true);
+  };
+
+  const crearCuenta = () => {
+    if (rolesNuevos.length === 0) {
+      setErrorAlta('Elegí al menos un rol');
+      return;
+    }
+
+    setErrorAlta(null);
+    alta.mutate(
+      {
+        nombre: nombreNuevo,
+        email: (correoEditado ? correoNuevo : correoSugerido).trim(),
+        password: claveNueva,
+        roles: rolesNuevos,
+        especialidad: rolesNuevos.includes('coach') ? especialidadNueva : undefined,
+        telefono: rolesNuevos.includes('coach') ? telefonoNuevo : undefined,
+      },
+      {
+        onSuccess: () => {
+          setAviso(`Cuenta creada: ${(correoEditado ? correoNuevo : correoSugerido).trim()}`);
+          setAltaAbierta(false);
+        },
+        onError: (fallo: Error) => setErrorAlta(fallo.message),
+      },
+    );
+  };
 
   const alternarRol = (rol: string, activo: boolean) => {
     if (!persona) {
@@ -129,6 +193,14 @@ export function PantallaEquipo() {
             acá: su lugar es Membresías
           </Text>
         </View>
+        <Pressable
+          accessibilityLabel="Crear una cuenta del equipo"
+          accessibilityRole="button"
+          onPress={abrirAlta}
+          style={({ pressed }) => [estilos.boton, pressed && estilos.botonPresionado]}
+        >
+          <Text style={estilos.botonTexto}>+ Nueva cuenta</Text>
+        </Pressable>
       </View>
 
       {errorVisible ? (
@@ -291,6 +363,150 @@ export function PantallaEquipo() {
           )}
         </View>
       </View>
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setAltaAbierta(false)}
+        transparent
+        visible={altaAbierta}
+      >
+        <View style={estilos.capa}>
+          <View accessibilityViewIsModal style={estilos.modal}>
+            <View style={estilos.modalCabecera}>
+              <Text accessibilityRole="header" style={estilos.modalTitulo}>
+                Nueva cuenta
+              </Text>
+              <Pressable
+                accessibilityLabel="Cerrar"
+                accessibilityRole="button"
+                onPress={() => setAltaAbierta(false)}
+              >
+                <Text style={estilos.cerrarTexto}>×</Text>
+              </Pressable>
+            </View>
+            <Text style={estilos.modalAyuda}>
+              Una cuenta, sus roles y su ficha. La persona recibe la contraseña temporal.
+            </Text>
+
+            <Text style={estilos.etiqueta}>Nombre</Text>
+            <TextInput
+              accessibilityLabel="Nombre de la persona"
+              autoFocus
+              onChangeText={setNombreNuevo}
+              placeholder="Renzo Aliaga"
+              placeholderTextColor={colors.textMuted}
+              style={estilos.campo}
+              value={nombreNuevo}
+            />
+
+            <Text style={[estilos.etiqueta, estilos.etiquetaSeparada]}>Correo</Text>
+            <TextInput
+              accessibilityLabel="Correo de acceso"
+              autoCapitalize="none"
+              onChangeText={(texto) => {
+                setCorreoEditado(true);
+                setCorreoNuevo(texto);
+              }}
+              placeholder={correoSugerido}
+              placeholderTextColor={colors.textMuted}
+              style={estilos.campo}
+              value={correoEditado ? correoNuevo : correoSugerido}
+            />
+            <Text style={estilos.anexoAyuda}>Se arma solo con el nombre; se puede cambiar.</Text>
+
+            <Text style={[estilos.etiqueta, estilos.etiquetaSeparada]}>Contraseña temporal</Text>
+            <View style={estilos.claveFila}>
+              <Text style={estilos.claveTexto}>{claveNueva}</Text>
+              <Pressable
+                accessibilityLabel="Generar otra contraseña"
+                accessibilityRole="button"
+                onPress={() => setClaveNueva(generarContrasenaTemporal())}
+                style={estilos.botonSecundario}
+              >
+                <Text style={estilos.botonSecundarioTexto}>Generar</Text>
+              </Pressable>
+            </View>
+
+            <Text style={[estilos.etiqueta, estilos.etiquetaSeparada]}>Roles</Text>
+            <View style={estilos.rolesEditor}>
+              {roles.map((rol) => {
+                const activo = rolesNuevos.includes(rol.id);
+
+                return (
+                  <Pressable
+                    accessibilityLabel={`${activo ? 'Quitar' : 'Agregar'} ${rol.nombre}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: activo }}
+                    key={rol.id}
+                    onPress={() =>
+                      setRolesNuevos((previos) =>
+                        previos.includes(rol.id)
+                          ? previos.filter((candidato) => candidato !== rol.id)
+                          : [...previos, rol.id],
+                      )
+                    }
+                    style={[estilos.opcion, activo && estilos.opcionActiva]}
+                  >
+                    <Text style={[estilos.opcionTexto, activo && estilos.opcionTextoActivo]}>
+                      {rol.nombre}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {rolesNuevos.includes('coach') ? (
+              <>
+                <Text style={[estilos.etiqueta, estilos.etiquetaSeparada]}>Especialidad</Text>
+                <TextInput
+                  accessibilityLabel="Especialidad del coach"
+                  maxLength={60}
+                  onChangeText={setEspecialidadNueva}
+                  placeholder="Fuerza y acondicionamiento"
+                  placeholderTextColor={colors.textMuted}
+                  style={estilos.campo}
+                  value={especialidadNueva}
+                />
+                <Text style={[estilos.etiqueta, estilos.etiquetaSeparada]}>Teléfono</Text>
+                <TextInput
+                  accessibilityLabel="Teléfono del coach"
+                  keyboardType="phone-pad"
+                  maxLength={20}
+                  onChangeText={setTelefonoNuevo}
+                  placeholder="987 654 321"
+                  placeholderTextColor={colors.textMuted}
+                  style={estilos.campo}
+                  value={telefonoNuevo}
+                />
+              </>
+            ) : null}
+
+            {errorAlta ? <Text style={estilos.textoError}>{errorAlta}</Text> : null}
+
+            <View style={estilos.modalPie}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setAltaAbierta(false)}
+                style={estilos.botonSecundario}
+              >
+                <Text style={estilos.botonSecundarioTexto}>Cancelar</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                disabled={alta.isPending}
+                onPress={crearCuenta}
+                style={({ pressed }) => [
+                  estilos.boton,
+                  (pressed || alta.isPending) && estilos.botonPresionado,
+                ]}
+              >
+                <Text style={estilos.botonTexto}>
+                  {alta.isPending ? 'Creando…' : 'Crear cuenta'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -485,6 +701,76 @@ const estilos = StyleSheet.create({
     fontFamily: typography.label.fontFamily,
     fontSize: typography.label.fontSize,
     lineHeight: 18,
+    marginTop: spacing.md,
+  },
+  capa: {
+    alignItems: 'center',
+    backgroundColor: colors.backdrop,
+    flex: 1,
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  modal: {
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.divider,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    gap: spacing.xs,
+    maxWidth: 480,
+    padding: spacing.lg,
+    width: '100%',
+  },
+  modalCabecera: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  modalTitulo: {
+    color: colors.text,
+    fontFamily: typography.subtitle.fontFamily,
+    fontSize: typography.subtitle.fontSize,
+  },
+  modalAyuda: {
+    color: colors.textMuted,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
+    marginBottom: spacing.sm,
+  },
+  cerrarTexto: { color: colors.textSecondary, fontSize: 22, lineHeight: 24 },
+  claveFila: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceOverlay,
+    borderRadius: radii.md,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    justifyContent: 'space-between',
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+  },
+  claveTexto: {
+    color: colors.text,
+    fontFamily: typography.button.fontFamily,
+    fontSize: 14,
+    letterSpacing: 1,
+  },
+  botonSecundario: {
+    borderColor: colors.divider,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+  },
+  botonSecundarioTexto: {
+    color: colors.textSecondary,
+    fontFamily: typography.button.fontFamily,
+    fontSize: 12,
+  },
+  modalPie: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    justifyContent: 'flex-end',
     marginTop: spacing.md,
   },
   aviso: {

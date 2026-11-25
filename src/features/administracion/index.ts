@@ -20,6 +20,7 @@ export {
 export {
   claveEquipo,
   useAsignarRol,
+  useCrearCuentaEquipo,
   useEquipo,
   useGuardarFicha,
   useQuitarRol,
