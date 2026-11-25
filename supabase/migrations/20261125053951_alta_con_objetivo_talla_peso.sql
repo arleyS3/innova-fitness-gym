@@ -1,12 +1,6 @@
--- Añade la talla declarada en el alta, necesaria para calcular el IMC junto con el peso.
+-- Guarda en el alta el objetivo, la talla y el peso inicial que llegan en la metadata de auth.
+-- Con confirmación por correo todavía no hay sesión, así que la escritura ocurre en el trigger.
 begin;
-
-alter table public.profiles
-  add column talla_cm integer
-  constraint profiles_talla_cm_rango check (talla_cm between 100 and 250);
-
-comment on column public.profiles.talla_cm is
-  'Talla en centímetros declarada por el socio. Nula mientras no la declare.';
 
 create or replace function public.crear_perfil_auth()
 returns trigger language plpgsql security definer set search_path = '' as $$
