@@ -221,6 +221,8 @@ export function BarraLateralSocio({ pie }: PropsBarraLateralSocio = {}) {
 
 const estilos = StyleSheet.create({
   barra: {
+    height: '100%',
+    minHeight: 0,
     backgroundColor: colors.surface,
     borderRightColor: colors.divider,
     borderRightWidth: 1,
@@ -233,6 +235,7 @@ const estilos = StyleSheet.create({
   },
   desplazable: {
     flex: 1,
+    minHeight: 0,
   },
   navegacion: {
     gap: spacing.lg,

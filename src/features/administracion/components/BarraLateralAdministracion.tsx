@@ -112,6 +112,8 @@ const estilos = StyleSheet.create({
     borderRightColor: colors.divider,
     borderRightWidth: 1,
     gap: spacing.xxl,
+    height: '100%',
+    minHeight: 0,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,
     width: ANCHO_BARRA,
@@ -128,6 +130,7 @@ const estilos = StyleSheet.create({
   },
   desplazable: {
     flex: 1,
+    minHeight: 0,
   },
   navegacion: {
     gap: spacing.xxs,
