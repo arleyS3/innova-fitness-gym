@@ -96,7 +96,7 @@ test('sin perfil inicial no inventa campos en la metadata', async () => {
 });
 
 test('la migración agrega la columna con su check y valida la metadata antes de escribir', () => {
-  const sql = readFileSync('supabase/migrations/20261124000001_objetivo_peso_socio.sql', 'utf8');
+  const sql = readFileSync('supabase/migrations/20261125050000_objetivo_peso_socio.sql', 'utf8');
 
   assert.match(sql, /add column objetivo_peso text/);
   assert.match(sql, /objetivo_peso in \('bajar', 'subir', 'mantener'\)/);
@@ -144,7 +144,7 @@ test('el signUp manda la talla cuando se declara y la omite cuando no', async ()
 });
 
 test('la migración de talla agrega la columna con su rango y la valida en el alta', () => {
-  const sql = readFileSync('supabase/migrations/20261124000002_talla_socio.sql', 'utf8');
+  const sql = readFileSync('supabase/migrations/20261125050001_talla_socio.sql', 'utf8');
 
   assert.match(sql, /add column talla_cm integer/);
   assert.match(sql, /talla_cm between 100 and 250/);
