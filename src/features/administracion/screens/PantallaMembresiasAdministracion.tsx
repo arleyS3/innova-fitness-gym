@@ -45,7 +45,6 @@ type FormularioCobro = {
   socio: SocioMembresia;
   planId: string;
   metodo: MetodoPago;
-  referencia: string;
 };
 
 const PLAN_VACIO: FormularioPlan = {
@@ -123,7 +122,6 @@ export function PantallaMembresiasAdministracion() {
       socio,
       planId: primerPlanActivo?.id ?? '',
       metodo: 'efectivo',
-      referencia: '',
     });
     setAviso(null);
   };
@@ -168,11 +166,6 @@ export function PantallaMembresiasAdministracion() {
       return;
     }
 
-    if (cobro.referencia.trim().length === 0) {
-      setErrorCobro('Escribí una referencia del cobro');
-      return;
-    }
-
     setErrorCobro(null);
     cobrar.mutate(
       {
@@ -180,7 +173,7 @@ export function PantallaMembresiasAdministracion() {
         planId: plan.id,
         precio: plan.precio,
         metodo: cobro.metodo,
-        referencia: cobro.referencia.trim(),
+        referencia: null,
       },
       {
         onSuccess: () => {
@@ -539,17 +532,6 @@ export function PantallaMembresiasAdministracion() {
                     })}
                   </View>
                 </View>
-
-                <Campo
-                  etiqueta="Referencia"
-                  onChangeText={(texto) =>
-                    setCobro((actual) =>
-                      actual === null ? actual : { ...actual, referencia: texto },
-                    )
-                  }
-                  placeholder="caja-01"
-                  value={cobro.referencia}
-                />
 
                 <Text style={estilos.total}>
                   Total a cobrar: {planElegido ? formatearPrecio(planElegido.precio) : '—'}

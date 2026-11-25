@@ -28,6 +28,6 @@ export type CobroMembresia = {
   precio: number;
   /** Forma de pago. */
   metodo: MetodoPago;
-  /** Referencia del comprobante o de la caja. */
-  referencia: string;
+  /** Referencia del comprobante, o `null` cuando no se registra. */
+  referencia: string | null;
 };

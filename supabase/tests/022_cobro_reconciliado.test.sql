@@ -1,6 +1,6 @@
 begin;
 
-select plan(7);
+select plan(8);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -95,6 +95,26 @@ select is(
   'efectivo',
   'el pago guarda la forma de pago'
 );
+
+-- Sin referencia: el mostrador no la pide.
+insert into auth.users (id, email, raw_user_meta_data)
+values ('e0000000-0000-4000-8000-000000000004', 'socio-sin-ref@test.invalid', '{"full_name":"Socio Sin Ref"}');
+
+set local role authenticated;
+set local request.jwt.claim.sub = 'e0000000-0000-4000-8000-000000000001';
+
+select lives_ok(
+  $$select public.registrar_membresia_y_pago(
+      'e0000000-0000-4000-8000-000000000004',
+      (select id from public.planes_membresia where codigo = 'COBRO'),
+      120,
+      'efectivo',
+      null
+    )$$,
+  'el cobro se registra sin referencia'
+);
+
+reset role;
 
 select * from finish();
 
