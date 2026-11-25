@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -14,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
@@ -371,7 +371,7 @@ export function PantallaClasesAdministracion() {
         </View>
 
         {catalogo.isPending ? (
-          <ActivityIndicator accessibilityLabel="Cargando clases" color={colors.text} />
+          <Esqueleto altoFila={56} etiqueta="Cargando clases" filas={5} />
         ) : null}
 
         {!catalogo.isPending && clases.length === 0 ? (

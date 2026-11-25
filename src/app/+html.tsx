@@ -23,4 +23,34 @@ const fondoWeb = `
 body {
   background-color: ${colors.background};
 }
+
+/* Scroll del sistema de diseño: pulgar sobre superficie, pista invisible, radio de píldora. */
+* {
+  scrollbar-color: ${colors.surfaceOverlay} transparent;
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: ${colors.surfaceOverlay};
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: ${colors.divider};
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
 `;

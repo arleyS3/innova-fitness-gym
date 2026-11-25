@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -14,6 +13,7 @@ import {
 
 import { usePathname } from 'expo-router';
 
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { generarContrasenaTemporal } from '../domain/contrasenaTemporal';
@@ -181,7 +181,7 @@ export function PantallaEquipo() {
   if (cargando) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator accessibilityLabel="Cargando equipo" color={colors.text} />
+        <Esqueleto altoFila={52} etiqueta="Cargando equipo" filas={5} />
       </View>
     );
   }

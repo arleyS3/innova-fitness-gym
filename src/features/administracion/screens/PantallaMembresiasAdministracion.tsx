@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
@@ -239,7 +240,7 @@ export function PantallaMembresiasAdministracion() {
           </View>
 
           {planes.isPending ? (
-            <ActivityIndicator accessibilityLabel="Cargando planes" color={colors.text} />
+            <Esqueleto altoFila={48} etiqueta="Cargando planes" filas={4} />
           ) : null}
 
           {planes.error ? (

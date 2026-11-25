@@ -1,16 +1,9 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
@@ -284,7 +277,7 @@ export function PantallaAgendaAdministracion() {
           </View>
 
           {sesiones.isPending ? (
-            <ActivityIndicator accessibilityLabel="Cargando la agenda" color={colors.text} />
+            <Esqueleto altoFila={52} etiqueta="Cargando la agenda" filas={4} />
           ) : null}
 
           {sesiones.error ? (

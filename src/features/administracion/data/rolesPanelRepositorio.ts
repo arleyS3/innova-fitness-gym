@@ -215,3 +215,23 @@ export async function eliminarRolPanel(rol: string): Promise<void> {
     throw new Error(error.message);
   }
 }
+
+/**
+ * Cuenta los socios del gimnasio con el filtro de búsqueda.
+ *
+ * Es el total que muestra la cabecera de Membresías sin traer las filas.
+ *
+ * @param busqueda - Texto a buscar en nombre o correo.
+ * @returns La cantidad de socios.
+ */
+export async function contarSocios(busqueda = ''): Promise<number> {
+  const { data, error } = await obtenerClienteSupabase().rpc('contar_socios_membresia', {
+    p_busqueda: busqueda.trim() === '' ? null : busqueda.trim(),
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return typeof data === 'number' ? data : 0;
+}

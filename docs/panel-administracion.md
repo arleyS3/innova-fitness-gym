@@ -261,3 +261,21 @@ en [Panel de gestión: pruebas manuales](./panel-gestion-pruebas.md).
   interruptor: la vista previa de Roles y permisos y las guardas de la base sí responden a la matriz.
 - La ficha del coach se edita desde el panel, pero la contraseña y el correo se administran en Supabase.
 - No hay edición de datos del socio desde el panel: nombres y contactos viven en su perfil.
+
+## Escalabilidad de listas
+
+Medido en el proyecto hospedado el 25 de noviembre de 2026: 3 socios, 5 clases, 24 sesiones,
+29 reservas, 19 asistencias, 2 membresías, 4 cuentas de equipo. Nada está cerca de cien, pero
+lo que crece con el gimnasio no es el catálogo.
+
+| Lista                                          | Crecimiento esperado | Patrón                                                                                                                                                                           |
+| ---------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Socios                                         | cientos o miles      | **Paginación en base** de 50 en 50 (`listar_socios_membresia(p_desde, p_limite, p_busqueda)`) con `contar_socios_membresia()` para el total, y lista virtualizada en la pantalla |
+| Reservas, asistencias, accesos, notificaciones | cientos por mes      | mismo patrón cuando tengan pantalla: página en base y virtualización                                                                                                             |
+| Clases, planes, sesiones próximas              | decenas              | tabla simple, sin paginar                                                                                                                                                        |
+| Equipo y roles                                 | decenas              | lista simple, sin paginar                                                                                                                                                        |
+
+El hook `useSociosPaginados` ya implementa las páginas con búsqueda; se conecta en el rediseño
+de Membresías. Los indicadores giratorios se reemplazaron por el átomo `Esqueleto`, que dibuja
+la forma de la lista y respeta la preferencia de menos movimiento. El scroll usa los tokens del
+sistema: pulgar `surfaceOverlay`, pista transparente y radio de píldora.

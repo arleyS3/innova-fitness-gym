@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { usePathname } from 'expo-router';
 import {
-  ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
@@ -13,6 +12,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { CAPACIDADES, MODULOS, modulosVisibles, type AreaCapacidad } from '../domain/capacidades';
@@ -146,7 +146,7 @@ export function PantallaRolesPermisos() {
   if (cargando) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator accessibilityLabel="Cargando roles" color={colors.text} />
+        <Esqueleto altoFila={52} etiqueta="Cargando roles" filas={4} />
       </View>
     );
   }
@@ -265,7 +265,7 @@ export function PantallaRolesPermisos() {
               </View>
 
               {matriz.cargando ? (
-                <ActivityIndicator accessibilityLabel="Cargando permisos" color={colors.text} />
+                <Esqueleto altoFila={46} etiqueta="Cargando permisos" filas={5} />
               ) : null}
 
               {AREAS.map((area) => {
