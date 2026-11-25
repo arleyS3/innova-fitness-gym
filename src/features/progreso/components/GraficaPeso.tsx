@@ -21,6 +21,8 @@ const MARGEN_INFERIOR = 26;
 const ANIMACION_ENTRADA = 220;
 const ANIMACION_PULSO = 2600;
 const MARGENES_LATERALES = 14;
+/** Después de cuatro semanas sin medir, la tarjeta invita a registrar el peso. */
+const DIAS_PARA_INVITAR = 28;
 
 const TrazoAnimado = Animated.createAnimatedComponent(Path);
 
@@ -107,6 +109,8 @@ export function GraficaPeso({
   tallaCm = null,
 }: GraficaPesoProps) {
   const [ancho, setAncho] = useState(0);
+  // Se fija al montar: la tarjeta no cambia de texto mientras está abierta.
+  const [ahora] = useState(() => Date.now());
   const [entrada] = useState(() => new Animated.Value(0.85));
   const [pulso] = useState(() => new Animated.Value(0));
 
@@ -195,6 +199,15 @@ export function GraficaPeso({
   const saltarEtiquetas = puntos.length > 4 ? 2 : 1;
   const deltaFavorable = resumen.favorBaja ? resumen.delta <= 0 : resumen.delta >= 0;
   const imc = calcularImc(resumen.actual, tallaCm);
+  const ultimaFecha = puntos[ultimo]?.fecha;
+  const diasSinMedir =
+    ultimaFecha === undefined
+      ? null
+      : Math.floor((ahora - Date.parse(ultimaFecha)) / (24 * 60 * 60 * 1000));
+  const semanasSinMedir =
+    diasSinMedir !== null && diasSinMedir >= DIAS_PARA_INVITAR
+      ? Math.floor(diasSinMedir / 7)
+      : null;
 
   return (
     <View style={estilos.bloque}>
@@ -321,6 +334,12 @@ export function GraficaPeso({
         ) : null}
       </View>
 
+      {semanasSinMedir === null ? null : (
+        <Text style={estilos.invitacion}>
+          {`Hace ${semanasSinMedir} ${semanasSinMedir === 1 ? 'semana' : 'semanas'} que no registrás tu peso.`}
+        </Text>
+      )}
+
       <View style={estilos.pie}>
         <Text style={estilos.textoPie}>
           {metaPesoKg === null
@@ -442,6 +461,12 @@ const estilos = StyleSheet.create({
   },
   estadoNeutro: {
     color: colors.textMuted,
+  },
+  invitacion: {
+    color: colors.supportBlue,
+    fontFamily: fontFamily.plusJakartaSans.medium,
+    fontSize: 12,
+    marginTop: spacing.xs,
   },
   imc: {
     color: colors.textMuted,
