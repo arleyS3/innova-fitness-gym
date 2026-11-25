@@ -230,12 +230,12 @@ const estilos = StyleSheet.create({
     borderBottomWidth: 1,
     paddingBottom: spacing.md,
     paddingHorizontal: spacing.sm,
-    paddingTop: spacing.xs,
+    paddingTop: spacing.xxs,
   },
   logo: {
-    // El activo es 8:3; con 168 de ancho la marca ocupa el ancho útil de la barra de 248.
+    // El activo es 2,67:1; 144 de ancho deja la marca con 54 de alto, sin dominar la cabecera.
     aspectRatio: 8 / 3,
-    width: 168,
+    width: 144,
   },
   pie: {
     borderTopColor: colors.divider,

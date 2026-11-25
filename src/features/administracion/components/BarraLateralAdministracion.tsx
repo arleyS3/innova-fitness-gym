@@ -119,12 +119,12 @@ const estilos = StyleSheet.create({
   marca: {
     paddingBottom: spacing.md,
     paddingHorizontal: spacing.sm,
-    paddingTop: spacing.xs,
+    paddingTop: spacing.xxs,
   },
   logo: {
-    // Mismo activo 8:3, proporcional al ancho de esta barra.
+    // Mismo activo 2,67:1, con la misma marca que la barra del socio.
     aspectRatio: 8 / 3,
-    width: 168,
+    width: 144,
   },
   navegacion: {
     flex: 1,
