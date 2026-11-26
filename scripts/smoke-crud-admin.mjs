@@ -127,10 +127,7 @@ try {
   inicio.setDate(inicio.getDate() + 3);
   inicio.setHours(9, 0, 0, 0);
   const fin = new Date(inicio.getTime() + 60 * 60 * 1000);
-  const instructor = exigir(
-    await cliente.rpc('listar_instructores'),
-    'listar instructores',
-  );
+  const instructor = exigir(await cliente.rpc('listar_instructores'), 'listar instructores');
   assert.ok(instructor.length > 0, 'tiene que haber instructores para programar');
 
   const sesionClase = exigir(
