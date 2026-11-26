@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const SQL = readFileSync('supabase/migrations/20261125060000_recordatorio_peso.sql', 'utf8');
+const SQL = readFileSync(
+  'supabase/migrations/20261125055427_recordatorio_peso_semanal.sql',
+  'utf8',
+);
 
 test('el recordatorio escribe en notificaciones y no en otra tabla', () => {
   assert.match(SQL, /insert into public\.notificaciones/);
