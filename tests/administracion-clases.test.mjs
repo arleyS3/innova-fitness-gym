@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { SupabaseClaseRepository } from '../src/features/administracion/data/SupabaseClaseRepository.ts';
@@ -212,6 +213,39 @@ test('propaga el mensaje del servidor cuando la escritura falla', async () => {
         activa: true,
       }),
     /row-level security/,
+  );
+});
+
+const PANTALLA_CLASES = readFileSync(
+  new URL(
+    '../src/features/administracion/screens/PantallaClasesAdministracion.tsx',
+    import.meta.url,
+  ),
+  'utf8',
+);
+
+const sinEspacios = (texto) => texto.replace(/\s+/g, ' ');
+
+test('cerrar el editor también suelta la clase que estaba en edición', () => {
+  const cierre = PANTALLA_CLASES.match(/const cerrarFormulario = \(\) => \{([\s\S]*?)\n {2}\};/);
+
+  assert.ok(cierre, 'no se encontró cerrarFormulario en la pantalla de clases');
+  assert.match(sinEspacios(cierre[1]), /setFormulario\(null\)/);
+  assert.match(
+    sinEspacios(cierre[1]),
+    /setIdEdicion\(null\)/,
+    'sin esto la fila sigue marcada como en edición y conserva el icono de cerrar',
+  );
+});
+
+test('el botón de la fila cierra la edición en vez de reabrirla', () => {
+  const boton = sinEspacios(PANTALLA_CLASES.match(/<BotonIcono[\s\S]*?\/>/)?.[0] ?? '');
+
+  assert.ok(boton, 'no se encontró el botón de acción de la fila');
+  assert.match(
+    boton,
+    /enEdicion \? cerrarFormulario\(\) : abrirEdicion\(clase\)/,
+    'con la clase en edición la acción tiene que cerrar, no volver a abrir el mismo editor',
   );
 });
 

@@ -115,6 +115,7 @@ export function PantallaClasesAdministracion() {
 
   const cerrarFormulario = () => {
     setFormulario(null);
+    setIdEdicion(null);
     setErrores({});
   };
 
@@ -408,7 +409,7 @@ export function PantallaClasesAdministracion() {
                 </View>
                 <View style={estilos.colAccion}>
                   <BotonIcono
-                    alPresionar={() => abrirEdicion(clase)}
+                    alPresionar={() => (enEdicion ? cerrarFormulario() : abrirEdicion(clase))}
                     etiqueta={
                       enEdicion ? `Cerrar la edición de ${clase.nombre}` : `Editar ${clase.nombre}`
                     }
