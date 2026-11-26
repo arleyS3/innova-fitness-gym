@@ -12,13 +12,13 @@ import { Link, useRouter } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
 import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { EncabezadoConectado } from '@/features/perfil';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { mensajeErrorReserva } from '@/features/reservas/domain/mensajeErrorReserva';
 import { useReservarSesion } from '@/features/reservas/hooks/useReservarSesion';
-import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, fontFamily, spacing, useDispositivoSocio, useEstiloContenidoSocio } from '@/theme';
 
 import { TarjetaSesionClase } from '../components/TarjetaSesionClase';

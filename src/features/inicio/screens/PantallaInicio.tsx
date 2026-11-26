@@ -9,16 +9,16 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-
-import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { Link } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { useMembresiaActual, type Membresia } from '@/features/membresia';
 import { useNotificaciones } from '@/features/notificaciones';
+import { useProgresoPersonal } from '@/features/progreso/hooks/useProgresoPersonal';
 import {
   colors,
   radii,
@@ -188,6 +188,7 @@ export function PantallaInicio() {
                   nombrePlan={nombrePlan}
                 />
                 <TarjetaPase />
+                <TarjetaPeso />
                 <TarjetaAvisos avisos={notificaciones} cargando={notificacionesQuery.isPending} />
               </View>
             </View>
@@ -1031,6 +1032,43 @@ function TarjetaPase() {
           </Link>
         </View>
       </View>
+    </View>
+  );
+}
+
+/**
+ * Peso actual del socio en la columna lateral del Inicio.
+ *
+ * Reutiliza la consulta de Progreso (misma clave de caché), así que no agrega carga al abrir
+ * el Inicio y el enlace lleva directo al apartado donde se registra una medición nueva.
+ */
+function TarjetaPeso() {
+  const progresoQuery = useProgresoPersonal();
+  const mediciones = progresoQuery.data?.medicionesPeso ?? [];
+  const ultima =
+    mediciones[mediciones.length - 1] ?? progresoQuery.data?.primeraMedicionPeso ?? null;
+
+  return (
+    <View style={estilosEscritorio.tarjeta}>
+      <Text style={estilosEscritorio.etiqueta}>PESO ACTUAL</Text>
+      <Text style={estilosEscritorio.plan}>
+        {ultima ? `${ultima.pesoKg.toFixed(1).replace('.', ',')} kg` : 'Sin mediciones'}
+      </Text>
+      <Text style={estilosEscritorio.detalle}>
+        {progresoQuery.isPending
+          ? 'Consultando tus mediciones…'
+          : ultima
+            ? `Medido el ${formatearFechaCorta(ultima.medidoEn)}`
+            : 'Registrá tu primera medición para empezar la gráfica.'}
+      </Text>
+      <Link href="/progreso" asChild>
+        <Pressable
+          accessibilityRole="link"
+          style={({ pressed }) => [estilosEscritorio.enlace, pressed && estilos.presionado]}
+        >
+          <Text style={estilosEscritorio.textoEnlace}>Registrar o ver progreso</Text>
+        </Pressable>
+      </Link>
     </View>
   );
 }

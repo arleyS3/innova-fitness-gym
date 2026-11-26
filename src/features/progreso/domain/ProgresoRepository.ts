@@ -14,6 +14,10 @@ export type ProgresoPersonal = {
   primeraMedicionPeso: MedicionPeso | null;
   metaPesoKg: number | null;
   perfilCreadoEn: string | null;
+  /** Objetivo declarado en el alta; `null` si la cuenta es anterior o no lo declaró. */
+  objetivoPeso: 'bajar' | 'subir' | 'mantener' | null;
+  /** Talla declarada en centímetros, `null` si no la declaró. */
+  tallaCm: number | null;
   objetivoSemanal: number | null;
   metaSemanalDesde: string | null;
   sesionesSemana: SesionSemana[];
@@ -23,4 +27,7 @@ export type ProgresoPersonal = {
 export interface ProgresoRepository {
   /** Obtiene peso, meta de peso, antigüedad y sesiones de la semana indicada. */
   obtenerProgresoPersonal(ventanas: VentanasProgreso): Promise<ProgresoPersonal>;
+
+  /** Registra una medición de peso del titular, con la fecha del momento. */
+  registrarPeso(pesoKg: number): Promise<void>;
 }

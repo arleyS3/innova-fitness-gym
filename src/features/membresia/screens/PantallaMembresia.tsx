@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-
-import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +7,7 @@ import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { useUsuarioActual } from '@/features/autenticacion';
 import {
   colors,
@@ -183,7 +182,8 @@ export function PantallaMembresia() {
                 accessibilityState={{ busy: true }}
                 style={estilos.cargando}
               >
-                <Esqueleto altoFila={64} etiqueta="Cargando planes" filas={2} />
+                <ActivityIndicator color={colors.action} size="large" />
+                <Text style={estilos.textoCargando}>Cargando planes…</Text>
               </View>
             ) : planesQuery.isError ? (
               <View style={estilos.tarjetaError}>
@@ -240,7 +240,8 @@ export function PantallaMembresia() {
                 accessibilityState={{ busy: true }}
                 style={estilos.cargando}
               >
-                <Esqueleto altoFila={56} etiqueta="Cargando historial" filas={3} />
+                <ActivityIndicator color={colors.action} size="large" />
+                <Text style={estilos.textoCargando}>Cargando historial…</Text>
               </View>
             ) : pagosQuery.isError ? (
               <View style={estilos.tarjetaError}>
