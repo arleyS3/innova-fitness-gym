@@ -24,8 +24,6 @@ const MARGENES_LATERALES = 14;
 /** Después de cuatro semanas sin medir, la tarjeta invita a registrar el peso. */
 const DIAS_PARA_INVITAR = 28;
 
-const TrazoAnimado = Animated.createAnimatedComponent(Path);
-
 /** Objetivo de peso declarado por el socio en el alta. */
 export type ObjetivoPesoGrafica = 'bajar' | 'subir' | 'mantener';
 
@@ -261,76 +259,69 @@ export function GraficaPeso({
 
       <View onLayout={(evento) => setAncho(evento.nativeEvent.layout.width)} style={estilos.lienzo}>
         {ancho > 0 ? (
-          <Svg height={ALTO} width={ancho}>
-            <Defs>
-              <LinearGradient id="degradadoPeso" x1="0" x2="0" y1="0" y2="1">
-                <Stop offset="0" stopColor={colors.supportViolet} stopOpacity={0.34} />
-                <Stop offset="1" stopColor={colors.supportViolet} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
+          <Animated.View style={{ opacity: entrada }}>
+            <Svg height={ALTO} width={ancho}>
+              <Defs>
+                <LinearGradient id="degradadoPeso" x1="0" x2="0" y1="0" y2="1">
+                  <Stop offset="0" stopColor={colors.supportViolet} stopOpacity={0.34} />
+                  <Stop offset="1" stopColor={colors.supportViolet} stopOpacity={0} />
+                </LinearGradient>
+              </Defs>
 
-            <TrazoAnimado d={area} fill="url(#degradadoPeso)" opacity={entrada} />
+              <Path d={area} fill="url(#degradadoPeso)" />
 
-            <TrazoAnimado
-              d={trazado}
-              fill="none"
-              opacity={entrada}
-              stroke={colors.supportViolet}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2.5}
-            />
-
-            {puntos.map((punto, indice) => (
-              <Circle
-                cx={posicionX(indice)}
-                cy={posicionY(punto.pesoKg)}
-                fill={colors.background}
-                key={`${punto.fecha}-${indice}`}
-                r={indice === ultimo ? 5.5 : 3.5}
+              <Path
+                d={trazado}
+                fill="none"
                 stroke={colors.supportViolet}
-                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2.5}
               />
-            ))}
 
-            <AnimatedCircle
-              cx={xUltimo}
-              cy={yUltimo}
-              fill="none"
-              opacity={pulso.interpolate({ inputRange: [0, 1], outputRange: [0, 0.8] })}
-              r={14}
-              stroke={colors.supportViolet}
-              strokeWidth={2}
-            />
+              {puntos.map((punto, indice) => (
+                <Circle
+                  cx={posicionX(indice)}
+                  cy={posicionY(punto.pesoKg)}
+                  fill={colors.background}
+                  key={`${punto.fecha}-${indice}`}
+                  r={indice === ultimo ? 5.5 : 3.5}
+                  stroke={colors.supportViolet}
+                  strokeWidth={2}
+                />
+              ))}
 
-            {mesesVisibles.map((mes, indice) =>
-              indice % saltarEtiquetas === 0 || indice === puntos.length - 1 ? (
-                <SvgText
-                  fill={colors.textMuted}
-                  fontFamily={fontFamily.plusJakartaSans.medium}
-                  fontSize={10}
-                  key={`${mes}-${indice}`}
-                  textAnchor="middle"
-                  x={posicionX(indice)}
-                  y={ALTO - 6}
-                >
-                  {mes.toUpperCase()}
-                </SvgText>
-              ) : null,
-            )}
+              <PuntoPulso cx={xUltimo} cy={yUltimo} progreso={pulso} />
 
-            {metaPesoKg === null ? null : (
-              <Line
-                stroke={colors.textMuted}
-                strokeDasharray="5 5"
-                strokeWidth={1.2}
-                x1={MARGENES_LATERALES}
-                x2={ancho - MARGENES_LATERALES}
-                y1={posicionY(metaPesoKg)}
-                y2={posicionY(metaPesoKg)}
-              />
-            )}
-          </Svg>
+              {mesesVisibles.map((mes, indice) =>
+                indice % saltarEtiquetas === 0 || indice === puntos.length - 1 ? (
+                  <SvgText
+                    fill={colors.textMuted}
+                    fontFamily={fontFamily.plusJakartaSans.medium}
+                    fontSize={10}
+                    key={`${mes}-${indice}`}
+                    textAnchor="middle"
+                    x={posicionX(indice)}
+                    y={ALTO - 6}
+                  >
+                    {mes.toUpperCase()}
+                  </SvgText>
+                ) : null,
+              )}
+
+              {metaPesoKg === null ? null : (
+                <Line
+                  stroke={colors.textMuted}
+                  strokeDasharray="5 5"
+                  strokeWidth={1.2}
+                  x1={MARGENES_LATERALES}
+                  x2={ancho - MARGENES_LATERALES}
+                  y1={posicionY(metaPesoKg)}
+                  y2={posicionY(metaPesoKg)}
+                />
+              )}
+            </Svg>
+          </Animated.View>
         ) : null}
       </View>
 
@@ -358,7 +349,34 @@ export function GraficaPeso({
   );
 }
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+/**
+ * Anillo que late sobre la última medición.
+ *
+ * react-native-web inyecta `collapsable: false` en su `useAnimatedProps` y react-native-svg
+ * lo reenvía al `<path>` del DOM, donde React lo denuncia como atributo no booleano. Por eso
+ * el valor animado se lee acá como número: el resto de la gráfica no se vuelve a renderizar.
+ */
+function PuntoPulso({ cx, cy, progreso }: { cx: number; cy: number; progreso: Animated.Value }) {
+  const [latido, setLatido] = useState(0);
+
+  useEffect(() => {
+    const suscripcion = progreso.addListener(({ value }) => setLatido(value));
+
+    return () => progreso.removeListener(suscripcion);
+  }, [progreso]);
+
+  return (
+    <Circle
+      cx={cx}
+      cy={cy}
+      fill="none"
+      opacity={latido * 0.8}
+      r={14}
+      stroke={colors.supportViolet}
+      strokeWidth={2}
+    />
+  );
+}
 
 const estilos = StyleSheet.create({
   bloque: {
