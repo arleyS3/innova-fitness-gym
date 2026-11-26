@@ -1,6 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +12,7 @@ import { Link, useRouter } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
 import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { EncabezadoConectado } from '@/features/perfil';
@@ -148,8 +148,7 @@ export function PantallaClases() {
               accessibilityRole="progressbar"
               style={estilos.estado}
             >
-              <ActivityIndicator color={colors.action} size="large" />
-              <Text style={estilos.textoEstado}>Cargando clases…</Text>
+              <Esqueleto altoFila={88} etiqueta="Cargando clases" filas={3} />
             </View>
           ) : error ? (
             <View accessibilityRole="alert" style={estilos.estado}>

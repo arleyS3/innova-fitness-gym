@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
@@ -15,6 +14,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { useUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { useMembresiaActual, type Membresia } from '@/features/membresia';
 import { useNotificaciones } from '@/features/notificaciones';
@@ -885,8 +885,7 @@ function EstadoSesion({ cargando, error, alReintentar }: EstadoSesionProps) {
     <>
       {cargando ? (
         <View accessibilityLiveRegion="polite" style={estilos.estadoSesion}>
-          <ActivityIndicator accessibilityLabel="Cargando tu cuenta" color={colors.supportBlue} />
-          <Text style={estilos.textoEstadoSesion}>Cargando tu cuenta…</Text>
+          <Esqueleto altoFila={44} etiqueta="Cargando tu cuenta" filas={2} />
         </View>
       ) : null}
 

@@ -1,23 +1,16 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
 import type { CampoSesion, SesionAgenda } from '../domain/agenda';
-import { validarSesion } from '../domain/agenda';
+import { sesionesPrevistas, validarSesion } from '../domain/agenda';
 import { useClasesAdministracion } from '../hooks/useClasesAdministracion';
-import { useCoachesAdministracion } from '../hooks/useCoachesAdministracion';
+import { useInstructores } from '../hooks/useInstructores';
 import {
   useActualizarSesion,
   useCancelarSesion,
@@ -69,6 +62,15 @@ const FORMATO_DIA = new Intl.DateTimeFormat('es-PE', {
   month: 'long',
 });
 
+/** Formato de la vista previa: día de la semana, fecha y hora. */
+const FORMATO_PREVIA = new Intl.DateTimeFormat('es-PE', {
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  month: 'short',
+  weekday: 'short',
+});
+
 const FORMATO_HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
 
 /** Agrupa las sesiones por día para leerlas como una agenda. */
@@ -100,7 +102,7 @@ export function PantallaAgendaAdministracion() {
 
   const sesiones = useSesionesAgenda();
   const clases = useClasesAdministracion();
-  const coaches = useCoachesAdministracion();
+  const coaches = useInstructores();
   const crear = useCrearSesiones();
   const cancelarSesion = useCancelarSesion();
   const actualizarSesion = useActualizarSesion();
@@ -197,6 +199,14 @@ export function PantallaAgendaAdministracion() {
     });
   };
 
+  const previstas = formulario
+    ? sesionesPrevistas(
+        `${formulario.fecha}T${formulario.hora || '00:00'}:00`,
+        formulario.dias,
+        formulario.hasta,
+      )
+    : [];
+
   const enviar = () => {
     if (formulario === null) {
       return;
@@ -267,7 +277,7 @@ export function PantallaAgendaAdministracion() {
           </View>
 
           {sesiones.isPending ? (
-            <ActivityIndicator accessibilityLabel="Cargando la agenda" color={colors.text} />
+            <Esqueleto altoFila={52} etiqueta="Cargando la agenda" filas={4} />
           ) : null}
 
           {sesiones.error ? (
@@ -570,6 +580,24 @@ export function PantallaAgendaAdministracion() {
               )}
             </View>
 
+            <View style={estilos.previa}>
+              <Text style={estilos.etiquetaCampo}>
+                {previstas.length === 1
+                  ? 'Se va a crear 1 sesión'
+                  : `Se van a crear ${previstas.length} sesiones`}
+              </Text>
+              {previstas.slice(0, 4).map((inicio) => (
+                <Text key={inicio} style={estilos.previaFila}>
+                  {FORMATO_PREVIA.format(new Date(inicio))}
+                </Text>
+              ))}
+              {previstas.length > 4 ? (
+                <Text style={estilos.previaFila}>
+                  y {previstas.length - 4} más hasta el {formulario.hasta}
+                </Text>
+              ) : null}
+            </View>
+
             <View style={estilos.acciones}>
               <Boton
                 alPresionar={enviar}
@@ -699,7 +727,7 @@ const estilos = StyleSheet.create({
   },
   filaPrincipal: {
     flexShrink: 1,
-    gap: 2,
+    gap: spacing.xxs,
   },
   nombreFila: {
     ...typography.body,
@@ -717,19 +745,19 @@ const estilos = StyleSheet.create({
   },
   filaDerecha: {
     alignItems: 'flex-end',
-    gap: 4,
+    gap: spacing.xs,
     marginLeft: 'auto',
   },
   accionesFila: {
     flexDirection: 'row',
-    gap: 4,
+    gap: spacing.xs,
   },
   botonFila: {
     borderColor: colors.border,
     borderRadius: radii.sm,
     borderWidth: 1,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: spacing.xxs,
   },
   textoBotonFila: {
     ...typography.label,
@@ -797,6 +825,19 @@ const estilos = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     minHeight: 40,
+  },
+  previa: {
+    backgroundColor: colors.surfaceOverlay,
+    borderColor: colors.divider,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    gap: spacing.xs,
+    padding: spacing.smPlus,
+  },
+  previaFila: {
+    color: colors.textSecondary,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
   },
   acciones: {
     flexDirection: 'row',

@@ -5,7 +5,7 @@ Esta carpeta conserva nombres estructurales en inglés para que sean reconocible
 - `breakpoints.ts`: contrato responsive del socio. Cortes en 768 y 1200 px, anchos de la navegación lateral (248 / 76 px), anchos de contenido (628 / 1128 px) y los hooks que traducen el ancho de la ventana a las banderas del dispositivo y al contenedor centrado del contenido.
 - `colors.ts`: roles de color compartidos. Incluye la paleta de Figma, las veladuras de superficie, los brillos de acción y las veladuras de estado.
 - `radii.ts`: radios de la interfaz (`xs` a `pill`).
-- `spacing.ts`: escala de espaciado común.
+- `spacing.ts`: escala de espaciado común, con `xxs` (2) como extensión documentada para el mínimo entre etiqueta y valor.
 - `typography.ts`: tamaños tipográficos comunes.
 - `index.ts`: superficie pública del tema.
 

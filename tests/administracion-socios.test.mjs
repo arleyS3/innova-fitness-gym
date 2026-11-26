@@ -68,7 +68,7 @@ test('registra el cobro con el monto del plan y el método elegido', async () =>
     planId: 'plan-1',
     precio: 149,
     metodo: 'efectivo',
-    referencia: 'caja-01',
+    referencia: null,
   });
 
   assert.deepEqual(llamada, [
@@ -78,7 +78,7 @@ test('registra el cobro con el monto del plan y el método elegido', async () =>
       p_plan_id: 'plan-1',
       p_monto: 149,
       p_metodo: 'efectivo',
-      p_referencia: 'caja-01',
+      p_referencia: null,
     },
   ]);
 });

@@ -7,6 +7,7 @@ import { Boton } from '@/components/atoms/Boton';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { AvisoModal, useMensajeModal } from '@/components/organisms/ModalDialogo';
 import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { useUsuarioActual } from '@/features/autenticacion';
 import {
   colors,
@@ -118,8 +119,7 @@ export function PantallaMembresia() {
                 accessibilityState={{ busy: true }}
                 style={estilos.cargando}
               >
-                <ActivityIndicator color={colors.action} size="large" />
-                <Text style={estilos.textoCargando}>Cargando tu membresía…</Text>
+                <Esqueleto altoFila={72} etiqueta="Cargando tu membresía" filas={2} />
               </View>
             ) : membresiaQuery.isError ? (
               <View style={estilos.tarjetaError}>

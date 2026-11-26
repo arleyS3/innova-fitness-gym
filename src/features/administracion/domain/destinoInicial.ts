@@ -1,3 +1,6 @@
+/** Roles del personal que abren el panel de gestión en el navegador. */
+const ROLES_PANEL = ['admin', 'staff'];
+
 /** Roles que habilitan la operación de recepción en el teléfono. */
 const ROLES_RECEPCION = ['admin', 'staff'];
 
@@ -8,9 +11,10 @@ export type DestinoInicial =
 /**
  * Decide a dónde entra una cuenta después de iniciar sesión.
  *
- * En web, la administración va al panel y el resto a la app del socio. En el teléfono, el
- * personal de recepción entra a la pantalla de escaneo, un coach entra a su clase y los socios
- * siguen en las pestañas.
+ * En web el panel es el armazón del personal: administración y recepción entran al panel, donde
+ * cada rol ve solo sus módulos, un coach entra a su clase y el socio a sus pestañas. En el
+ * teléfono no hay panel: el personal de recepción entra al escaneo, un coach entra a su clase y
+ * los socios siguen en las pestañas.
  *
  * @param plataforma - `Platform.OS` del dispositivo.
  * @param roles - Roles de la cuenta en `roles_personal`.
@@ -18,7 +22,11 @@ export type DestinoInicial =
  */
 export function calcularDestinoInicial(plataforma: string, roles: string[]): DestinoInicial {
   if (plataforma === 'web') {
-    return roles.includes('admin') ? '/administracion/clases' : '/(socio)/(tabs)';
+    if (roles.some((rol) => ROLES_PANEL.includes(rol))) {
+      return '/administracion/clases';
+    }
+
+    return roles.includes('coach') ? '/mi-clase' : '/(socio)/(tabs)';
   }
 
   if (roles.includes('coach')) {

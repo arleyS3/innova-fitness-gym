@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 
 import {
@@ -155,58 +155,66 @@ export function BarraLateralSocio({ pie }: PropsBarraLateralSocio = {}) {
     >
       {enRail ? null : (
         <View style={estilos.marca}>
-          <Image
-            accessibilityIgnoresInvertColors
-            accessibilityLabel="Innova Fitness"
-            resizeMode="contain"
-            source={require('../../../assets/images/innova-logo-56586a.png')}
-            style={estilos.logo}
-          />
+          <View style={estilos.cajaLogo}>
+            <Image
+              accessibilityIgnoresInvertColors
+              accessibilityLabel="Innova Fitness"
+              resizeMode="contain"
+              source={require('../../../assets/images/innova-logo-56586a.png')}
+              style={estilos.logo}
+            />
+          </View>
         </View>
       )}
 
-      {GRUPOS.map((grupo) => (
-        <View key={grupo.etiqueta} style={estilos.grupo}>
-          {enRail ? null : <Text style={estilos.tituloGrupo}>{grupo.etiqueta}</Text>}
+      <ScrollView
+        contentContainerStyle={estilos.navegacion}
+        showsVerticalScrollIndicator={enRail === false}
+        style={estilos.desplazable}
+      >
+        {GRUPOS.map((grupo) => (
+          <View key={grupo.etiqueta} style={estilos.grupo}>
+            {enRail ? null : <Text style={estilos.tituloGrupo}>{grupo.etiqueta}</Text>}
 
-          {grupo.enlaces.map((enlace) => {
-            const activo = estaActivo(rutaActual, enlace.ruta);
+            {grupo.enlaces.map((enlace) => {
+              const activo = estaActivo(rutaActual, enlace.ruta);
 
-            return (
-              <Pressable
-                accessibilityLabel={`Ir a ${enlace.etiqueta}`}
-                accessibilityRole="link"
-                accessibilityState={{ selected: activo }}
-                key={enlace.ruta}
-                onPress={() => navegacion.navigate(enlace.ruta)}
-                style={[
-                  estilos.enlace,
-                  enRail && estilos.enlaceRail,
-                  activo && estilos.enlaceActivo,
-                ]}
-              >
-                <View style={estilos.cajaIcono}>
-                  <Image
-                    accessible={false}
-                    resizeMode="contain"
-                    source={enlace.icono}
-                    style={[
-                      estilos.icono,
-                      { tintColor: activo ? colors.selection : colors.textMuted },
-                    ]}
-                  />
-                </View>
+              return (
+                <Pressable
+                  accessibilityLabel={`Ir a ${enlace.etiqueta}`}
+                  accessibilityRole="link"
+                  accessibilityState={{ selected: activo }}
+                  key={enlace.ruta}
+                  onPress={() => navegacion.navigate(enlace.ruta)}
+                  style={[
+                    estilos.enlace,
+                    enRail && estilos.enlaceRail,
+                    activo && estilos.enlaceActivo,
+                  ]}
+                >
+                  <View style={estilos.cajaIcono}>
+                    <Image
+                      accessible={false}
+                      resizeMode="contain"
+                      source={enlace.icono}
+                      style={[
+                        estilos.icono,
+                        { tintColor: activo ? colors.selection : colors.textMuted },
+                      ]}
+                    />
+                  </View>
 
-                {enRail ? null : (
-                  <Text style={[estilos.textoEnlace, activo && estilos.textoEnlaceActivo]}>
-                    {enlace.etiqueta}
-                  </Text>
-                )}
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
+                  {enRail ? null : (
+                    <Text style={[estilos.textoEnlace, activo && estilos.textoEnlaceActivo]}>
+                      {enlace.etiqueta}
+                    </Text>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </ScrollView>
 
       {pie ? <View style={estilos.pie}>{pie}</View> : null}
     </View>
@@ -215,6 +223,8 @@ export function BarraLateralSocio({ pie }: PropsBarraLateralSocio = {}) {
 
 const estilos = StyleSheet.create({
   barra: {
+    height: '100%',
+    minHeight: 0,
     backgroundColor: colors.surface,
     borderRightColor: colors.divider,
     borderRightWidth: 1,
@@ -225,15 +235,29 @@ const estilos = StyleSheet.create({
   barraRail: {
     alignItems: 'center',
   },
+  desplazable: {
+    flex: 1,
+    minHeight: 0,
+  },
+  navegacion: {
+    gap: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
   marca: {
     borderBottomColor: colors.divider,
     borderBottomWidth: 1,
     paddingBottom: spacing.md,
     paddingHorizontal: spacing.sm,
+    paddingTop: spacing.xxs,
+  },
+  cajaLogo: {
+    height: 34,
+    width: 91,
   },
   logo: {
-    height: 26,
-    width: 70,
+    // La caja mide 91×34 y la imagen la llena: tamaño explícito, sin depender de `aspectRatio`.
+    height: '100%',
+    width: '100%',
   },
   pie: {
     borderTopColor: colors.divider,

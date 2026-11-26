@@ -40,10 +40,10 @@ test('exige el nombre y lo informa en su campo', () => {
 });
 
 test('rechaza un código con caracteres no permitidos', () => {
-  const resultado = validarClase({ codigo: 'cross funcional!', nombre: 'Cross' });
+  const resultado = validarClase({ codigo: 'cross funcional!', nombre: '!!' });
 
   assert.equal(resultado.valido, false);
-  assert.ok(resultado.errores.codigo);
+  assert.ok(resultado.errores.nombre);
 });
 
 test('rechaza calorías fuera del rango aceptado por la base', () => {

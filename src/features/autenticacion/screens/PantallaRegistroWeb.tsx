@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -34,11 +34,19 @@ export function PantallaRegistroWeb() {
   const [contrasena, setContrasena] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
+  const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const router = useRouter();
   const cache = useQueryClient();
+  // Mismo esquema que valida el envío: si falta algo, la acción queda deshabilitada.
+  const formularioCompleto = esquemaDatosRegistro.safeParse({
+    nombreCompleto: nombre,
+    correo,
+    contrasena,
+    confirmarContrasena: confirmacion,
+  }).success;
 
   async function registrar() {
     setError('');
@@ -98,9 +106,6 @@ export function PantallaRegistroWeb() {
       <Text accessibilityRole="header" style={estilos.tituloTarjeta}>
         Creá tu cuenta
       </Text>
-      <Text style={estilos.subtituloTarjeta}>
-        Es el alta de socios. Las cuentas de coach, administración y personal las crea el gimnasio.
-      </Text>
 
       <CampoConEtiqueta etiqueta="Nombre completo">
         <TextInput
@@ -151,25 +156,49 @@ export function PantallaRegistroWeb() {
             onPress={() => setMostrarContrasena((visible) => !visible)}
             style={estilos.accionCampo}
           >
-            <Text style={estilos.textoAccion}>{mostrarContrasena ? 'Ocultar' : 'Mostrar'}</Text>
+            <Image
+              accessible={false}
+              source={require('../../../../assets/icons/mostrar-contrasena.png')}
+              style={estilos.iconoVisibilidad}
+            />
+            {mostrarContrasena ? <View pointerEvents="none" style={estilos.tachaIcono} /> : null}
           </Pressable>
         </View>
       </CampoConEtiqueta>
 
       <CampoConEtiqueta estilo={estilos.campo} etiqueta="Confirmar contraseña">
-        <TextInput
-          accessibilityLabel="Confirmar contraseña"
-          autoCapitalize="none"
-          autoComplete="new-password"
-          editable={!cargando}
-          onChangeText={setConfirmacion}
-          onSubmitEditing={() => void registrar()}
-          placeholder="Repetí tu contraseña"
-          placeholderTextColor={colors.textMuted}
-          secureTextEntry={!mostrarContrasena}
-          style={estilos.entrada}
-          value={confirmacion}
-        />
+        <View style={estilos.control}>
+          <TextInput
+            accessibilityLabel="Confirmar contraseña"
+            autoCapitalize="none"
+            autoComplete="new-password"
+            editable={!cargando}
+            onChangeText={setConfirmacion}
+            onSubmitEditing={() => void registrar()}
+            placeholder="Repetí tu contraseña"
+            placeholderTextColor={colors.textMuted}
+            secureTextEntry={!mostrarConfirmacion}
+            style={[estilos.entrada, estilos.entradaConAccion]}
+            value={confirmacion}
+          />
+          <Pressable
+            accessibilityLabel={
+              mostrarConfirmacion
+                ? 'Ocultar confirmación de contraseña'
+                : 'Mostrar confirmación de contraseña'
+            }
+            accessibilityRole="button"
+            onPress={() => setMostrarConfirmacion((visible) => !visible)}
+            style={estilos.accionCampo}
+          >
+            <Image
+              accessible={false}
+              source={require('../../../../assets/icons/mostrar-contrasena.png')}
+              style={estilos.iconoVisibilidad}
+            />
+            {mostrarConfirmacion ? <View pointerEvents="none" style={estilos.tachaIcono} /> : null}
+          </Pressable>
+        </View>
       </CampoConEtiqueta>
 
       {error ? (
@@ -181,6 +210,7 @@ export function PantallaRegistroWeb() {
       <Boton
         alPresionar={() => void registrar()}
         cargando={cargando}
+        deshabilitado={!formularioCompleto}
         estilo={estilos.cta}
         titulo="CREAR CUENTA"
       />
@@ -223,12 +253,7 @@ const estilos = StyleSheet.create({
   tituloTarjeta: {
     ...typography.subtitle,
     color: colors.text,
-  },
-  subtituloTarjeta: {
-    ...typography.body,
-    color: colors.textMuted,
     marginBottom: spacing.md,
-    marginTop: spacing.xs,
   },
   campo: {
     marginTop: spacing.sm,
@@ -247,20 +272,28 @@ const estilos = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   entradaConAccion: {
-    paddingRight: 88,
+    paddingRight: 52,
   },
   accionCampo: {
     alignItems: 'center',
     height: 44,
     justifyContent: 'center',
     position: 'absolute',
-    right: 4,
+    right: 8,
     top: 2,
-    width: 76,
+    width: 24,
   },
-  textoAccion: {
-    ...typography.label,
-    color: colors.supportBlue,
+  iconoVisibilidad: {
+    height: 13,
+    tintColor: colors.textMuted,
+    width: 18,
+  },
+  tachaIcono: {
+    backgroundColor: colors.textMuted,
+    height: 1,
+    position: 'absolute',
+    transform: [{ rotate: '-35deg' }],
+    width: 20,
   },
   error: {
     ...typography.label,

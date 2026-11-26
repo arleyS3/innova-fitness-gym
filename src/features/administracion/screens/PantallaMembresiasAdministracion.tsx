@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
@@ -19,7 +20,8 @@ import type { MetodoPago, SocioMembresia } from '../domain/SocioMembresia';
 import type { CampoPlan } from '../domain/validacionPlan';
 import { codigoDesdeNombre, validarPlan } from '../domain/validacionPlan';
 import { useGuardarPlan, usePlanesAdministracion } from '../hooks/usePlanesAdministracion';
-import { useCobrarMembresia, useSociosMembresia } from '../hooks/useSociosMembresia';
+import { useCobrarMembresia } from '../hooks/useSociosMembresia';
+import { useSociosPaginados } from '../hooks/useSociosPaginados';
 
 /** Ancho a partir del cual el panel muestra las listas y el formulario en dos columnas. */
 const ANCHO_DOS_COLUMNAS = 900;
@@ -43,7 +45,6 @@ type FormularioCobro = {
   socio: SocioMembresia;
   planId: string;
   metodo: MetodoPago;
-  referencia: string;
 };
 
 const PLAN_VACIO: FormularioPlan = {
@@ -75,7 +76,9 @@ export function PantallaMembresiasAdministracion() {
 
   const planes = usePlanesAdministracion();
   const guardarPlan = useGuardarPlan();
-  const socios = useSociosMembresia();
+  const [pestana, setPestana] = useState<'planes' | 'socios'>('socios');
+  const [busqueda, setBusqueda] = useState('');
+  const socios = useSociosPaginados(busqueda);
   const cobrar = useCobrarMembresia();
 
   const [formularioPlan, setFormularioPlan] = useState<FormularioPlan | null>(null);
@@ -119,7 +122,6 @@ export function PantallaMembresiasAdministracion() {
       socio,
       planId: primerPlanActivo?.id ?? '',
       metodo: 'efectivo',
-      referencia: '',
     });
     setAviso(null);
   };
@@ -164,11 +166,6 @@ export function PantallaMembresiasAdministracion() {
       return;
     }
 
-    if (cobro.referencia.trim().length === 0) {
-      setErrorCobro('Escribí una referencia del cobro');
-      return;
-    }
-
     setErrorCobro(null);
     cobrar.mutate(
       {
@@ -176,7 +173,7 @@ export function PantallaMembresiasAdministracion() {
         planId: plan.id,
         precio: plan.precio,
         metodo: cobro.metodo,
-        referencia: cobro.referencia.trim(),
+        referencia: null,
       },
       {
         onSuccess: () => {
@@ -208,7 +205,39 @@ export function PantallaMembresiasAdministracion() {
             Planes del gimnasio y estado de cada socio. Los cobros se registran en mostrador.
           </Text>
         </View>
-        <Boton etiquetaAccesible="Crear un plan" alPresionar={abrirNuevoPlan} titulo="Nuevo plan" />
+        {pestana === 'planes' ? (
+          <Boton
+            etiquetaAccesible="Crear un plan"
+            alPresionar={abrirNuevoPlan}
+            titulo="Nuevo plan"
+          />
+        ) : null}
+      </View>
+
+      <View accessibilityRole="tablist" style={estilos.pestanas}>
+        {(
+          [
+            { id: 'socios', etiqueta: 'Socios' },
+            { id: 'planes', etiqueta: 'Planes' },
+          ] as const
+        ).map((opcion) => {
+          const activa = pestana === opcion.id;
+
+          return (
+            <Pressable
+              accessibilityLabel={`Ver ${opcion.etiqueta}`}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: activa }}
+              key={opcion.id}
+              onPress={() => setPestana(opcion.id)}
+              style={[estilos.pestana, activa && estilos.pestanaActiva]}
+            >
+              <Text style={[estilos.pestanaTexto, activa && estilos.pestanaTextoActivo]}>
+                {opcion.etiqueta}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       {aviso ? (
@@ -231,114 +260,132 @@ export function PantallaMembresiasAdministracion() {
 
       <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
         <View style={estilos.columnaLista}>
-          <View style={estilos.filaSecundaria}>
-            <Text style={estilos.subtitulo}>Planes</Text>
-            <Text style={estilos.contador}>
-              {planes.data ? `${planes.data.length} planes` : ''}
-            </Text>
-          </View>
-
-          {planes.isPending ? (
-            <ActivityIndicator accessibilityLabel="Cargando planes" color={colors.text} />
-          ) : null}
-
-          {planes.error ? (
-            <View style={estilos.bloqueError}>
-              <Text style={estilos.errorGeneral}>No se pudieron leer los planes</Text>
-              <Text style={estilos.detalleError}>{planes.error.message}</Text>
-              <Boton
-                alPresionar={() => void planes.refetch()}
-                titulo="Reintentar"
-                variante="secundario"
-              />
-            </View>
-          ) : null}
-
-          {planes.data?.length === 0 ? (
-            <Text style={estilos.vacio}>Todavía no hay planes. Creá el primero.</Text>
-          ) : null}
-
-          {planes.data?.map((plan) => (
-            <Pressable
-              accessibilityLabel={`Editar plan ${plan.nombre}`}
-              accessibilityRole="button"
-              key={plan.id}
-              onPress={() => abrirEdicionPlan(plan)}
-              style={({ pressed }) => [estilos.fila, pressed && estilos.filaPresionada]}
-            >
-              <View style={estilos.filaPrincipal}>
-                <Text style={estilos.nombreFila}>{plan.nombre}</Text>
-                <Text style={estilos.metaFila}>
-                  {plan.codigo} ·{' '}
-                  {plan.periodoMeses === 1 ? 'mensual' : `${plan.periodoMeses} meses`}
-                  {plan.beneficios.length > 0 ? ` · ${plan.beneficios.length} beneficios` : ''}
+          {pestana === 'planes' ? (
+            <>
+              <View style={estilos.filaSecundaria}>
+                <Text style={estilos.subtitulo}>Planes</Text>
+                <Text style={estilos.contador}>
+                  {planes.data ? `${planes.data.length} planes` : ''}
                 </Text>
               </View>
-              <View style={estilos.filaDerecha}>
-                <Text style={estilos.precio}>{formatearPrecio(plan.precio)}</Text>
-                <Text style={plan.activo ? estilos.estadoActiva : estilos.estadoInactiva}>
-                  {plan.activo ? 'Activo' : 'Inactivo'}
-                </Text>
-              </View>
-            </Pressable>
-          ))}
 
-          <View style={[estilos.filaSecundaria, estilos.separador]}>
-            <Text style={estilos.subtitulo}>Socios</Text>
-            <Text style={estilos.contador}>
-              {socios.data ? `${socios.data.length} socios` : ''}
-            </Text>
-          </View>
+              {planes.isPending ? (
+                <Esqueleto altoFila={48} etiqueta="Cargando planes" filas={4} />
+              ) : null}
 
-          {socios.isPending ? (
-            <ActivityIndicator accessibilityLabel="Cargando socios" color={colors.text} />
-          ) : null}
+              {planes.error ? (
+                <View style={estilos.bloqueError}>
+                  <Text style={estilos.errorGeneral}>No se pudieron leer los planes</Text>
+                  <Text style={estilos.detalleError}>{planes.error.message}</Text>
+                  <Boton
+                    alPresionar={() => void planes.refetch()}
+                    titulo="Reintentar"
+                    variante="secundario"
+                  />
+                </View>
+              ) : null}
 
-          {socios.error ? (
-            <View style={estilos.bloqueError}>
-              <Text style={estilos.errorGeneral}>No se pudieron leer los socios</Text>
-              <Text style={estilos.detalleError}>{socios.error.message}</Text>
-              <Boton
-                alPresionar={() => void socios.refetch()}
-                titulo="Reintentar"
-                variante="secundario"
-              />
-            </View>
-          ) : null}
+              {planes.data?.length === 0 ? (
+                <Text style={estilos.vacio}>Todavía no hay planes. Creá el primero.</Text>
+              ) : null}
 
-          {socios.data?.length === 0 ? (
-            <Text style={estilos.vacio}>Todavía no hay socios registrados.</Text>
-          ) : null}
-
-          {socios.data?.map((socio) => (
-            <View key={socio.userId} style={estilos.fila}>
-              <View style={estilos.filaPrincipal}>
-                <Text style={estilos.nombreFila}>{socio.nombre}</Text>
-                <Text style={estilos.metaFila}>
-                  {socio.plan ? `${socio.plan} · hasta ${socio.vigenteHasta}` : 'Sin membresía'}
-                </Text>
-              </View>
-              <View style={estilos.filaDerecha}>
-                <Text
-                  style={[
-                    estilos.estadoSocio,
-                    socio.estado === 'vigente' && estilos.estadoActiva,
-                    socio.estado === 'vencida' && estilos.estadoVencida,
-                  ]}
-                >
-                  {socio.estado}
-                </Text>
+              {planes.data?.map((plan) => (
                 <Pressable
-                  accessibilityLabel={`Cobrar membresía a ${socio.nombre}`}
+                  accessibilityLabel={`Editar plan ${plan.nombre}`}
                   accessibilityRole="button"
-                  onPress={() => abrirCobro(socio)}
-                  style={({ pressed }) => [estilos.cobrar, pressed && estilos.filaPresionada]}
+                  key={plan.id}
+                  onPress={() => abrirEdicionPlan(plan)}
+                  style={({ pressed }) => [estilos.fila, pressed && estilos.filaPresionada]}
                 >
-                  <Text style={estilos.textoCobrar}>Cobrar</Text>
+                  <View style={estilos.filaPrincipal}>
+                    <Text style={estilos.nombreFila}>{plan.nombre}</Text>
+                    <Text style={estilos.metaFila}>
+                      {plan.periodoMeses === 1 ? 'mensual' : `${plan.periodoMeses} meses`}
+                      {plan.beneficios.length > 0 ? ` · ${plan.beneficios.length} beneficios` : ''}
+                    </Text>
+                  </View>
+                  <View style={estilos.filaDerecha}>
+                    <Text style={estilos.precio}>{formatearPrecio(plan.precio)}</Text>
+                    <Text style={plan.activo ? estilos.estadoActiva : estilos.estadoInactiva}>
+                      {plan.activo ? 'Activo' : 'Inactivo'}
+                    </Text>
+                  </View>
                 </Pressable>
+              ))}
+            </>
+          ) : null}
+
+          {pestana === 'socios' ? (
+            <>
+              <View style={estilos.filaSecundaria}>
+                <Text style={estilos.subtitulo}>Socios</Text>
+                <Text style={estilos.contador}>
+                  {socios.cargando
+                    ? ''
+                    : `${socios.socios.length}${socios.hayMas ? '+' : ''} socios`}
+                </Text>
               </View>
-            </View>
-          ))}
+
+              {socios.cargando ? (
+                <ActivityIndicator accessibilityLabel="Cargando socios" color={colors.text} />
+              ) : null}
+
+              <View style={estilos.buscadorFila}>
+                <Campo
+                  etiqueta="Buscar socio"
+                  onChangeText={setBusqueda}
+                  placeholder="Nombre o correo"
+                  value={busqueda}
+                />
+              </View>
+
+              {socios.error ? (
+                <View style={estilos.bloqueError}>
+                  <Text style={estilos.errorGeneral}>No se pudieron leer los socios</Text>
+                  <Text style={estilos.detalleError}>{socios.error.message}</Text>
+                  <Boton
+                    alPresionar={() => void socios.recargar()}
+                    titulo="Reintentar"
+                    variante="secundario"
+                  />
+                </View>
+              ) : null}
+
+              {!socios.cargando && socios.socios.length === 0 ? (
+                <Text style={estilos.vacio}>Todavía no hay socios registrados.</Text>
+              ) : null}
+
+              {socios.socios.map((socio) => (
+                <View key={socio.userId} style={estilos.fila}>
+                  <View style={estilos.filaPrincipal}>
+                    <Text style={estilos.nombreFila}>{socio.nombre}</Text>
+                    <Text style={estilos.metaFila}>
+                      {socio.plan ? `${socio.plan} · hasta ${socio.vigenteHasta}` : 'Sin membresía'}
+                    </Text>
+                  </View>
+                  <View style={estilos.filaDerecha}>
+                    <Text
+                      style={[
+                        estilos.estadoSocio,
+                        socio.estado === 'vigente' && estilos.estadoActiva,
+                        socio.estado === 'vencida' && estilos.estadoVencida,
+                      ]}
+                    >
+                      {socio.estado}
+                    </Text>
+                    <Pressable
+                      accessibilityLabel={`Cobrar membresía a ${socio.nombre}`}
+                      accessibilityRole="button"
+                      onPress={() => abrirCobro(socio)}
+                      style={({ pressed }) => [estilos.cobrar, pressed && estilos.filaPresionada]}
+                    >
+                      <Text style={estilos.textoCobrar}>Cobrar</Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+            </>
+          ) : null}
         </View>
 
         {formularioPlan ? (
@@ -486,17 +533,6 @@ export function PantallaMembresiasAdministracion() {
                   </View>
                 </View>
 
-                <Campo
-                  etiqueta="Referencia"
-                  onChangeText={(texto) =>
-                    setCobro((actual) =>
-                      actual === null ? actual : { ...actual, referencia: texto },
-                    )
-                  }
-                  placeholder="caja-01"
-                  value={cobro.referencia}
-                />
-
                 <Text style={estilos.total}>
                   Total a cobrar: {planElegido ? formatearPrecio(planElegido.precio) : '—'}
                 </Text>
@@ -599,6 +635,34 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing.xs,
   },
+  buscadorFila: {
+    marginBottom: spacing.sm,
+  },
+  pestanas: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  pestana: {
+    borderColor: colors.divider,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+    paddingHorizontal: spacing.lg,
+  },
+  pestanaActiva: {
+    backgroundColor: colors.selectionVeilStrong,
+    borderColor: colors.selectionLine,
+  },
+  pestanaTexto: {
+    color: colors.textSecondary,
+    fontFamily: typography.button.fontFamily,
+    fontSize: 13,
+  },
+  pestanaTextoActivo: {
+    color: colors.text,
+  },
   separador: {
     marginTop: spacing.lg,
   },
@@ -625,11 +689,11 @@ const estilos = StyleSheet.create({
   },
   filaPrincipal: {
     flexShrink: 1,
-    gap: 2,
+    gap: spacing.xxs,
   },
   filaDerecha: {
     alignItems: 'flex-end',
-    gap: 4,
+    gap: spacing.xs,
   },
   nombreFila: {
     ...typography.body,

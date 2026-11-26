@@ -38,13 +38,14 @@ select throws_ok(
   'recepción no puede crear planes'
 );
 
-select throws_ok(
+-- S5 quedó reemplazado por S9: recepción programa sesiones con la capacidad
+-- `programar_sesiones`; lo que sigue vedado es escribir el catálogo y los precios.
+select lives_ok(
   $$insert into public.sesiones_clase (clase_id, inicio, fin, cupo, instructor_id)
-    values (gen_random_uuid(), now() + interval '1 day', now() + interval '1 day 1 hour', 10,
-            '20000000-0000-4000-8000-000000000002')$$,
-  '42501',
-  null,
-  'recepción no puede programar sesiones'
+    select id, now() + interval '2 days', now() + interval '2 days 1 hour', 10,
+           '20000000-0000-4000-8000-000000000002'
+    from public.clases limit 1$$,
+  'recepción programa sesiones con la capacidad encendida'
 );
 
 reset role;

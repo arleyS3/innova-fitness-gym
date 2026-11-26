@@ -20,6 +20,10 @@ export default function RaizWeb({ children }: { children: ReactNode }) {
 }
 
 const fondoWeb = `
+html {
+  background-color: ${colors.background};
+}
+
 body {
   background-color: ${colors.background};
 }

@@ -5,6 +5,7 @@ import { obtenerClienteSupabase } from '@/services/supabaseClient';
 import { SupabaseAgendaRepository } from '../data/SupabaseAgendaRepository';
 import type { EntradaSesion, SesionAgenda } from '../domain/agenda';
 
+/** Clave de la consulta que resuelve agendaadministracion del panel. */
 export const claveAgendaAdministracion = ['administracion', 'agenda'] as const;
 
 /** Lee las sesiones próximas de la agenda. */

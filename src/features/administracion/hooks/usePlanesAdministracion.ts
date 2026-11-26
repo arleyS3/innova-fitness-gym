@@ -5,6 +5,7 @@ import { obtenerClienteSupabase } from '@/services/supabaseClient';
 import { SupabasePlanRepository } from '../data/SupabasePlanRepository';
 import type { EntradaPlan, Plan } from '../domain/Plan';
 
+/** Clave de la consulta que resuelve planesadministracion del panel. */
 export const clavePlanesAdministracion = ['administracion', 'planes'] as const;
 
 /** Lee el catálogo de planes para el panel. */

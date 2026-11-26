@@ -1,6 +1,7 @@
+import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, { Text as SvgText } from 'react-native-svg';
 
 import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
@@ -52,19 +53,17 @@ export function VitrinaAccesoWeb({
           style={[estilos.vitrina, dosColumnas ? estilos.vitrinaAncha : estilos.vitrinaApilada]}
           testID="vitrina-marca"
         >
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <Svg height="100%" width="100%">
-              <Defs>
-                <LinearGradient id="degradadoAccion" x1="0" x2="0.45" y1="0" y2="1">
-                  <Stop offset="0" stopColor={colors.surface} />
-                  <Stop offset="0.34" stopColor="#1B0F4A" />
-                  <Stop offset="0.72" stopColor={colors.actionGradientMid} />
-                  <Stop offset="1" stopColor={colors.action} />
-                </LinearGradient>
-              </Defs>
-              <Rect fill="url(#degradadoAccion)" height="100%" width="100%" x="0" y="0" />
-            </Svg>
-          </View>
+          {/* Degradado en CSS puro: es una pantalla web y así no depende de medir el contenedor,
+              que en una navegación interna se montaba en 0×0 hasta un relayout. */}
+          {createElement('div', {
+            'aria-hidden': true,
+            style: {
+              backgroundImage:
+                'linear-gradient(158deg, #0B0D1D 0%, #1B0F4A 34%, #4E22CC 72%, #6D11AD 100%)',
+              inset: 0,
+              position: 'absolute',
+            },
+          })}
 
           <View pointerEvents="none" style={estilos.firma}>
             <Svg
@@ -158,7 +157,8 @@ const estilos = StyleSheet.create({
     minHeight: 720,
   },
   vitrina: {
-    backgroundColor: colors.surface,
+    // Respaldo del degradado: si el SVG aún no midió, la columna no queda en superficie lisa.
+    backgroundColor: colors.actionGradientMid,
     borderRadius: radii.xl,
     justifyContent: 'space-between',
     overflow: 'hidden',

@@ -133,6 +133,37 @@ export function fechasDeRepeticion(inicio: Date, dias: number[], hasta: Date): D
  * @param campos - Valores del formulario tal como los escribió la persona.
  * @returns El valor normalizado junto con los errores por campo.
  */
+/**
+ * Calcula las sesiones que se van a crear con una repetición.
+ *
+ * Es la vista previa del formulario: antes de programar, la persona ve cuántas sesiones va a
+ * crear y cuáles son, sin escribir fechas a mano ni adivinarlas.
+ *
+ * @param inicio - Fecha y hora de la primera sesión, en ISO local (`AAAA-MM-DDTHH:MM:00`).
+ * @param dias - Días de la semana elegidos, con 0 para domingo.
+ * @param hasta - Último día del rango, en ISO corto.
+ * @returns Los inicios previstos en ISO; con un solo día, la sesión inicial.
+ */
+export function sesionesPrevistas(inicio: string, dias: number[], hasta: string): string[] {
+  const desde = new Date(inicio);
+  const fin = new Date(hasta);
+
+  if (Number.isNaN(desde.getTime()) || Number.isNaN(fin.getTime())) {
+    return [];
+  }
+
+  return fechasDeRepeticion(desde, dias, fin).map((fecha) => fecha.toISOString());
+}
+
+/**
+ * Valida y normaliza una sesión antes de programarla.
+ *
+ * Replica las restricciones de la base para que el error se vea junto al campo y no como un
+ * rechazo genérico del servidor.
+ *
+ * @param campos - Valores del formulario tal como se escribieron.
+ * @returns El valor normalizado junto con los errores por campo.
+ */
 export function validarSesion(campos: CamposSesion): ValidacionSesion {
   const errores: Partial<Record<CampoSesion, string>> = {};
   const claseId = (campos.claseId ?? '').trim();

@@ -8,6 +8,8 @@ import {
   Text,
   View,
 } from 'react-native';
+
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -215,8 +217,7 @@ export function PantallaReservaConfirmada() {
               accessibilityLiveRegion="polite"
               style={[estilos.estadoTicket, esEscritorio && estilos.columnaEnFila]}
             >
-              <ActivityIndicator color={colors.supportBlue} size="small" />
-              <Text style={estilos.textoEstadoTicket}>Cargando tu reserva…</Text>
+              <Esqueleto altoFila={96} etiqueta="Cargando tu reserva" filas={2} />
             </View>
           ) : sesion && horario ? (
             <View style={[estilos.ticket, esEscritorio && estilos.columnaEnFila]}>
