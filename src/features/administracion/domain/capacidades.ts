@@ -157,7 +157,10 @@ export const ROLES_SISTEMA = ['admin', 'socio'] as const;
 const CAPACIDADES_POR_ROL: Record<string, readonly Capacidad[]> = {
   admin: CAPACIDADES.map((capacidad) => capacidad.id),
   staff: ['cobrar_membresia', 'registrar_ingreso', 'programar_sesiones', 'ver_catalogo'],
-  coach: ['cancelar_sesion', 'marcar_asistencia'],
+  // El coach no usa el panel: trabaja en `/mi-clase`, que se resuelve por rol y por la sesión
+  // que dicta, nunca por una capacidad. La clave se deja vacía en vez de borrarla para que el
+  // mapa siga diciendo que el rol existe y que no aporta ningún módulo del panel.
+  coach: [],
   socio: [],
 };
 

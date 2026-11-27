@@ -56,8 +56,8 @@ select throws_ok(
 -- Las capacidades de la sesión salen de la base, no de un mapa del cliente.
 select is(
   public.mis_capacidades(),
-  array['cancelar_sesion', 'marcar_asistencia'],
-  'el coach ve sus dos capacidades'
+  '{}'::text[],
+  'el coach no tiene capacidades de panel'
 );
 
 set local request.jwt.claim.sub = '90000000-0000-4000-8000-000000000002';

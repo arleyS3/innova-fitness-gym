@@ -22,10 +22,10 @@ test('recepción ve el catálogo y la agenda, pero no los permisos', () => {
   );
 });
 
-test('un coach solo ve la agenda', () => {
+test('un coach no ve ningún módulo del panel', () => {
   assert.deepEqual(
     modulosDelPanel(['coach']).map((modulo) => modulo.etiqueta),
-    ['Agenda'],
+    [],
   );
 });
 

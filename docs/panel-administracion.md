@@ -74,18 +74,23 @@ recibe precios, equipo ni permisos.
 | ------- | ------------------------------------------------------------------------------ |
 | `admin` | Las trece.                                                                     |
 | `staff` | `cobrar_membresia`, `registrar_ingreso`, `programar_sesiones`, `ver_catalogo`. |
-| `coach` | `cancelar_sesion`, `marcar_asistencia`.                                        |
+| `coach` | Ninguna: no usa el panel, trabaja en `/mi-clase`.                              |
 | `socio` | Ninguna: no usa el panel.                                                      |
 
 La semilla es el punto de partida, no la verdad vigente: lo que manda es `rol_capacidad`, y el
 panel cambia esa tabla con interruptores.
+
+El coach llegó a tener `cancelar_sesion` y `marcar_asistencia`, y se le quitaron con la migración
+`20261125060100_coach_sin_capacidades_de_agenda.sql`: las dos solo abrían módulos del panel, que
+no es su superficie. Su escáner de `/mi-clase` no depende de ninguna capacidad, porque
+`registrar_asistencia_por_pase` se ata a quien dicta la sesión.
 
 ## Lo que cambió para recepción
 
 - Recepción **lista socios y cobra membresías** con `cobrar_membresia`.
 - Recepción **programa y edita sesiones** con `programar_sesiones`. Cancelar una sesión y
   cancelar la reserva de un socio son capacidades aparte: la semilla da `cancelar_sesion` a
-  administración y coach, y `cancelar_reserva` solo a administración.
+  administración y `cancelar_reserva` también solo a administración.
 - Precios, catálogo y equipo siguen en administración: escribir `clases` o `planes_membresia`
   exige `editar_catalogo`, y ver el equipo o los permisos exige `gestionar_equipo` o
   `gestionar_permisos`.
@@ -150,8 +155,11 @@ ofrece: el equipo se administra en `/administracion/equipo`.
 
 - Lista las próximas sesiones agrupadas por día, con hora, clase, sala, instructor y cupo.
 - Cada sesión se puede **editar** (cupo, sala e instructor) o **cancelar**. Cancelar borra la
-  sesión y exige `cancelar_sesion`: con la semilla, administración puede y recepción no. Se
-  bloquea si la sesión ya tiene reservas: primero hay que avisar a los socios.
+  sesión y exige `cancelar_sesion`: con la semilla, administración puede y recepción no. El coach
+  tampoco puede cancelar una sesión, porque no le queda ninguna capacidad de panel; su pantalla
+  es `/mi-clase`, y administración puede concederle la capacidad a recepción desde Roles y
+  permisos.
+  Se bloquea si la sesión ya tiene reservas: primero hay que avisar a los socios.
 - «Nueva sesión» pide clase, instructor, sala, fecha, hora, duración y cupo.
 - La **repetición** genera una sesión por cada día elegido entre la fecha inicial y el corte,
   ambas inclusive, con un tope de 60 sesiones. Sin días elegidos se crea una sola.

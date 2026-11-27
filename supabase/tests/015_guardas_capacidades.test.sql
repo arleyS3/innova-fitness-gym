@@ -1,13 +1,15 @@
 begin;
 
-select plan(12);
+select plan(14);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
   ('60000000-0000-4000-8000-000000000001', 'admin-guardas@test.invalid', '{"full_name":"Admin Guardas"}'),
   ('60000000-0000-4000-8000-000000000002', 'staff-guardas@test.invalid', '{"full_name":"Recepción Guardas"}'),
   ('60000000-0000-4000-8000-000000000003', 'coach-guardas@test.invalid', '{"full_name":"Coach Guardas"}'),
-  ('60000000-0000-4000-8000-000000000005', 'socio-guardas@test.invalid', '{"full_name":"Socio Guardas"}');
+  ('60000000-0000-4000-8000-000000000005', 'socio-guardas@test.invalid', '{"full_name":"Socio Guardas"}'),
+  ('60000000-0000-4000-8000-000000000004', 'coach-sin-panel@test.invalid', '{"full_name":"Coach Sin Panel"}'),
+  ('60000000-0000-4000-8000-000000000006', 'vigia-guardas@test.invalid', '{"full_name":"Vigía Guardas"}');
 
 insert into public.roles_personal (user_id, rol)
 values
@@ -120,6 +122,28 @@ select throws_ok(
   null,
   'el coach no lista socios'
 );
+
+-- El coach vive sin capacidades de panel y aun así se asigna: su pantalla es `/mi-clase`.
+reset role;
+
+select lives_ok(
+  $$insert into public.roles_personal (user_id, rol)
+    values ('60000000-0000-4000-8000-000000000004', 'coach')$$,
+  'el coach se asigna aunque no tenga capacidades de panel'
+);
+
+-- La excepción es solo el coach: cualquier otro rol sin capacidades sigue rechazado.
+insert into public.roles (id, nombre) values ('vigia', 'Vigía');
+
+select throws_ok(
+  $$insert into public.roles_personal (user_id, rol)
+    values ('60000000-0000-4000-8000-000000000006', 'vigia')$$,
+  '42501',
+  'El rol vigia no tiene capacidades: encendé al menos una antes de asignarlo',
+  'un rol sin capacidades fuera de la lista sigue sin asignarse'
+);
+
+set local role authenticated;
 
 -- La reserva de otra persona solo la cancela quien tiene la capacidad.
 set local request.jwt.claim.sub = '60000000-0000-4000-8000-000000000002';

@@ -41,8 +41,8 @@ test('recepción ve mostrador, membresías, socios y catálogo de lectura, pero 
   assert.equal(puede(capacidades, 'gestionar_equipo'), false);
 });
 
-test('un coach ve hoy y agenda, no membresías ni catálogo', () => {
-  assert.deepEqual(modulosVisibles(capacidadesDeRoles(['coach'])), ['hoy', 'agenda']);
+test('un coach no ve ningún módulo del panel: trabaja en /mi-clase, no en la administración', () => {
+  assert.deepEqual(modulosVisibles(capacidadesDeRoles(['coach'])), []);
 });
 
 test('un rol nuevo con las capacidades de recepción ve exactamente lo mismo que recepción', () => {
@@ -59,8 +59,14 @@ test('una cuenta con dos roles suma las capacidades sin repetirlas', () => {
   const capacidades = capacidadesDeRoles(['coach', 'staff']);
 
   assert.equal(new Set(capacidades).size, capacidades.length);
-  assert.equal(puede(capacidades, 'marcar_asistencia'), true);
+  assert.equal(
+    puede(capacidades, 'marcar_asistencia'),
+    false,
+    'recepción nunca tuvo marcar_asistencia y el coach ya no la aporta: la asistencia se registra por pase, no por capacidad',
+  );
   assert.equal(puede(capacidades, 'cobrar_membresia'), true);
+  // Sumar el coach a una cuenta no cuesta ningún permiso: el resultado es exactamente recepción.
+  assert.deepEqual(capacidades, capacidadesDeRoles(['staff']));
 });
 
 test('una capacidad apagada no se puede usar', () => {
@@ -71,6 +77,13 @@ test('una capacidad apagada no se puede usar', () => {
 test('un rol desconocido sin capacidades no ve ningún módulo', () => {
   assert.deepEqual(capacidadesDeRoles(['inventado']), []);
   assert.deepEqual(modulosVisibles(capacidadesDeRoles(['inventado'])), []);
+});
+
+test('el coach no tiene capacidades de panel y no abre ningún módulo', () => {
+  const capacidades = capacidadesDeRoles(['coach']);
+
+  assert.deepEqual(capacidades, []);
+  assert.deepEqual(modulosVisibles(capacidades), []);
 });
 
 test('administración y socio son roles de sistema', () => {

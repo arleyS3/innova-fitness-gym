@@ -56,8 +56,8 @@ group by rol
 order by rol;
 ```
 
-Esperado: `admin` con 13, `coach` con 2 y `staff` con 4. `socio` no aparece porque no tiene
-ninguna.
+Esperado: `admin` con 13 y `staff` con 4. `coach` y `socio` no aparecen porque no tienen
+ninguna: el coach trabaja en `/mi-clase`, que no se abre por capacidad de panel.
 
 ## Smoke automático
 
