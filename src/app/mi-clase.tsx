@@ -1,3 +1,3 @@
-import { PantallaMiClase } from '@/features/mi-clase';
+import { RutaMiClase } from '@/features/mi-clase';
 
-export default PantallaMiClase;
+export default RutaMiClase;
