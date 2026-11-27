@@ -37,26 +37,28 @@ Semilla de capacidades:
 | ------- | ------------------------------------------------------------------------------ |
 | `admin` | Las trece.                                                                     |
 | `staff` | `cobrar_membresia`, `registrar_ingreso`, `programar_sesiones`, `ver_catalogo`. |
-| `coach` | `cancelar_sesion`, `marcar_asistencia`.                                        |
+| `coach` | Ninguna: no usa el panel, trabaja en `/mi-clase`.                              |
 | `socio` | Ninguna: no usa el panel.                                                      |
 
 La semilla replica el comportamiento de los roles en el momento de la migración. Después manda
 `rol_capacidad`: lo que se encienda o apague en el panel es lo que la base permite en la
-siguiente operación.
+siguiente operación. El coach perdió `cancelar_sesion` y `marcar_asistencia` en
+`20261125060100_coach_sin_capacidades_de_agenda.sql`, porque las dos abren módulos del panel y el
+coach trabaja en `/mi-clase`.
 
 ## Protecciones
 
-| Guarda               | Qué rechaza                                                    |
-| -------------------- | -------------------------------------------------------------- |
-| Rol de sistema       | Eliminarlo o renombrarlo (`admin`, `socio`).                   |
-| Rol con personas     | Eliminarlo mientras tenga filas en `roles_personal`.           |
-| Identificador        | Cambiarlo: hay que crear otro rol.                             |
-| Rol sin capacidades  | Asignarlo a una persona.                                       |
-| Último administrador | Quitarle el rol `admin` a la única cuenta que lo tiene.        |
-| Capacidad fija       | Encenderla o apagarla fuera de una migración.                  |
-| Capacidad exclusiva  | Otorgarla a un rol que no sea `admin`.                         |
-| Rol inexistente      | Asignarlo: «El rol `<id>` no existe».                          |
-| Cambio de capacidad  | Que un alta o baja quede sin registro en `permisos_historial`. |
+| Guarda               | Qué rechaza                                                             |
+| -------------------- | ----------------------------------------------------------------------- |
+| Rol de sistema       | Eliminarlo o renombrarlo (`admin`, `socio`).                            |
+| Rol con personas     | Eliminarlo mientras tenga filas en `roles_personal`.                    |
+| Identificador        | Cambiarlo: hay que crear otro rol.                                      |
+| Rol sin capacidades  | Asignarlo a una persona (`coach` es la excepción: vive en `/mi-clase`). |
+| Último administrador | Quitarle el rol `admin` a la única cuenta que lo tiene.                 |
+| Capacidad fija       | Encenderla o apagarla fuera de una migración.                           |
+| Capacidad exclusiva  | Otorgarla a un rol que no sea `admin`.                                  |
+| Rol inexistente      | Asignarlo: «El rol `<id>` no existe».                                   |
+| Cambio de capacidad  | Que un alta o baja quede sin registro en `permisos_historial`.          |
 
 Cada fila del historial guarda el rol, la capacidad, si se otorgó o se revocó, quién lo hizo y
 cuándo. Además, cuando una migración agrega una capacidad nueva, se otorga sola a `admin`: la
@@ -80,6 +82,10 @@ Sin una fila en `roles_personal`, el servidor responde que falta el permiso y no
 | Escribir `roles` y `rol_capacidad`                   | `gestionar_permisos`. Leer `roles` está abierto.     |
 | `cancelar_reserva(reserva)`                          | La propia reserva, o `cancelar_reserva` si es ajena. |
 | `registrar_asistencia_por_pase(...)`                 | Solo quien dicta la sesión: no es una capacidad.     |
+
+El coach no tiene ninguna capacidad, así que no puede borrar sesiones: cancelar una sesión exige
+`cancelar_sesion`, que en la semilla tiene solo administración. Marcar la asistencia de su propia
+sesión le sigue funcionando, porque esa operación no pregunta por capacidades.
 
 La app móvil no decide nada por su cuenta: la pantalla `/recepcion/ingreso` envía el token y
 muestra la respuesta del servidor, incluido el rechazo por falta de permiso.

@@ -1,6 +1,6 @@
 begin;
 
-select plan(22);
+select plan(23);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -41,8 +41,8 @@ select is(
 
 select is(
   (select count(*)::integer from public.rol_capacidad where rol = 'coach'),
-  2,
-  'el coach arranca con dos capacidades'
+  0,
+  'el coach no tiene capacidades de panel'
 );
 
 select is(
@@ -70,7 +70,8 @@ select is(public.es_rol_sistema('staff'), false, 'staff no es rol de sistema');
 -- Coach: asiste a sus sesiones, no cobra.
 set local request.jwt.claim.sub = '50000000-0000-4000-8000-000000000003';
 
-select is(public.tiene_permiso('marcar_asistencia'), true, 'el coach marca asistencia');
+select is(public.tiene_permiso('marcar_asistencia'), false, 'el coach no marca asistencia');
+select is(public.tiene_permiso('cancelar_sesion'), false, 'el coach no cancela sesiones');
 select is(public.tiene_permiso('cobrar_membresia'), false, 'el coach no cobra membresías');
 
 -- Un socio no tiene capacidades de panel.
