@@ -433,10 +433,11 @@ const estilos = StyleSheet.create({
   cabecera: {
     alignItems: 'flex-start',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.md,
     justifyContent: 'space-between',
   },
-  cabeceraTexto: { flex: 1, gap: spacing.xs },
+  cabeceraTexto: { flex: 1, gap: spacing.xs, minWidth: 240 },
   etiqueta: {
     color: colors.textMuted,
     fontFamily: typography.label.fontFamily,
@@ -483,6 +484,7 @@ const estilos = StyleSheet.create({
     borderWidth: 1,
     backgroundColor: colors.surfaceBar,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     overflow: 'hidden',
   },
   bandaCelda: {
@@ -490,6 +492,7 @@ const estilos = StyleSheet.create({
     borderRightWidth: 1,
     flex: 1,
     gap: spacing.xxs,
+    minWidth: 140,
     padding: spacing.md,
   },
   bandaCifra: {

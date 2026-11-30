@@ -262,7 +262,17 @@ export function PantallaMembresia() {
                 </View>
               </View>
             ) : pagos.length > 0 ? (
-              pagos.map((pago) => <TarjetaPago key={pago.id} pago={pago} />)
+              esEscritorio ? (
+                <View style={estilos.rejillaPagos}>
+                  {pagos.map((pago) => (
+                    <View key={pago.id} style={estilos.columnaPago}>
+                      <TarjetaPago pago={pago} />
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                pagos.map((pago) => <TarjetaPago key={pago.id} pago={pago} />)
+              )
             ) : (
               <View style={estilos.tarjetaVacia}>
                 <Text style={estilos.iconoVacio}>🧾</Text>
@@ -306,6 +316,15 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,
+  },
+  rejillaPagos: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -spacing.sm,
+  },
+  columnaPago: {
+    paddingHorizontal: spacing.sm,
+    width: '50%',
   },
   contenedorFiltros: {
     backgroundColor: colors.background,

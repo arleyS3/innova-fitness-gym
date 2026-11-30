@@ -448,6 +448,7 @@ export function PantallaDetalleSesion() {
             onPress={reservar}
             style={({ pressed }) => [
               estilos.botonReservar,
+              enWebAmplia && estilos.botonReservarWeb,
               (yaReservada || reservarMutation.isPending) && estilos.botonReservarInactivo,
               pressed && estilos.presionado,
             ]}
@@ -801,6 +802,11 @@ const estilos = StyleSheet.create({
     shadowOffset: { height: 0, width: 0 },
     shadowOpacity: 0.45,
     shadowRadius: 20,
+  },
+  botonReservarWeb: {
+    alignSelf: 'center',
+    maxWidth: 420,
+    width: '100%',
   },
   botonReservarInactivo: {
     backgroundColor: colors.surfaceOverlay,

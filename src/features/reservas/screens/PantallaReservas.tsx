@@ -273,6 +273,7 @@ export function PantallaReservas() {
         <ScrollView
           contentContainerStyle={[
             estilos.contenido,
+            esEscritorio && estilos.contenidoEscritorio,
             anchoContenido,
             { paddingBottom: insets.bottom + spacing.xxl },
           ]}
@@ -292,7 +293,7 @@ export function PantallaReservas() {
           <View
             accessibilityLabel="Filtrar reservas"
             accessibilityRole="tablist"
-            style={estilos.segmentado}
+            style={[estilos.segmentado, esEscritorio && estilos.segmentadoEscritorio]}
           >
             <Pressable
               accessibilityLabel={`Próximas, ${textoReservasConfirmadas(proximas.length)}`}
@@ -405,22 +406,32 @@ export function PantallaReservas() {
               </View>
 
               {proximas.length > 0 ? (
-                proximas.map((reserva) => (
-                  <View key={reserva.id} style={estilos.bloqueReserva}>
-                    <TarjetaReserva
-                      agregandoCalendario={agregandoCalendarioId === reserva.id}
-                      alAgregarCalendario={() => void agregarCalendario(reserva)}
-                      alCancelar={() => abrirCancelacion(reserva)}
-                      cancelando={cancelarMutation.isPending && reservaACancelar?.id === reserva.id}
-                      codigoClase={clasesPorSesion.get(reserva.sesionId)?.codigo ?? null}
-                      detalle={detallesQuery.data?.get(reserva.sesionId) ?? null}
-                      imagenUrl={clasesPorSesion.get(reserva.sesionId)?.imagenUrl ?? null}
-                      proxima
-                      reserva={reserva}
-                    />
-                    <AvisoCancelacion horas={politicaQuery.data} reserva={reserva} />
-                  </View>
-                ))
+                <View style={esEscritorio ? estilos.rejillaReservas : estilos.listaReservas}>
+                  {proximas.map((reserva) => (
+                    <View
+                      key={reserva.id}
+                      style={[
+                        estilos.bloqueReserva,
+                        esEscritorio && estilos.columnaReservaEscritorio,
+                      ]}
+                    >
+                      <TarjetaReserva
+                        agregandoCalendario={agregandoCalendarioId === reserva.id}
+                        alAgregarCalendario={() => void agregarCalendario(reserva)}
+                        alCancelar={() => abrirCancelacion(reserva)}
+                        cancelando={
+                          cancelarMutation.isPending && reservaACancelar?.id === reserva.id
+                        }
+                        codigoClase={clasesPorSesion.get(reserva.sesionId)?.codigo ?? null}
+                        detalle={detallesQuery.data?.get(reserva.sesionId) ?? null}
+                        imagenUrl={clasesPorSesion.get(reserva.sesionId)?.imagenUrl ?? null}
+                        proxima
+                        reserva={reserva}
+                      />
+                      <AvisoCancelacion horas={politicaQuery.data} reserva={reserva} />
+                    </View>
+                  ))}
+                </View>
               ) : (
                 <EstadoVacio
                   mensaje="Cuando reserves una clase, aparecerá aquí."
@@ -438,16 +449,22 @@ export function PantallaReservas() {
               </View>
 
               {historial.length > 0 ? (
-                historial.map((reserva) => (
-                  <TarjetaReserva
-                    key={reserva.id}
-                    codigoClase={clasesPorSesion.get(reserva.sesionId)?.codigo ?? null}
-                    detalle={detallesQuery.data?.get(reserva.sesionId) ?? null}
-                    imagenUrl={clasesPorSesion.get(reserva.sesionId)?.imagenUrl ?? null}
-                    proxima={false}
-                    reserva={reserva}
-                  />
-                ))
+                <View style={esEscritorio ? estilos.rejillaReservas : estilos.listaReservas}>
+                  {historial.map((reserva) => (
+                    <View
+                      key={reserva.id}
+                      style={esEscritorio ? estilos.columnaReservaEscritorio : undefined}
+                    >
+                      <TarjetaReserva
+                        codigoClase={clasesPorSesion.get(reserva.sesionId)?.codigo ?? null}
+                        detalle={detallesQuery.data?.get(reserva.sesionId) ?? null}
+                        imagenUrl={clasesPorSesion.get(reserva.sesionId)?.imagenUrl ?? null}
+                        proxima={false}
+                        reserva={reserva}
+                      />
+                    </View>
+                  ))}
+                </View>
               ) : (
                 <EstadoVacio
                   mensaje="Aquí verás tus reservas pasadas o canceladas."
@@ -653,6 +670,9 @@ const estilos = StyleSheet.create({
     // El frame deja 64 px entre el encabezado y el título.
     paddingTop: 64,
   },
+  contenidoEscritorio: {
+    paddingTop: spacing.lg,
+  },
   introduccion: {
     gap: spacing.xs,
   },
@@ -675,6 +695,23 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     height: 46,
     padding: spacing.xs,
+  },
+  segmentadoEscritorio: {
+    maxWidth: 440,
+    width: '100%',
+  },
+  listaReservas: {
+    gap: spacing.md,
+  },
+  rejillaReservas: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  columnaReservaEscritorio: {
+    flexBasis: '48%',
+    flexGrow: 1,
+    minWidth: 320,
   },
   segmento: {
     alignItems: 'center',
