@@ -1,5 +1,13 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,6 +16,9 @@ import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { useMisSesionesDelDia, useRegistrarAsistencia } from '../hooks/useMiClase';
+
+/** Ancho a partir del cual las sesiones y el escáner se muestran en dos columnas. */
+const ANCHO_DOS_COLUMNAS = 900;
 
 /** Formato de la hora de cada sesión. */
 const FORMATO_HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
@@ -29,6 +40,8 @@ type Estado =
  */
 export function PantallaMiClase() {
   const margenes = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
   const [permiso, pedirPermiso] = useCameraPermissions();
   const sesiones = useMisSesionesDelDia();
   const registrar = useRegistrarAsistencia();
@@ -104,73 +117,75 @@ export function PantallaMiClase() {
       ) : null}
 
       {sesiones.data && sesiones.data.length > 0 ? (
-        <View style={estilos.grupo}>
-          <Text style={estilos.etiquetaCampo}>Tus sesiones de hoy</Text>
-          {sesiones.data.map((sesion) => {
-            const activa = sesion.id === sesionId;
+        <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
+          <View style={[estilos.grupo, dosColumnas && estilos.columnaSesiones]}>
+            <Text style={estilos.etiquetaCampo}>Tus sesiones de hoy</Text>
+            {sesiones.data.map((sesion) => {
+              const activa = sesion.id === sesionId;
 
-            return (
-              <Pressable
-                accessibilityLabel={`Sesión ${sesion.claseNombre}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected: activa }}
-                key={sesion.id}
-                onPress={() => {
-                  reiniciar();
-                  setSesionId(sesion.id);
-                }}
-                style={[estilos.sesion, activa && estilos.sesionActiva]}
-              >
-                <View style={estilos.sesionPrincipal}>
-                  <Text style={[estilos.nombreSesion, activa && estilos.textoActivo]}>
-                    {sesion.claseNombre}
-                  </Text>
-                  <Text style={estilos.metaSesion}>
-                    {[sesion.sala, `${sesion.cupo} cupos`].filter(Boolean).join(' · ')}
-                  </Text>
-                </View>
-                <Text style={estilos.hora}>{FORMATO_HORA.format(new Date(sesion.inicio))}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-
-      {sesionElegida ? (
-        <View style={estilos.grupo}>
-          <Text style={estilos.etiquetaCampo}>Pase del socio</Text>
-          <View style={estilos.marco}>
-            {permiso?.granted ? (
-              <CameraView
-                barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                facing="back"
-                onBarcodeScanned={leyendo ? ({ data }) => alLeerCodigo(data) : undefined}
-                style={StyleSheet.absoluteFill}
-              />
-            ) : (
-              <View style={estilos.avisoCamara}>
-                {permiso === null ? (
-                  <ActivityIndicator color={colors.text} />
-                ) : (
-                  <>
-                    <Text style={estilos.avisoTitulo}>Necesitamos la cámara</Text>
-                    <Text style={estilos.avisoTexto}>
-                      {permiso.canAskAgain
-                        ? 'Concedé el permiso para leer el pase del socio.'
-                        : 'Habilitá la cámara desde los ajustes del teléfono.'}
+              return (
+                <Pressable
+                  accessibilityLabel={`Sesión ${sesion.claseNombre}`}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: activa }}
+                  key={sesion.id}
+                  onPress={() => {
+                    reiniciar();
+                    setSesionId(sesion.id);
+                  }}
+                  style={[estilos.sesion, activa && estilos.sesionActiva]}
+                >
+                  <View style={estilos.sesionPrincipal}>
+                    <Text style={[estilos.nombreSesion, activa && estilos.textoActivo]}>
+                      {sesion.claseNombre}
                     </Text>
-                    {permiso.canAskAgain ? (
-                      <Boton
-                        alPresionar={() => void pedirPermiso()}
-                        titulo="Permitir cámara"
-                        variante="secundario"
-                      />
-                    ) : null}
-                  </>
+                    <Text style={estilos.metaSesion}>
+                      {[sesion.sala, `${sesion.cupo} cupos`].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                  <Text style={estilos.hora}>{FORMATO_HORA.format(new Date(sesion.inicio))}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {sesionElegida ? (
+            <View style={[estilos.grupo, dosColumnas && estilos.columnaEscaner]}>
+              <Text style={estilos.etiquetaCampo}>Pase del socio</Text>
+              <View style={estilos.marco}>
+                {permiso?.granted ? (
+                  <CameraView
+                    barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                    facing="back"
+                    onBarcodeScanned={leyendo ? ({ data }) => alLeerCodigo(data) : undefined}
+                    style={StyleSheet.absoluteFill}
+                  />
+                ) : (
+                  <View style={estilos.avisoCamara}>
+                    {permiso === null ? (
+                      <ActivityIndicator color={colors.text} />
+                    ) : (
+                      <>
+                        <Text style={estilos.avisoTitulo}>Necesitamos la cámara</Text>
+                        <Text style={estilos.avisoTexto}>
+                          {permiso.canAskAgain
+                            ? 'Concedé el permiso para leer el pase del socio.'
+                            : 'Habilitá la cámara desde los ajustes del teléfono.'}
+                        </Text>
+                        {permiso.canAskAgain ? (
+                          <Boton
+                            alPresionar={() => void pedirPermiso()}
+                            titulo="Permitir cámara"
+                            variante="secundario"
+                          />
+                        ) : null}
+                      </>
+                    )}
+                  </View>
                 )}
               </View>
-            )}
-          </View>
+            </View>
+          ) : null}
         </View>
       ) : null}
 
@@ -217,8 +232,27 @@ const estilos = StyleSheet.create({
     flex: 1,
   },
   contenido: {
+    alignSelf: 'center',
     gap: spacing.lg,
+    maxWidth: 1040,
     paddingHorizontal: spacing.lg,
+    width: '100%',
+  },
+  cuerpo: {
+    gap: spacing.lg,
+  },
+  cuerpoAncho: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.xl,
+  },
+  columnaSesiones: {
+    flex: 1.2,
+    minWidth: 0,
+  },
+  columnaEscaner: {
+    flex: 1,
+    minWidth: 0,
   },
   cabecera: {
     gap: spacing.xs,
@@ -283,12 +317,15 @@ const estilos = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   marco: {
+    alignSelf: 'center',
     aspectRatio: 4 / 3,
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderRadius: radii.xl,
     borderWidth: 1,
+    maxWidth: 440,
     overflow: 'hidden',
+    width: '100%',
   },
   avisoCamara: {
     alignItems: 'center',

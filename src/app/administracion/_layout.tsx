@@ -101,31 +101,33 @@ export default function LayoutAdministracion() {
   // panel sin forma de cambiar de módulo en pantallas angostas.
   if (!conBarra) {
     return (
-      <View style={estilos.armazon}>
-        <ScrollView
-          contentContainerStyle={estilos.pestanas}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-        >
-          {modulos.map((modulo) => {
-            const activo = rutaActual.startsWith(modulo.ruta);
+      <View style={[estilos.armazon, estilos.armazonApilado]}>
+        <View style={estilos.barraSuperiorCompacta}>
+          <ScrollView
+            contentContainerStyle={estilos.pestanas}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+          >
+            {modulos.map((modulo) => {
+              const activo = rutaActual.startsWith(modulo.ruta);
 
-            return (
-              <Pressable
-                accessibilityLabel={`Ir a ${modulo.etiqueta}`}
-                accessibilityRole="link"
-                accessibilityState={{ selected: activo }}
-                key={modulo.id}
-                onPress={() => navegacion.push(modulo.ruta)}
-                style={[estilos.pestana, activo && estilos.pestanaActiva]}
-              >
-                <Text style={[estilos.pestanaTexto, activo && estilos.pestanaTextoActivo]}>
-                  {modulo.etiqueta}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+              return (
+                <Pressable
+                  accessibilityLabel={`Ir a ${modulo.etiqueta}`}
+                  accessibilityRole="link"
+                  accessibilityState={{ selected: activo }}
+                  key={modulo.id}
+                  onPress={() => navegacion.push(modulo.ruta)}
+                  style={[estilos.pestana, activo && estilos.pestanaActiva]}
+                >
+                  <Text style={[estilos.pestanaTexto, activo && estilos.pestanaTextoActivo]}>
+                    {modulo.etiqueta}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
         <View style={estilos.panel}>{pila}</View>
       </View>
     );
@@ -169,6 +171,15 @@ const estilos = StyleSheet.create({
     backgroundColor: colors.background,
     flex: 1,
     flexDirection: 'row',
+  },
+  armazonApilado: {
+    flexDirection: 'column',
+  },
+  barraSuperiorCompacta: {
+    backgroundColor: colors.surfaceBar,
+    borderBottomColor: colors.divider,
+    borderBottomWidth: 1,
+    flexShrink: 0,
   },
   panel: {
     flex: 1,

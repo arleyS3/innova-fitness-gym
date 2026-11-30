@@ -89,8 +89,11 @@ const estilos = StyleSheet.create({
     flex: 1,
   },
   contenido: {
+    alignSelf: 'center',
     gap: spacing.lg,
+    maxWidth: 640,
     paddingHorizontal: spacing.lg,
+    width: '100%',
   },
   cabecera: {
     gap: spacing.xs,
