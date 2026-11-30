@@ -14,7 +14,6 @@ import {
   useMensajeModal,
   type MensajeDialogo,
 } from '@/components/organisms/ModalDialogo';
-import type { Clase } from '@/features/clases/domain/Clase';
 import { useSesionesClases } from '@/features/clases/hooks/useSesionesClases';
 import { SupabaseDetallesSesionesRepository } from '@/features/clases/data/SupabaseDetallesSesionesRepository';
 import { claveConsultaDetallesSesiones } from '@/features/clases/hooks/useCatalogoClases';
@@ -35,6 +34,7 @@ import {
   type ResultadoAgregarCalendario,
 } from '../calendar/agregarClaseAlCalendario';
 import { TarjetaReserva } from '../components/TarjetaReserva';
+import { construirClasesPorSesion } from '../domain/clasesPorSesion';
 import type { Reserva } from '../domain/Reserva';
 import { mensajeErrorReserva } from '../domain/mensajeErrorReserva';
 import { useCancelarReserva } from '../hooks/useCancelarReserva';
@@ -124,15 +124,10 @@ export function PantallaReservas() {
   );
   const detallesQuery = useDetallesReservas(sesionIds);
   // Reutiliza las portadas del catálogo cacheado, sin una consulta por tarjeta.
-  const clasesPorSesion = useMemo(() => {
-    const clases = new Map<string, Clase>();
-
-    for (const sesion of sesionesQuery.data ?? []) {
-      clases.set(sesion.id, sesion.clase);
-    }
-
-    return clases;
-  }, [sesionesQuery.data]);
+  const clasesPorSesion = useMemo(
+    () => construirClasesPorSesion(sesionesQuery.data ?? []),
+    [sesionesQuery.data],
+  );
 
   const usuarioAutenticado =
     !!usuarioQuery.data && !usuarioQuery.isError && !usuarioQuery.isFetching;

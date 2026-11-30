@@ -8,6 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { transformSync } from 'esbuild';
 import { isValidElement } from 'react';
 
+import { construirClasesPorSesion } from '../src/features/reservas/domain/clasesPorSesion.ts';
+
 /**
  * La tarjeta de una reserva es un componente con JSX, alias `@/` e imports sin extensión, y
  * depende de React Native, que no se puede interpretar en Node. Los ganchos resuelven las rutas
@@ -16,6 +18,9 @@ import { isValidElement } from 'react';
  */
 const raizFuentes = fileURLToPath(new URL('../src', import.meta.url));
 const urlReactNative = new URL('./ayudas/reactNativeDePrueba.mjs', import.meta.url).href;
+const urlReactDePrueba = new URL('./ayudas/reactDePrueba.mjs', import.meta.url).href;
+/** La tarjeta se invoca como función, sin renderizador de React, así que usa un `useState` doble. */
+const urlTarjetaReserva = '/src/features/reservas/components/TarjetaReserva.tsx';
 
 /** Módulos que se sustituyen por un doble en esta prueba. */
 const dobles = new Map([
@@ -53,6 +58,10 @@ registerHooks({
       return { shortCircuit: true, url: doble };
     }
 
+    if (especificador === 'react' && contexto.parentURL?.endsWith(urlTarjetaReserva)) {
+      return { shortCircuit: true, url: urlReactDePrueba };
+    }
+
     const base = especificador.startsWith('@/')
       ? path.join(raizFuentes, especificador.slice(2))
       : especificador.startsWith('.') && contexto.parentURL?.startsWith('file:')
@@ -85,6 +94,7 @@ registerHooks({
 globalThis.require = (ruta) => ({ incluida: path.basename(ruta) });
 
 const { Image } = await import(urlReactNative);
+const { reiniciarEstadoDePrueba, renderizar } = await import(urlReactDePrueba);
 const { TarjetaReserva } = await import('../src/features/reservas/components/TarjetaReserva.tsx');
 
 const IMAGEN_REMOTA = 'https://cdn.innovafitness.pe/clases/cross-funcional.jpg';
@@ -134,20 +144,54 @@ function imagenesDelArbol(arbol) {
 }
 
 /**
- * Resuelve la portada que la tarjeta entrega al `Image` de cabecera.
+ * Monta la tarjeta con su propio estado y devuelve una función que entrega las imágenes de la
+ * vista actual.
+ *
+ * La tarjeta se invoca como función porque React Native no se monta en Node. `renderizar`
+ * conserva el estado entre pasadas, así que después de disparar el error de la portada la
+ * siguiente llamada devuelve la vista que React volvería a dibujar.
  *
  * @param props - Props de la tarjeta, además de la reserva y `proxima`.
- * @returns La fuente de la portada, o `undefined` si la tarjeta no dibuja portada.
+ * @returns Función que devuelve las props de cada `Image` de la vista actual.
+ */
+function montarTarjeta(props) {
+  const propsTarjeta = { proxima: true, reserva: RESERVA, ...props };
+
+  reiniciarEstadoDePrueba();
+
+  return () => imagenesDelArbol(renderizar(TarjetaReserva, propsTarjeta));
+}
+
+/**
+ * Resuelve el bloque de portada del árbol de la tarjeta.
+ *
+ * @param imagenes - Props de cada `Image` del árbol, en orden de aparición.
+ * @returns Si la tarjeta dibuja el bloque de portada, la fuente que recibe su `Image` y el
+ * manejador que reporta el error de carga.
+ */
+function portadaDeImagenes(imagenes) {
+  const portada = imagenes.find((imagen) => imagen.resizeMode === 'cover');
+
+  return {
+    alFallar: portada?.onError,
+    existePortada: portada !== undefined,
+    fuente: portada?.source,
+  };
+}
+
+/**
+ * Resuelve la portada que la tarjeta entrega al `Image` de cabecera en su primera vista.
+ *
+ * @param props - Props de la tarjeta, además de la reserva y `proxima`.
+ * @returns La portada de la primera vista: si existe, su fuente y el manejador del error.
  */
 function portadaDeTarjeta(props) {
-  const imagenes = imagenesDelArbol(TarjetaReserva({ proxima: true, reserva: RESERVA, ...props }));
-
-  return imagenes.find((imagen) => imagen.resizeMode === 'cover')?.source;
+  return portadaDeImagenes(montarTarjeta(props)());
 }
 
 test('la portada de la reserva usa la imagen cargada desde el panel', () => {
   assert.deepEqual(
-    portadaDeTarjeta({ codigoClase: 'CROSS', imagenUrl: IMAGEN_REMOTA }),
+    portadaDeTarjeta({ codigoClase: 'CROSS', imagenUrl: IMAGEN_REMOTA }).fuente,
     { uri: IMAGEN_REMOTA },
     'la imagen cargada tiene prioridad sobre la foto incluida en la app',
   );
@@ -155,48 +199,64 @@ test('la portada de la reserva usa la imagen cargada desde el panel', () => {
 
 test('una clase sin foto incluida en la app también muestra su imagen cargada', () => {
   assert.deepEqual(
-    portadaDeTarjeta({ codigoClase: 'YOGA', imagenUrl: IMAGEN_REMOTA }),
+    portadaDeTarjeta({ codigoClase: 'YOGA', imagenUrl: IMAGEN_REMOTA }).fuente,
     { uri: IMAGEN_REMOTA },
     'la portada no depende de que el código esté en el mapa de fotos incluidas',
   );
 });
 
 test('sin imagen cargada la reserva conserva la foto incluida en la app', () => {
-  assert.deepEqual(portadaDeTarjeta({ codigoClase: 'CROSS' }), {
+  assert.deepEqual(portadaDeTarjeta({ codigoClase: 'CROSS' }).fuente, {
     incluida: 'cross-training-44f176.png',
   });
-  assert.deepEqual(portadaDeTarjeta({ codigoClase: 'SPINNING', imagenUrl: null }), {
+  assert.deepEqual(portadaDeTarjeta({ codigoClase: 'SPINNING', imagenUrl: null }).fuente, {
     incluida: 'spinning-44f176.png',
   });
 });
 
 test('una clase sin imagen cargada ni foto incluida deja el fondo liso', () => {
-  assert.equal(portadaDeTarjeta({ codigoClase: 'YOGA' }), undefined);
-  assert.equal(portadaDeTarjeta({}), undefined);
+  assert.equal(portadaDeTarjeta({ codigoClase: 'YOGA' }).existePortada, false);
+  assert.equal(portadaDeTarjeta({}).existePortada, false);
 });
 
-test('la tarjeta resuelve la portada con el selector compartido y no repite el mapa', () => {
-  const tarjeta = readFileSync(
-    new URL('../src/features/reservas/components/TarjetaReserva.tsx', import.meta.url),
-    'utf8',
-  );
+test('si la imagen cargada no se puede mostrar, la reserva usa la foto incluida', () => {
+  const verImagenes = montarTarjeta({ codigoClase: 'CROSS', imagenUrl: IMAGEN_REMOTA });
+  const portada = portadaDeImagenes(verImagenes());
 
-  assert.match(tarjeta, /portadaClase\(\{/, 'la portada se resuelve con el selector compartido');
-  assert.doesNotMatch(
-    tarjeta,
-    /PORTADAS_CLASE/,
-    'la tarjeta no puede repetir el mapa de portadas que ya conoce el selector',
-  );
+  assert.deepEqual(portada.fuente, { uri: IMAGEN_REMOTA });
+
+  portada.alFallar();
+
+  const degradada = portadaDeImagenes(verImagenes());
+
+  assert.equal(degradada.existePortada, true, 'la portada conserva su lugar en la tarjeta');
+  assert.deepEqual(degradada.fuente, { incluida: 'cross-training-44f176.png' });
 });
 
-test('la pantalla de reservas entrega la imagen de la clase a cada tarjeta', () => {
-  // La pantalla no se puede montar en Node (consultas, navegación y React Native), así que esta
-  // prueba fija el cableado: cada tarjeta, la próxima y las del historial, recibe la portada.
-  const pantalla = readFileSync(
-    new URL('../src/features/reservas/screens/PantallaReservas.tsx', import.meta.url),
-    'utf8',
-  );
-  const entregas = pantalla.match(/\bimagenUrl=/g) ?? [];
+test('si la imagen cargada falla y la clase no tiene foto incluida, deja el fondo liso', () => {
+  const verImagenes = montarTarjeta({ codigoClase: 'YOGA', imagenUrl: IMAGEN_REMOTA });
+  const portada = portadaDeImagenes(verImagenes());
 
-  assert.equal(entregas.length, 2, 'la tarjeta próxima y el historial reciben la imagen cargada');
+  assert.deepEqual(portada.fuente, { uri: IMAGEN_REMOTA });
+
+  portada.alFallar();
+
+  assert.equal(portadaDeImagenes(verImagenes()).existePortada, false);
+});
+
+test('el mapa de clases por sesión queda vacío cuando no hay sesiones', () => {
+  assert.deepEqual(construirClasesPorSesion([]), new Map());
+});
+
+test('el mapa de clases por sesión conserva el código y la imagen de cada clase', () => {
+  const claseCross = { codigo: 'CROSS', id: 'clase-1', imagenUrl: IMAGEN_REMOTA };
+  const claseYoga = { codigo: 'YOGA', id: 'clase-2', imagenUrl: null };
+  const clases = construirClasesPorSesion([
+    { clase: claseCross, id: 'sesion-1' },
+    { clase: claseYoga, id: 'sesion-2' },
+  ]);
+
+  assert.deepEqual(clases.get('sesion-1'), claseCross);
+  assert.deepEqual(clases.get('sesion-2'), claseYoga);
+  assert.equal(clases.size, 2);
 });

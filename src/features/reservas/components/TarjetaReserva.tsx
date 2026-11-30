@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -68,6 +69,9 @@ export function TarjetaReserva({
 }: TarjetaReservaProps) {
   const router = useRouter();
   const { esEscritorio } = useDispositivoSocio();
+  // Si la imagen cargada desde el panel no se puede mostrar, la portada cae en la foto incluida
+  // para el código de la clase y, si tampoco hay, deja el fondo liso.
+  const [portadaConError, setPortadaConError] = useState(false);
   const inicio = reserva.inicio ? new Date(reserva.inicio) : null;
   const fin = reserva.fin ? new Date(reserva.fin) : null;
   const nombre = reserva.nombreClase ?? 'Clase no disponible';
@@ -81,10 +85,10 @@ export function TarjetaReserva({
   const mes = inicio ? mayusculas(FORMATO_MES.format(inicio)) : '--';
   const estado = obtenerEstadoVisible(reserva.estado, proxima);
   const confirmada = reserva.estado === 'reservada';
-  const portada = portadaClase({
-    codigo: codigoClase?.toLocaleUpperCase('es-PE') ?? '',
-    imagenUrl,
-  });
+  const codigoPortada = codigoClase?.toLocaleUpperCase('es-PE') ?? '';
+  const portada = portadaConError
+    ? portadaClase({ codigo: codigoPortada })
+    : portadaClase({ codigo: codigoPortada, imagenUrl });
   const sala = detalle?.sala ?? null;
   const instructor = detalle?.instructor ?? null;
   const descripcionSala = sala ?? 'Por confirmar';
@@ -154,7 +158,13 @@ export function TarjetaReserva({
     <View style={estilos.tarjeta}>
       <View style={estilos.portada}>
         {portada ? (
-          <Image accessible={false} resizeMode="cover" source={portada} style={estilos.foto} />
+          <Image
+            accessible={false}
+            onError={() => setPortadaConError(true)}
+            resizeMode="cover"
+            source={portada}
+            style={estilos.foto}
+          />
         ) : null}
         <View pointerEvents="none" style={estilos.capaGradiente}>
           <Svg height="100%" width="100%">
