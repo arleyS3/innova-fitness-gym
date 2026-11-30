@@ -34,6 +34,7 @@ import {
   type ResultadoAgregarCalendario,
 } from '../calendar/agregarClaseAlCalendario';
 import { TarjetaReserva } from '../components/TarjetaReserva';
+import { construirClasesPorSesion } from '../domain/clasesPorSesion';
 import type { Reserva } from '../domain/Reserva';
 import { mensajeErrorReserva } from '../domain/mensajeErrorReserva';
 import { useCancelarReserva } from '../hooks/useCancelarReserva';
@@ -122,17 +123,11 @@ export function PantallaReservas() {
     [reservasQuery.data],
   );
   const detallesQuery = useDetallesReservas(sesionIds);
-  // `Reserva` no trae el código de clase: se resuelve con el catálogo cacheado
-  // para elegir la portada, sin una consulta por tarjeta.
-  const codigosPorSesion = useMemo(() => {
-    const codigos = new Map<string, string>();
-
-    for (const sesion of sesionesQuery.data ?? []) {
-      codigos.set(sesion.id, sesion.clase.codigo);
-    }
-
-    return codigos;
-  }, [sesionesQuery.data]);
+  // Reutiliza las portadas del catálogo cacheado, sin una consulta por tarjeta.
+  const clasesPorSesion = useMemo(
+    () => construirClasesPorSesion(sesionesQuery.data ?? []),
+    [sesionesQuery.data],
+  );
 
   const usuarioAutenticado =
     !!usuarioQuery.data && !usuarioQuery.isError && !usuarioQuery.isFetching;
@@ -427,8 +422,9 @@ export function PantallaReservas() {
                         cancelando={
                           cancelarMutation.isPending && reservaACancelar?.id === reserva.id
                         }
-                        codigoClase={codigosPorSesion.get(reserva.sesionId) ?? null}
+                        codigoClase={clasesPorSesion.get(reserva.sesionId)?.codigo ?? null}
                         detalle={detallesQuery.data?.get(reserva.sesionId) ?? null}
+                        imagenUrl={clasesPorSesion.get(reserva.sesionId)?.imagenUrl ?? null}
                         proxima
                         reserva={reserva}
                       />
@@ -460,8 +456,9 @@ export function PantallaReservas() {
                       style={esEscritorio ? estilos.columnaReservaEscritorio : undefined}
                     >
                       <TarjetaReserva
-                        codigoClase={codigosPorSesion.get(reserva.sesionId) ?? null}
+                        codigoClase={clasesPorSesion.get(reserva.sesionId)?.codigo ?? null}
                         detalle={detallesQuery.data?.get(reserva.sesionId) ?? null}
+                        imagenUrl={clasesPorSesion.get(reserva.sesionId)?.imagenUrl ?? null}
                         proxima={false}
                         reserva={reserva}
                       />
