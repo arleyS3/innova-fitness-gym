@@ -1,16 +1,9 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
@@ -199,7 +192,8 @@ export function PantallaCoachesAdministracion() {
           </View>
 
           {coaches.isPending ? (
-            <ActivityIndicator accessibilityLabel="Cargando coaches" color={colors.text} />
+            // Misma altura que `estilos.fila` para que la lista no crezca al llegar los datos.
+            <Esqueleto altoFila={64} etiqueta="Cargando coaches" filas={4} />
           ) : null}
 
           {coaches.error ? (
