@@ -16,14 +16,14 @@ import type { ProgresoPersonal } from '../domain/ProgresoRepository';
  */
 export const FIXTURE_PROGRESO: ProgresoPersonal = {
   medicionesPeso: [
-    { pesoKg: 76.9, medidoEn: '2026-01-08T13:00:00Z' },
-    { pesoKg: 76.2, medidoEn: '2026-02-08T13:00:00Z' },
-    { pesoKg: 75.4, medidoEn: '2026-03-08T13:00:00Z' },
-    { pesoKg: 74.6, medidoEn: '2026-04-08T13:00:00Z' },
-    { pesoKg: 73.4, medidoEn: '2026-05-08T13:00:00Z' },
-    { pesoKg: 72.4, medidoEn: '2026-06-08T13:00:00Z' },
+    { id: 'medicion-2026-01', pesoKg: 76.9, medidoEn: '2026-01-08T13:00:00Z' },
+    { id: 'medicion-2026-02', pesoKg: 76.2, medidoEn: '2026-02-08T13:00:00Z' },
+    { id: 'medicion-2026-03', pesoKg: 75.4, medidoEn: '2026-03-08T13:00:00Z' },
+    { id: 'medicion-2026-04', pesoKg: 74.6, medidoEn: '2026-04-08T13:00:00Z' },
+    { id: 'medicion-2026-05', pesoKg: 73.4, medidoEn: '2026-05-08T13:00:00Z' },
+    { id: 'medicion-2026-06', pesoKg: 72.4, medidoEn: '2026-06-08T13:00:00Z' },
   ],
-  primeraMedicionPeso: { pesoKg: 76.9, medidoEn: '2026-01-08T13:00:00Z' },
+  primeraMedicionPeso: { id: 'medicion-2026-01', pesoKg: 76.9, medidoEn: '2026-01-08T13:00:00Z' },
   metaPesoKg: 68,
   objetivoPeso: 'bajar',
   tallaCm: 172,

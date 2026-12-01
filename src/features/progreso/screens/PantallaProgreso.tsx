@@ -18,12 +18,14 @@ import {
 
 import { EsqueletoProgreso } from '../components/EsqueletoProgreso';
 import { GraficaPeso } from '../components/GraficaPeso';
+import { HistorialPesajes } from '../components/HistorialPesajes';
 import { PillTendencia } from '../components/PillTendencia';
 import { TarjetaMetaSemanal } from '../components/TarjetaMetaSemanal';
 import { TarjetaObjetivo } from '../components/TarjetaObjetivo';
 import { TarjetaTiempoEntrenando } from '../components/TarjetaTiempoEntrenando';
 import { ProgresoSinSesionError } from '../data/SupabaseProgresoRepository';
 import type { ProgresoPersonal } from '../domain/ProgresoRepository';
+import type { MedicionPeso } from '../domain/progresoPersonal';
 import {
   calcularAntiguedad,
   calcularCumplimientoSemanal,
@@ -82,6 +84,7 @@ function ContenidoProgreso({
       ahora={ahora}
       alEditarMeta={alEditarMeta}
       objetivoPeso={progreso.objetivoPeso}
+      pesajes={progreso.medicionesPeso}
       serie={serie}
       tallaCm={progreso.tallaCm}
       tendencia={tendencia}
@@ -123,6 +126,7 @@ type BloqueEvolucionProps = {
   ahora: Date;
   alEditarMeta: () => void;
   objetivoPeso: 'bajar' | 'subir' | 'mantener' | null;
+  pesajes: MedicionPeso[];
   tallaCm: number | null;
   serie: ReturnType<typeof construirSeriePeso>;
   tendencia: ReturnType<typeof calcularTendencia>;
@@ -138,6 +142,7 @@ function BloqueEvolucion({
   ahora,
   alEditarMeta,
   objetivoPeso,
+  pesajes,
   serie,
   tallaCm,
   tendencia,
@@ -178,6 +183,10 @@ function BloqueEvolucion({
           </>
         )}
       </View>
+
+      {/* Los pesajes se corrigen o se borran acá; la gráfica, el IMC, el anillo OBJETIVO y la
+          línea de meta se refrescan solos por la misma clave de caché. */}
+      <HistorialPesajes pesajes={pesajes} />
     </>
   );
 }

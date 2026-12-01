@@ -61,11 +61,23 @@ export function interpretarMetaPeso(texto: string): { pesoKg: number } | { error
 }
 
 /**
+ * Escribe un peso ya guardado en su campo de edición, con coma decimal.
+ *
+ * Lo comparten la meta y el pesaje: corregir un peso se escribe con el mismo hábito que definirlo.
+ *
+ * @param pesoKg - Peso en kilogramos, tal como quedó guardado.
+ * @returns El texto para precargar el campo.
+ */
+export function pesoMedicionATexto(pesoKg: number): string {
+  return pesoKg.toFixed(1).replace('.', ',');
+}
+
+/**
  * Escribe la meta vigente en el campo de edición, con coma decimal.
  *
  * @param metaPesoKg - Meta actual del titular, o `null` si todavía no la definió.
  * @returns El texto para precargar el campo; vacío cuando no hay meta.
  */
 export function metaPesoATexto(metaPesoKg: number | null): string {
-  return metaPesoKg === null ? '' : metaPesoKg.toFixed(1).replace('.', ',');
+  return metaPesoKg === null ? '' : pesoMedicionATexto(metaPesoKg);
 }

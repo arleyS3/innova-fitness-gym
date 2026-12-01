@@ -20,6 +20,11 @@ export function LinearGradient() {
   return null;
 }
 
+/** Marcador de `Path`: los iconos de acción se reconocen por su trazo. */
+export function Path() {
+  return null;
+}
+
 /** Marcador de `Rect`. */
 export function Rect() {
   return null;

@@ -1,5 +1,7 @@
 /** Una medición de peso autodeclarada por la persona titular. */
 export type MedicionPeso = {
+  /** Identidad de la fila en `mediciones_peso`; es lo que permite corregirla o borrarla. */
+  id: string;
   pesoKg: number;
   medidoEn: string;
 };
