@@ -1,0 +1,409 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { transformSync } from 'esbuild';
+
+/**
+ * Confirmaciones de las acciones destructivas del panel (T1 y T2).
+ *
+ * Las dos pantallas de esta tanda dependen de React Native y no hay arnés de render, así que la
+ * prueba lee el archivo y verifica la estructura con la convención de `tests/carga-panel.test.mjs`:
+ * normaliza los espacios y busca las piezas. El hook compartido se ejecuta de verdad con los
+ * dobles de `tests/ayudas`, igual que `tests/acciones-icono.test.mjs`.
+ */
+const urlReactDePrueba = new URL('./ayudas/reactDePrueba.mjs', import.meta.url).href;
+const urlHook = new URL(
+  '../src/features/administracion/hooks/useConfirmacionPanel.ts',
+  import.meta.url,
+).href;
+
+registerHooks({
+  resolve(especificador, contexto, siguiente) {
+    // El hook usa `useState` y se invoca como una pasada de render, sin montar React.
+    if (especificador === 'react' && contexto.parentURL?.endsWith(urlHook)) {
+      return { shortCircuit: true, url: urlReactDePrueba };
+    }
+
+    return siguiente(especificador, contexto);
+  },
+  load(url, contexto, siguiente) {
+    if (!url.endsWith('.ts') && !url.endsWith('.tsx')) {
+      return siguiente(url, contexto);
+    }
+
+    const fuente = readFileSync(fileURLToPath(url), 'utf8');
+    const { code } = transformSync(fuente, {
+      format: 'esm',
+      jsx: 'automatic',
+      loader: url.endsWith('.tsx') ? 'tsx' : 'ts',
+    });
+
+    return { format: 'module', shortCircuit: true, source: code };
+  },
+});
+
+const { reiniciarEstadoDePrueba, renderizar } = await import(urlReactDePrueba);
+
+/** Módulo del hook, cargado una sola vez y recién cuando una prueba lo necesita. */
+let moduloHook = null;
+
+/**
+ * Carga el hook compartido de confirmación.
+ *
+ * @returns El módulo con `useConfirmacionPanel`.
+ */
+async function cargarHook() {
+  moduloHook ??= await import(urlHook);
+
+  return moduloHook;
+}
+
+/** Texto con los espacios colapsados, para comparar sin depender del formato. */
+const sinEspacios = (texto) => texto.replace(/\s+/g, ' ');
+
+/**
+ * Lee un archivo del repositorio.
+ *
+ * @param ruta - Ruta relativa a la raíz del repositorio.
+ * @returns El contenido del archivo.
+ */
+function leer(ruta) {
+  return readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
+}
+
+/** Pantalla de coaches: T1. */
+const COACHES = sinEspacios(
+  leer('src/features/administracion/screens/PantallaCoachesAdministracion.tsx'),
+);
+
+/** Pantalla del equipo: T2. */
+const EQUIPO = sinEspacios(leer('src/features/administracion/screens/PantallaEquipo.tsx'));
+
+/**
+ * Recorta el trozo de fuente que va de una marca a otra.
+ *
+ * @param fuente - Archivo con los espacios colapsados.
+ * @param desde - Marca inicial, incluida.
+ * @param hasta - Marca final, excluida.
+ * @returns El trozo de fuente.
+ */
+function seccion(fuente, desde, hasta) {
+  const inicio = fuente.indexOf(desde);
+  assert.notEqual(inicio, -1, `no se encontró «${desde}» en la pantalla`);
+
+  const fin = fuente.indexOf(hasta, inicio + desde.length);
+  assert.notEqual(fin, -1, `no se encontró «${hasta}» después de «${desde}» en la pantalla`);
+
+  return fuente.slice(inicio, fin);
+}
+
+/**
+ * Cuenta cuántas veces aparece un patrón.
+ *
+ * @param fuente - Archivo con los espacios colapsados.
+ * @param patron - Expresión regular con la bandera global.
+ * @returns La cantidad de apariciones.
+ */
+function contar(fuente, patron) {
+  return [...fuente.matchAll(patron)].length;
+}
+
+/**
+ * Extrae el único `<ModalDialogo … />` de una pantalla.
+ *
+ * @param fuente - Archivo con los espacios colapsados.
+ * @returns La etiqueta completa del diálogo.
+ */
+function dialogo(fuente) {
+  const etiqueta = fuente.match(/<ModalDialogo[\s\S]*?\/>/)?.[0] ?? '';
+
+  assert.ok(etiqueta, 'la pantalla no dibuja el diálogo del sistema');
+
+  return etiqueta;
+}
+
+/**
+ * Exige que la pantalla consuma el hook compartido de confirmación.
+ *
+ * @param fuente - Archivo con los espacios colapsados.
+ */
+function exigirHookDeConfirmacion(fuente) {
+  assert.match(
+    fuente,
+    /from '\.\.\/hooks\/useConfirmacionPanel'/,
+    'la confirmación se resuelve con el hook compartido del panel',
+  );
+}
+
+/**
+ * Exige que la pantalla consuma `ModalDialogo` del design system.
+ *
+ * @param fuente - Archivo con los espacios colapsados.
+ */
+function exigirModalDialogoImportado(fuente) {
+  assert.match(
+    fuente,
+    /import \{ ModalDialogo \} from '@\/components\/organisms\/ModalDialogo';/,
+    'la pantalla tiene que usar el diálogo del design system, no un modal nuevo',
+  );
+}
+
+/** Monta el hook como una pasada de render y devuelve la vista de cada pasada. */
+async function montarHook(ejecutar) {
+  const { useConfirmacionPanel } = await cargarHook();
+
+  reiniciarEstadoDePrueba();
+
+  return {
+    dibujar: () => renderizar(() => useConfirmacionPanel(ejecutar), {}),
+  };
+}
+
+test('T1: la fila de coaches ya no desactiva de un toque', () => {
+  exigirModalDialogoImportado(COACHES);
+  exigirHookDeConfirmacion(COACHES);
+
+  // Un solo diálogo, en la raíz de la pantalla y después de la lista: nunca uno por fila.
+  assert.equal(contar(COACHES, /<ModalDialogo\b/g), 1, 'la pantalla dibuja un único diálogo');
+  assert.ok(
+    COACHES.indexOf('<ModalDialogo') > COACHES.indexOf('{coaches.data?.map('),
+    'el diálogo vive en la raíz de la pantalla, no adentro de la fila',
+  );
+
+  const botonDeFila =
+    COACHES.match(
+      /<Pressable accessibilityLabel=\{`\$\{coach\.activo \? 'Desactivar' : 'Activar'\} a \$\{coach\.nombre\}`\}[\s\S]*?<\/Pressable>/,
+    )?.[0] ?? '';
+
+  assert.ok(botonDeFila, 'la fila del coach conserva su botón de activar o desactivar');
+  assert.match(
+    botonDeFila,
+    /onPress=\{\(\) => confirmacion\.pedir\(coach\)\}/,
+    'el botón de la fila abre el diálogo en vez de mutar',
+  );
+  assert.doesNotMatch(
+    botonDeFila,
+    /actualizarFicha\.mutate/,
+    'el botón de la fila no puede disparar la mutación destructiva de un toque',
+  );
+  assert.doesNotMatch(
+    botonDeFila,
+    /BotonIcono/,
+    'la acción destructiva conserva texto: nunca un ícono suelto',
+  );
+});
+
+test('T1: el diálogo de coaches espera la mutación, usa el tono neutro y cierra sin mutar', () => {
+  const etiqueta = dialogo(COACHES);
+
+  assert.match(etiqueta, /tono="neutral"/, 'activar o desactivar es reversible: tono neutro');
+  assert.match(
+    etiqueta,
+    /cargando: actualizarFicha\.isPending/,
+    'la acción primaria muestra la carga mientras la mutación corre',
+  );
+  assert.match(
+    etiqueta,
+    /alPresionar: confirmacion\.confirmar/,
+    'la acción primaria confirma la acción pendiente',
+  );
+  assert.match(etiqueta, /alCerrar=\{confirmacion\.cerrar\}/, 'cerrar con fondo o atrás no muta');
+  assert.match(etiqueta, /titulo: 'VOLVER', variante: 'secundario'/, 'la salida es secundaria');
+  assert.match(
+    etiqueta,
+    /visible=\{confirmacion\.pendiente !== null\}/,
+    'el diálogo sigue al estado',
+  );
+  assert.match(etiqueta, /'SÍ, ACTIVAR'/, 'la acción destructiva conserva su texto');
+  assert.match(etiqueta, /'SÍ, DESACTIVAR'/, 'la acción destructiva conserva su texto');
+});
+
+test('T1: el estado pendiente de coaches se limpia cuando la mutación tiene éxito', () => {
+  const bloque = seccion(
+    COACHES,
+    'const confirmacion = useConfirmacionPanel',
+    'const abrirEdicion',
+  );
+
+  assert.match(
+    bloque,
+    /onSuccess: \(\) => \{.*?completar\(\);/,
+    'el éxito de la mutación descarta la acción pendiente',
+  );
+});
+
+test('T2: quitar un rol pasa por el diálogo y asignarlo sigue siendo directo', () => {
+  exigirModalDialogoImportado(EQUIPO);
+  exigirHookDeConfirmacion(EQUIPO);
+
+  assert.equal(contar(EQUIPO, /<ModalDialogo\b/g), 1, 'la pantalla dibuja un único diálogo');
+
+  const bloque = seccion(EQUIPO, 'const quitarRol = useConfirmacionPanel', 'const guardarFicha');
+
+  // Quitar el rol corre solo desde la acción confirmada.
+  assert.equal(
+    contar(EQUIPO, /quitar\.mutate\(/g),
+    1,
+    'la mutación que quita el rol se llama una sola vez',
+  );
+  assert.match(
+    bloque,
+    /quitar\.mutate\(/,
+    'la mutación que quita el rol vive en la acción confirmada',
+  );
+
+  // Asignar no es destructivo: sigue directo desde el chip y no pasa por el diálogo.
+  assert.equal(contar(EQUIPO, /asignar\.mutate\(/g), 1, 'la asignación se llama una sola vez');
+  assert.match(bloque, /asignar\.mutate\(/, 'asignar el rol no pide confirmación');
+  assert.match(
+    bloque,
+    /quitarRol\.pedir\(\{/,
+    'quitar el rol abre el diálogo con la persona y el rol',
+  );
+  assert.match(
+    EQUIPO,
+    /onPress=\{\(\) => alternarRol\(rol\.id, !activo\)\}/,
+    'el chip del rol conserva su comportamiento: el diálogo decide adentro',
+  );
+});
+
+test('T2: el diálogo del equipo espera la mutación, usa el tono neutro y cierra sin mutar', () => {
+  const etiqueta = dialogo(EQUIPO);
+
+  assert.match(etiqueta, /tono="neutral"/, 'quitar un rol es reversible: tono neutro');
+  assert.match(
+    etiqueta,
+    /cargando: quitar\.isPending/,
+    'la acción primaria muestra la carga mientras la mutación corre',
+  );
+  assert.match(
+    etiqueta,
+    /alPresionar: quitarRol\.confirmar/,
+    'la acción primaria confirma la acción pendiente',
+  );
+  assert.match(etiqueta, /alCerrar=\{quitarRol\.cerrar\}/, 'cerrar con fondo o atrás no muta');
+  assert.match(etiqueta, /titulo: 'VOLVER', variante: 'secundario'/, 'la salida es secundaria');
+  assert.match(etiqueta, /visible=\{quitarRol\.pendiente !== null\}/, 'el diálogo sigue al estado');
+  assert.match(etiqueta, /'SÍ, QUITAR EL ROL'/, 'la acción destructiva conserva su texto');
+  assert.doesNotMatch(etiqueta, /BotonIcono/, 'la acción destructiva nunca es un ícono suelto');
+});
+
+test('T2: el estado pendiente del equipo se limpia cuando la mutación tiene éxito', () => {
+  const bloque = seccion(EQUIPO, 'const quitarRol = useConfirmacionPanel', 'const guardarFicha');
+
+  assert.match(
+    bloque,
+    /onSuccess: \(\) => \{.*?completar\(\);/,
+    'el éxito de la mutación descarta la acción pendiente',
+  );
+});
+
+test('el hook arranca cerrado y se abre con la acción elegida', async () => {
+  const { dibujar } = await montarHook(() => {});
+
+  assert.equal(dibujar().pendiente, null, 'sin acción elegida no hay diálogo');
+
+  dibujar().pedir('coach-1');
+
+  assert.equal(dibujar().pendiente, 'coach-1', 'pedir abre el diálogo con la acción elegida');
+});
+
+test('confirmar ejecuta la acción pendiente una sola vez', async () => {
+  const registro = [];
+  const { dibujar } = await montarHook((pendiente, completar) =>
+    registro.push({ completar, pendiente }),
+  );
+
+  dibujar().confirmar();
+  assert.deepEqual(registro, [], 'sin nada pendiente no se ejecuta nada');
+
+  dibujar().pedir('rol:coach');
+  dibujar().confirmar();
+
+  assert.deepEqual(
+    registro.map((llamada) => llamada.pendiente),
+    ['rol:coach'],
+    'confirmar corre la acción elegida',
+  );
+});
+
+test('cerrar descarta la acción pendiente sin mutar', async () => {
+  const registro = [];
+  const { dibujar } = await montarHook((pendiente) => registro.push(pendiente));
+
+  dibujar().pedir('coach-1');
+  dibujar().cerrar();
+
+  assert.equal(dibujar().pendiente, null, 'cerrar limpia el estado pendiente');
+  assert.deepEqual(registro, [], 'cerrar no ejecuta la acción');
+});
+
+test('completar descarta la acción cuando la mutación termina', async () => {
+  const registro = [];
+  const { dibujar } = await montarHook((pendiente, completar) =>
+    registro.push({ completar, pendiente }),
+  );
+
+  dibujar().pedir('coach-1');
+  dibujar().confirmar();
+
+  assert.equal(
+    dibujar().pendiente,
+    'coach-1',
+    'mientras corre la mutación el diálogo sigue abierto',
+  );
+
+  registro[0].completar();
+
+  assert.equal(dibujar().pendiente, null, 'al terminar, el estado pendiente se limpia');
+});
+
+test('S3: si la mutación falla, el mensaje del servidor se ve en la pantalla', () => {
+  // Coaches: el error de la ficha se anuncia con su propio texto, no se disfraza de aviso verde.
+  assert.match(
+    COACHES,
+    /No se pudo cambiar el estado del coach: \{actualizarFicha\.error\.message\}/,
+    'el rechazo del servidor se ve con su mensaje',
+  );
+
+  // Equipo: el bloque de error de la pantalla ya incluye el rechazo de quitar el rol.
+  assert.match(
+    EQUIPO,
+    /const errorVisible = error\?\.message \?\? asignar\.error\?\.message \?\? quitar\.error\?\.message/,
+    'el bloque de error del equipo muestra el mensaje del servidor',
+  );
+});
+
+test('PRESERVE: el formulario de coaches sigue guardando la ficha y creando cuentas', () => {
+  assert.equal(
+    contar(COACHES, /actualizarFicha\.mutate\(/g),
+    2,
+    'la ficha se actualiza desde el formulario y desde la confirmación',
+  );
+
+  const edicion = seccion(
+    COACHES,
+    'if (editando !== null) {',
+    'const validacion = validarCoach(formulario);',
+  );
+
+  assert.match(edicion, /validarFichaCoach\(formulario\)/, 'la edición sigue validando la ficha');
+  assert.match(edicion, /actualizarFicha\.mutate\(/, 'la edición sigue guardando la ficha');
+  assert.match(COACHES, /crear\.mutate\(validacion\.valor/, 'el alta sigue creando la cuenta');
+  assert.match(
+    COACHES,
+    /cargando=\{crear\.isPending \|\| actualizarFicha\.isPending\}/,
+    'el botón del formulario sigue mostrando la carga',
+  );
+});
+
+test('PRESERVE: el equipo conserva el alta, la ficha y la asignación de roles', () => {
+  assert.match(EQUIPO, /onPress=\{abrirAlta\}/, 'el alta sigue abriendo su modal');
+  assert.match(EQUIPO, /alta\.mutate\(/, 'el alta sigue creando la cuenta');
+  assert.match(EQUIPO, /ficha\.mutate\(/, 'la ficha del coach se sigue guardando');
+  assert.match(EQUIPO, /Rol \$\{rol\} asignado/, 'asignar un rol sigue avisando sin diálogo');
+  assert.match(EQUIPO, /disabled=\{cambiando\}/, 'los chips se siguen bloqueando mientras mutan');
+});
