@@ -166,3 +166,90 @@ test('el botón de avisos de Inicio conserva su caja: el enlace va en el Pressab
     'un botón que navega tiene que anunciarse como enlace',
   );
 });
+
+test('el enlace «Ver todos» de la tarjeta de avisos va en el Pressable y conserva su estilo', () => {
+  const pantalla = leer('src/features/inicio/screens/PantallaInicio.tsx');
+  const tarjeta = bloque(pantalla, 'function TarjetaAvisos(', '\n}\n');
+
+  assert.doesNotMatch(
+    tarjeta,
+    /asChild/,
+    'un Link asChild clona el Pressable, descarta su estilo de función y en web el enlace queda sin caja',
+  );
+
+  const enlace = bloque(tarjeta, '<PressableWeb', '</PressableWeb>');
+
+  assert.match(
+    enlace,
+    /href="\/notificaciones"/,
+    'el enlace «Ver todos» de la tarjeta de avisos no navega al centro de avisos',
+  );
+  assert.match(
+    sinEspacios(enlace),
+    /style=\{\(\{pressed\}\)=>\[estilosEscritorio\.enlace,pressed&&estilos\.presionado\]\}/,
+    'el enlace «Ver todos» perdió su estilo: el estilo de función es lo que le da su caja y su estado presionado',
+  );
+  assert.match(
+    enlace,
+    /accessibilityRole="link"/,
+    'un enlace que navega tiene que anunciarse como enlace',
+  );
+});
+
+test('el enlace «Abrir pase» de la tarjeta de pase va en el Pressable y conserva su estilo', () => {
+  const pantalla = leer('src/features/inicio/screens/PantallaInicio.tsx');
+  const tarjeta = bloque(pantalla, 'function TarjetaPase(', '\n}\n');
+
+  assert.doesNotMatch(
+    tarjeta,
+    /asChild/,
+    'un Link asChild clona el Pressable, descarta su estilo de función y en web el enlace queda sin caja',
+  );
+
+  const enlace = bloque(tarjeta, '<PressableWeb', '</PressableWeb>');
+
+  assert.match(
+    enlace,
+    /href="\/acceso-qr"/,
+    'el enlace «Abrir pase» no navega a la pantalla del código de acceso',
+  );
+  assert.match(
+    sinEspacios(enlace),
+    /style=\{\(\{pressed\}\)=>\[estilosEscritorio\.enlace,pressed&&estilos\.presionado\]\}/,
+    'el enlace «Abrir pase» perdió su estilo: el estilo de función es lo que le da su caja y su estado presionado',
+  );
+  assert.match(
+    enlace,
+    /accessibilityRole="link"/,
+    'un enlace que navega tiene que anunciarse como enlace',
+  );
+});
+
+test('el enlace de la tarjeta de peso va en el Pressable y conserva su estilo', () => {
+  const pantalla = leer('src/features/inicio/screens/PantallaInicio.tsx');
+  const tarjeta = bloque(pantalla, 'function TarjetaPeso(', '\n}\n');
+
+  assert.doesNotMatch(
+    tarjeta,
+    /asChild/,
+    'un Link asChild clona el Pressable, descarta su estilo de función y en web el enlace queda sin caja',
+  );
+
+  const enlace = bloque(tarjeta, '<PressableWeb', '</PressableWeb>');
+
+  assert.match(
+    enlace,
+    /href="\/progreso"/,
+    'el enlace de la tarjeta de peso no navega al apartado de progreso',
+  );
+  assert.match(
+    sinEspacios(enlace),
+    /style=\{\(\{pressed\}\)=>\[estilosEscritorio\.enlace,pressed&&estilos\.presionado\]\}/,
+    'el enlace de la tarjeta de peso perdió su estilo: el estilo de función es lo que le da su caja y su estado presionado',
+  );
+  assert.match(
+    enlace,
+    /accessibilityRole="link"/,
+    'un enlace que navega tiene que anunciarse como enlace',
+  );
+});

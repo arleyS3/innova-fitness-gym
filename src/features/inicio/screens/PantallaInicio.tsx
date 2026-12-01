@@ -1051,14 +1051,13 @@ function TarjetaPase() {
         />
         <View style={estilosEscritorio.textoPase}>
           <Text style={estilosEscritorio.detalle}>Mostralo en recepción</Text>
-          <Link href="/acceso-qr" asChild>
-            <Pressable
-              accessibilityRole="link"
-              style={({ pressed }) => [estilosEscritorio.enlace, pressed && estilos.presionado]}
-            >
-              <Text style={estilosEscritorio.textoEnlace}>Abrir pase</Text>
-            </Pressable>
-          </Link>
+          <PressableWeb
+            accessibilityRole="link"
+            href="/acceso-qr"
+            style={({ pressed }) => [estilosEscritorio.enlace, pressed && estilos.presionado]}
+          >
+            <Text style={estilosEscritorio.textoEnlace}>Abrir pase</Text>
+          </PressableWeb>
         </View>
       </View>
     </View>
@@ -1090,14 +1089,13 @@ function TarjetaPeso() {
             ? `Medido el ${formatearFechaCorta(ultima.medidoEn)}`
             : 'Registrá tu primera medición para empezar la gráfica.'}
       </Text>
-      <Link href="/progreso" asChild>
-        <Pressable
-          accessibilityRole="link"
-          style={({ pressed }) => [estilosEscritorio.enlace, pressed && estilos.presionado]}
-        >
-          <Text style={estilosEscritorio.textoEnlace}>Registrar o ver progreso</Text>
-        </Pressable>
-      </Link>
+      <PressableWeb
+        accessibilityRole="link"
+        href="/progreso"
+        style={({ pressed }) => [estilosEscritorio.enlace, pressed && estilos.presionado]}
+      >
+        <Text style={estilosEscritorio.textoEnlace}>Registrar o ver progreso</Text>
+      </PressableWeb>
     </View>
   );
 }
@@ -1123,14 +1121,13 @@ function TarjetaAvisos({ avisos, cargando }: TarjetaAvisosProps) {
     <View style={estilosEscritorio.tarjeta}>
       <View style={estilosEscritorio.filaCabecera}>
         <Text style={estilosEscritorio.etiqueta}>AVISOS RECIENTES</Text>
-        <Link href="/notificaciones" asChild>
-          <Pressable
-            accessibilityRole="link"
-            style={({ pressed }) => [estilosEscritorio.enlace, pressed && estilos.presionado]}
-          >
-            <Text style={estilosEscritorio.textoEnlace}>Ver todos</Text>
-          </Pressable>
-        </Link>
+        <PressableWeb
+          accessibilityRole="link"
+          href="/notificaciones"
+          style={({ pressed }) => [estilosEscritorio.enlace, pressed && estilos.presionado]}
+        >
+          <Text style={estilosEscritorio.textoEnlace}>Ver todos</Text>
+        </PressableWeb>
       </View>
 
       {cargando ? <Text style={estilosEscritorio.detalle}>Consultando tus avisos…</Text> : null}
