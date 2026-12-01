@@ -5,7 +5,6 @@ import test from 'node:test';
 import {
   MAXIMO_CUPOS_EXTRA,
   abrirCuposSesion,
-  mensajeCuposAbiertos,
   validarCuposExtra,
 } from '../src/features/administracion/domain/abrirCupos.ts';
 
@@ -60,14 +59,6 @@ test('rechaza lo que no es un número entero', () => {
     assert.equal(resultado.valido, false, `«${crudo}» no debería aceptarse`);
     assert.equal(resultado.error, 'Los cupos extra deben ser un número entre 1 y 60');
   }
-});
-
-test('la confirmación dice cuántos lugares se sumaron y con cuántos queda la sesión', () => {
-  assert.equal(mensajeCuposAbiertos(1, 13), 'Se sumó 1 cupo extra: la sesión queda con 13 lugares');
-  assert.equal(
-    mensajeCuposAbiertos(5, 15),
-    'Se sumaron 5 cupos extra: la sesión queda con 15 lugares',
-  );
 });
 
 test('abre cupos con la función de la base y devuelve el cupo resultante', async () => {

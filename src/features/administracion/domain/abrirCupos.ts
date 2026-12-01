@@ -46,20 +46,6 @@ export function validarCuposExtra(valor: string): ValidacionCupos {
 }
 
 /**
- * Redacta la confirmación de la suma.
- *
- * @param cuposExtra - Lugares que se sumaron.
- * @param cupoTotal - Cupo de la sesión después de la suma.
- * @returns El aviso que se muestra al terminar.
- */
-export function mensajeCuposAbiertos(cuposExtra: number, cupoTotal: number): string {
-  const sumados =
-    cuposExtra === 1 ? 'Se sumó 1 cupo extra' : `Se sumaron ${cuposExtra} cupos extra`;
-
-  return `${sumados}: la sesión queda con ${cupoTotal} lugares`;
-}
-
-/**
  * Suma lugares a una sesión con la función guardada de la base.
  *
  * La cuenta la hace `abrir_cupos_sesion()`: exige la capacidad `abrir_cupos`, valida el monto y
