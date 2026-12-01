@@ -49,7 +49,7 @@ export function FormularioPeso({ alCerrar }: FormularioPesoProps) {
       </Text>
       <Text style={estilos.ayuda}>Con la fecha de hoy, para que tu gráfica siga viva.</Text>
 
-      <View style={estilos.control}>
+      <View dataSet={{ campoFoco: 'true' }} style={estilos.control}>
         <TextInput
           accessibilityLabel="Peso de hoy en kilogramos"
           autoFocus

@@ -25,11 +25,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PantallaCargando } from '@/components/organisms/PantallaCargando';
 import { AppProviders } from '@/providers/AppProviders';
+import { aplicarEstiloDeFoco } from '@/theme/focoWeb';
 import { aplicarEstiloDeScroll } from '@/theme/scrollWeb';
 import { colors } from '@/theme';
 
 WebBrowser.maybeCompleteAuthSession();
 aplicarEstiloDeScroll();
+aplicarEstiloDeFoco();
 
 export { ErrorBoundary } from 'expo-router';
 
