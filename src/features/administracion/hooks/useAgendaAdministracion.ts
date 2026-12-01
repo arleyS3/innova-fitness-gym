@@ -64,3 +64,20 @@ export function useActualizarSesion() {
     onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: claveAgendaAdministracion }),
   });
 }
+
+/**
+ * Suma lugares al cupo de una sesión y refresca la agenda.
+ *
+ * La cuenta la hace `abrir_cupos_sesion()` en la base, que exige la capacidad `abrir_cupos`.
+ * No reintenta: si falta el permiso, repetir la escritura solo vuelve a fallar.
+ */
+export function useAbrirCupos() {
+  const clienteConsultas = useQueryClient();
+
+  return useMutation<number, Error, { sesionId: string; cuposExtra: number }>({
+    mutationFn: ({ sesionId, cuposExtra }) =>
+      new SupabaseAgendaRepository(obtenerClienteSupabase()).abrirCupos(sesionId, cuposExtra),
+    retry: false,
+    onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: claveAgendaAdministracion }),
+  });
+}

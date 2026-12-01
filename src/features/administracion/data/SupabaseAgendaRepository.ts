@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AgendaRepository } from '../domain/AgendaRepository';
 import type { EntradaSesion, SesionAgenda } from '../domain/agenda';
 import { fechasDeRepeticion } from '../domain/agenda';
+import { abrirCuposSesion } from '../domain/abrirCupos';
 
 /** Columnas de la agenda; el join trae el nombre de la clase. */
 const COLUMNAS = 'id, inicio, fin, cupo, sala, instructor_id, clases!inner (nombre, codigo)';
@@ -110,6 +111,17 @@ export class SupabaseAgendaRepository implements AgendaRepository {
     if (error) {
       throw new Error(error.message);
     }
+  }
+
+  /**
+   * Suma lugares al cupo de una sesión sin tocar las reservas.
+   *
+   * @param sesionId - Sesión a la que se le suman lugares.
+   * @param cuposExtra - Lugares nuevos, ya validados en el formulario.
+   * @returns El cupo total de la sesión después de la suma.
+   */
+  async abrirCupos(sesionId: string, cuposExtra: number): Promise<number> {
+    return abrirCuposSesion(this.cliente, sesionId, cuposExtra);
   }
 
   async cancelar(sesionId: string): Promise<void> {
