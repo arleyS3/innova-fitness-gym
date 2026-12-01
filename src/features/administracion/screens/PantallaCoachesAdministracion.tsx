@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
@@ -16,6 +17,7 @@ import {
   useCoachesAdministracion,
   useCrearCoach,
 } from '../hooks/useCoachesAdministracion';
+import { useConfirmacionPanel } from '../hooks/useConfirmacionPanel';
 
 /** Ancho a partir del cual el panel muestra la lista y el formulario en dos columnas. */
 const ANCHO_DOS_COLUMNAS = 900;
@@ -66,16 +68,34 @@ export function PantallaCoachesAdministracion() {
     setAviso(null);
   };
 
-  const alternarEstado = (coach: Coach) => {
-    actualizarFicha.mutate({
-      userId: coach.userId,
-      ficha: {
-        especialidad: coach.especialidad,
-        telefono: coach.telefono,
-        activo: !coach.activo,
+  // Activar o desactivar es reversible, pero cambia quién dicta clases: se confirma en el diálogo
+  // del sistema y recién ahí corre la mutación. El diálogo se cierra al terminar, así el estado
+  // pendiente no queda mintiendo sobre una acción que ya corrió.
+  const confirmacion = useConfirmacionPanel<Coach>((coach, completar) => {
+    setAviso(null);
+
+    actualizarFicha.mutate(
+      {
+        userId: coach.userId,
+        ficha: {
+          especialidad: coach.especialidad,
+          telefono: coach.telefono,
+          activo: !coach.activo,
+        },
       },
-    });
-  };
+      {
+        onSuccess: () => {
+          setAviso(
+            coach.activo
+              ? `${coach.nombre} ya no dicta clases`
+              : `${coach.nombre} vuelve a dictar clases`,
+          );
+          completar();
+        },
+        onError: () => completar(),
+      },
+    );
+  });
 
   const abrirEdicion = (coach: Coach) => {
     setEditando(coach.userId);
@@ -144,6 +164,9 @@ export function PantallaCoachesAdministracion() {
     });
   };
 
+  // El diálogo dibuja la acción elegida; sin ella queda cerrado y sin texto que mostrar.
+  const coachEnDialogo = confirmacion.pendiente;
+
   return (
     <ScrollView
       contentContainerStyle={[
@@ -179,6 +202,12 @@ export function PantallaCoachesAdministracion() {
       {crear.error ? (
         <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
           No se pudo crear el coach: {crear.error.message}
+        </Text>
+      ) : null}
+
+      {actualizarFicha.error ? (
+        <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
+          No se pudo cambiar el estado del coach: {actualizarFicha.error.message}
         </Text>
       ) : null}
 
@@ -235,7 +264,7 @@ export function PantallaCoachesAdministracion() {
                   accessibilityLabel={`${coach.activo ? 'Desactivar' : 'Activar'} a ${coach.nombre}`}
                   accessibilityRole="button"
                   disabled={actualizarFicha.isPending}
-                  onPress={() => alternarEstado(coach)}
+                  onPress={() => confirmacion.pedir(coach)}
                   style={({ pressed }) => [estilos.botonEstado, pressed && estilos.filaPresionada]}
                 >
                   <Text style={estilos.textoBotonEstado}>
@@ -333,6 +362,32 @@ export function PantallaCoachesAdministracion() {
           </View>
         ) : null}
       </View>
+
+      <ModalDialogo
+        acciones={[
+          {
+            alPresionar: confirmacion.confirmar,
+            cargando: actualizarFicha.isPending,
+            titulo: coachEnDialogo?.activo === false ? 'SÍ, ACTIVAR' : 'SÍ, DESACTIVAR',
+          },
+          { alPresionar: confirmacion.cerrar, titulo: 'VOLVER', variante: 'secundario' },
+        ]}
+        alCerrar={confirmacion.cerrar}
+        mensaje={
+          coachEnDialogo
+            ? coachEnDialogo.activo
+              ? 'Deja de dictar clases y no aparece para asignarle sesiones. La ficha se conserva: podés activarlo de nuevo cuando vuelva.'
+              : 'Vuelve a dictar clases y aparece otra vez para asignarle sesiones.'
+            : null
+        }
+        titulo={
+          coachEnDialogo
+            ? `¿${coachEnDialogo.activo ? 'Desactivar' : 'Activar'} a ${coachEnDialogo.nombre}?`
+            : ''
+        }
+        tono="neutral"
+        visible={confirmacion.pendiente !== null}
+      />
     </ScrollView>
   );
 }

@@ -14,10 +14,12 @@ import {
 import { usePathname } from 'expo-router';
 
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { generarContrasenaTemporal } from '../domain/contrasenaTemporal';
 import type { PersonaEquipo } from '../data/equipoRepositorio';
+import { useConfirmacionPanel } from '../hooks/useConfirmacionPanel';
 import {
   useAsignarRol,
   useCrearCuentaEquipo,
@@ -32,6 +34,9 @@ const ANCHO_DOS_COLUMNAS = 900;
 
 /** Ficha editable mientras se escribe, para no guardar en cada tecla. */
 type BorradorFicha = { especialidad: string; telefono: string; activo: boolean };
+
+/** Rol que se va a quitar: quién lo pierde y cómo se llama cada cosa en el diálogo. */
+type RolPorQuitar = { userId: string; nombrePersona: string; rol: string; nombreRol: string };
 
 /** Arma el borrador de la ficha de una persona. */
 function borradorDe(persona: PersonaEquipo | null): BorradorFicha {
@@ -146,18 +151,45 @@ export function PantallaEquipo() {
     );
   };
 
+  // Quitar un rol pierde capacidades de un tercero y se confirma en el diálogo del sistema;
+  // asignarlo no es destructivo y sigue saliendo directo desde el chip.
+  const quitarRol = useConfirmacionPanel<RolPorQuitar>((pendiente, completar) => {
+    quitar.mutate(
+      { userId: pendiente.userId, rol: pendiente.rol },
+      {
+        onSuccess: () => {
+          setAviso(`Rol ${pendiente.nombreRol} quitado`);
+          completar();
+        },
+        onError: (fallo) => {
+          setAviso(fallo.message);
+          completar();
+        },
+      },
+    );
+  });
+
   const alternarRol = (rol: string, activo: boolean) => {
     if (!persona) {
       return;
     }
 
     setAviso(null);
-    const mutacion = activo ? asignar : quitar;
 
-    mutacion.mutate(
+    if (activo) {
+      quitarRol.pedir({
+        userId: persona.userId,
+        nombrePersona: persona.nombre,
+        rol,
+        nombreRol: roles.find((catalogo) => catalogo.id === rol)?.nombre ?? rol,
+      });
+      return;
+    }
+
+    asignar.mutate(
       { userId: persona.userId, rol },
       {
-        onSuccess: () => setAviso(activo ? `Rol ${rol} asignado` : `Rol ${rol} quitado`),
+        onSuccess: () => setAviso(`Rol ${rol} asignado`),
         onError: (fallo) => setAviso(fallo.message),
       },
     );
@@ -518,6 +550,30 @@ export function PantallaEquipo() {
           </View>
         </View>
       </Modal>
+
+      <ModalDialogo
+        acciones={[
+          {
+            alPresionar: quitarRol.confirmar,
+            cargando: quitar.isPending,
+            titulo: 'SÍ, QUITAR EL ROL',
+          },
+          { alPresionar: quitarRol.cerrar, titulo: 'VOLVER', variante: 'secundario' },
+        ]}
+        alCerrar={quitarRol.cerrar}
+        mensaje={
+          quitarRol.pendiente
+            ? 'Pierde lo que ese rol le habilita en el panel. La cuenta, sus datos y su ficha quedan: el rol se puede asignar de nuevo.'
+            : null
+        }
+        titulo={
+          quitarRol.pendiente
+            ? `¿Quitar el rol ${quitarRol.pendiente.nombreRol} a ${quitarRol.pendiente.nombrePersona}?`
+            : ''
+        }
+        tono="neutral"
+        visible={quitarRol.pendiente !== null}
+      />
     </ScrollView>
   );
 }
