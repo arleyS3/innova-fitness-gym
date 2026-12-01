@@ -35,6 +35,20 @@ import {
 } from '../domain/progresoPersonal';
 import { useProgresoPersonal } from '../hooks/useProgresoPersonal';
 
+/**
+ * Decide si la pantalla dibuja la acción inferior «Registrar peso».
+ *
+ * En escritorio la acción vive en la barra superior y el contenido es una grilla de dos
+ * columnas, así que un botón hermano del `ScrollView` cruzaría el rail de 340 px. En móvil la
+ * columna es única y la acción cierra el contenido.
+ *
+ * @param esEscritorio - Indica que el dispositivo usa la barra superior de escritorio.
+ * @returns `true` sólo cuando la acción inferior debe mostrarse.
+ */
+export function debeMostrarAccionInferior(esEscritorio: boolean): boolean {
+  return !esEscritorio;
+}
+
 /** Contenido con datos reales del titular. */
 function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
   const ahora = new Date();
@@ -202,7 +216,9 @@ export function PantallaProgreso() {
 
         {progresoQuery.data ? <ContenidoProgreso progreso={progresoQuery.data} /> : null}
 
-        {registrandoPeso || progresoQuery.data === undefined ? null : (
+        {debeMostrarAccionInferior(esEscritorio) &&
+        !registrandoPeso &&
+        progresoQuery.data !== undefined ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => setRegistrandoPeso(true)}
@@ -210,7 +226,7 @@ export function PantallaProgreso() {
           >
             <Text style={estilos.textoAccionMovil}>Registrar peso</Text>
           </Pressable>
-        )}
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -268,6 +284,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
   },
   contenido: {
+    gap: spacing.lg,
     paddingBottom: spacing.xxl,
     // Frame 186:1023 (escala real): márgenes de 24 y título 16 px bajo el encabezado.
     paddingHorizontal: spacing.lg,
@@ -352,7 +369,7 @@ const estilos = StyleSheet.create({
     flexShrink: 1,
   },
   secciones: {
-    gap: 20,
+    gap: spacing.lg,
   },
   tarjeta: {
     backgroundColor: colors.surfaceRaised,
@@ -360,7 +377,7 @@ const estilos = StyleSheet.create({
     borderRadius: radii.xl,
     borderWidth: 1,
     gap: spacing.smPlus,
-    padding: 20,
+    padding: spacing.md,
   },
   textoEstado: {
     color: colors.textSecondary,

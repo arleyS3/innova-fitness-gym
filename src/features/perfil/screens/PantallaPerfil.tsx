@@ -36,6 +36,7 @@ import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
 import { EncabezadoConectado } from '../components/EncabezadoConectado';
 import { useAvatarPerfil } from '../hooks/useAvatarPerfil';
 import { useCambiarAvatar } from '../hooks/useCambiarAvatar';
+import { useDatosPersonales } from '../hooks/useDatosPersonales';
 
 /** Valor mostrado mientras una cifra todavía no tiene datos suficientes. */
 const SIN_DATO = '—';
@@ -108,6 +109,7 @@ export function PantallaPerfil() {
   const usuarioId = usuarioQuery.data?.identificador;
   const avatarQuery = useAvatarPerfil(usuarioId);
   const cambiarAvatar = useCambiarAvatar(usuarioId);
+  const datosCuenta = useDatosPersonales(usuarioId);
   const aviso = useMensajeModal();
   const { resumen, cargando: cargandoResumen, error: errorResumen } = useResumenInicio();
   const { data: asistencias } = useHistorialAsistencias();
@@ -115,7 +117,9 @@ export function PantallaPerfil() {
   const { esEscritorio } = useDispositivoSocio();
   const contenedor = useEstiloContenidoSocio();
 
-  const nombre = usuarioQuery.data?.nombreVisible?.trim();
+  // El nombre editable vive en `profiles` desde Configuración de cuenta; la metadata de auth
+  // queda como respaldo para las cuentas que todavía no pasaron por esa pantalla.
+  const nombre = (datosCuenta.data?.nombreVisible || usuarioQuery.data?.nombreVisible)?.trim();
   const iniciales = obtenerIniciales(nombre);
   const plan = membresiaQuery.data?.condiciones.nombre.trim() || null;
   const subtitulo = plan ? `Socio ${plan} • Sede Central` : 'Socio Innova Fitness';
@@ -310,6 +314,13 @@ export function PantallaPerfil() {
                 etiqueta="NOTIFICACIONES"
                 etiquetaAccesible="Notificaciones"
                 icono={require('../../../../assets/icons/perfil/campana.png')}
+              />
+              {/* El ícono de la credencial ya existe y representa los datos de la cuenta. */}
+              <FilaOpcion
+                alPresionar={() => router.push('/configuracion-cuenta')}
+                etiqueta="CONFIGURACIÓN DE CUENTA"
+                etiquetaAccesible="Configuración de cuenta"
+                icono={require('../../../../assets/icons/perfil/credencial.png')}
               />
             </View>
 
