@@ -1,7 +1,11 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
+import Svg, { Path } from 'react-native-svg';
+
+import { PieDeCuenta } from '@/components/organisms/PieDeCuenta';
 
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
+import { ICONOS_MODULO } from '@/features/administracion/components/iconosModulo';
 import { modulosDelPanelConCapacidades } from '@/features/administracion/domain/capacidades';
 import { useCapacidadesPropias } from '@/features/administracion/hooks/useCapacidadesPropias';
 import { colors, radii, spacing, typography } from '@/theme';
@@ -9,27 +13,16 @@ import { colors, radii, spacing, typography } from '@/theme';
 /** Ancho fijo de la barra lateral en escritorio. */
 const ANCHO_BARRA = 232;
 
-/** Calcula hasta dos iniciales del nombre visible. */
-function inicialesDe(nombre: string | null, correo: string | null): string {
-  const base = nombre ?? correo ?? '';
-  const palabras = base.split(/\s+/).filter(Boolean);
-
-  if (palabras.length === 0) {
-    return '·';
-  }
-
-  return palabras
-    .slice(0, 2)
-    .map((palabra) => palabra.charAt(0).toLocaleUpperCase())
-    .join('');
-}
-
 /**
  * Barra lateral del panel de administración.
  *
  * Agrupa la navegación del panel, la marca y la sesión del personal. Solo muestra los módulos
  * que el rol de la cuenta puede abrir, y solo aparece en pantallas anchas de web; en móvil el
  * panel usa la navegación de pila.
+ *
+ * El pie es la misma pieza compartida que la barra del socio (`PieDeCuenta`), pero sin perfil y
+ * sin foto: el panel no tiene pantalla de perfil ni avatar de cuenta, así que solo lleva la
+ * identidad del personal y el icono de salida.
  *
  * @returns La barra lateral del panel.
  */
@@ -39,7 +32,6 @@ export function BarraLateralAdministracion() {
   const { data: usuario } = useUsuarioActual();
   const { capacidades } = useCapacidadesPropias();
   const cerrarSesion = useCerrarSesion();
-  const iniciales = inicialesDe(usuario?.nombreVisible ?? null, usuario?.correoElectronico ?? null);
   const modulos = modulosDelPanelConCapacidades(capacidades);
 
   return (
@@ -70,6 +62,25 @@ export function BarraLateralAdministracion() {
               onPress={() => navegacion.push(enlace.ruta)}
               style={[estilos.enlace, activo && estilos.enlaceActivo]}
             >
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+                style={estilos.cajaIcono}
+              >
+                <Svg
+                  fill="none"
+                  height={20}
+                  stroke={activo ? colors.selection : colors.textMuted}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.6}
+                  viewBox="0 0 24 24"
+                  width={20}
+                >
+                  <Path d={ICONOS_MODULO[enlace.id]} />
+                </Svg>
+              </View>
+
               <Text style={[estilos.textoEnlace, activo && estilos.textoEnlaceActivo]}>
                 {enlace.etiqueta}
               </Text>
@@ -79,31 +90,12 @@ export function BarraLateralAdministracion() {
       </ScrollView>
 
       <View style={estilos.sesion}>
-        <View style={estilos.identidad}>
-          <View style={estilos.avatar}>
-            <Text style={estilos.iniciales}>{iniciales}</Text>
-          </View>
-          <View style={estilos.datosSesion}>
-            <Text numberOfLines={1} style={estilos.nombreSesion}>
-              {usuario?.nombreVisible ?? 'Administración'}
-            </Text>
-            <Text numberOfLines={1} style={estilos.correoSesion}>
-              {usuario?.correoElectronico ?? ''}
-            </Text>
-          </View>
-        </View>
-
-        <Pressable
-          accessibilityLabel="Cerrar sesión"
-          accessibilityRole="button"
-          disabled={cerrarSesion.isPending}
-          onPress={() => cerrarSesion.mutate()}
-          style={({ pressed }) => [estilos.salir, pressed && estilos.salirPresionado]}
-        >
-          <Text style={estilos.textoSalir}>
-            {cerrarSesion.isPending ? 'Saliendo…' : 'Cerrar sesión'}
-          </Text>
-        </Pressable>
+        <PieDeCuenta
+          alSalir={() => cerrarSesion.mutate()}
+          detalle={usuario?.correoElectronico ?? ''}
+          nombre={usuario?.nombreVisible ?? 'Administración'}
+          saliendo={cerrarSesion.isPending}
+        />
       </View>
     </View>
   );
@@ -151,8 +143,13 @@ const estilos = StyleSheet.create({
     textTransform: 'uppercase',
   },
   enlace: {
+    alignItems: 'center',
+    // El borde se reserva siempre para que la fila no se desplace al quedar activa.
+    borderLeftColor: 'transparent',
+    borderLeftWidth: 2,
     borderRadius: radii.md,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: spacing.smPlus,
     marginBottom: spacing.xxs,
     minHeight: 44,
     paddingHorizontal: spacing.smPlus,
@@ -160,7 +157,12 @@ const estilos = StyleSheet.create({
   enlaceActivo: {
     backgroundColor: colors.surfaceRaised,
     borderLeftColor: colors.selection,
-    borderLeftWidth: 2,
+  },
+  cajaIcono: {
+    alignItems: 'center',
+    height: 20,
+    justifyContent: 'center',
+    width: 20,
   },
   textoEnlace: {
     ...typography.body,
@@ -173,48 +175,6 @@ const estilos = StyleSheet.create({
   sesion: {
     borderTopColor: colors.divider,
     borderTopWidth: 1,
-    gap: spacing.sm,
     paddingTop: spacing.md,
-  },
-  identidad: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  avatar: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: radii.pill,
-    height: 32,
-    justifyContent: 'center',
-    width: 32,
-  },
-  iniciales: {
-    ...typography.label,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
-  datosSesion: {
-    flexShrink: 1,
-  },
-  nombreSesion: {
-    ...typography.label,
-    color: colors.text,
-  },
-  correoSesion: {
-    ...typography.label,
-    color: colors.textMuted,
-    fontSize: 11,
-  },
-  salir: {
-    borderRadius: radii.sm,
-    paddingVertical: spacing.xs,
-  },
-  salirPresionado: {
-    opacity: 0.7,
-  },
-  textoSalir: {
-    ...typography.label,
-    color: colors.textMuted,
   },
 });

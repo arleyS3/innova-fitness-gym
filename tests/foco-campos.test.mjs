@@ -17,7 +17,7 @@ const CONTENEDORES = [
   {
     archivo: 'src/features/autenticacion/components/CamposObjetivoPeso.tsx',
     estilo: 'control',
-    marcas: 1,
+    marcas: 2,
     prop: 'style={estilos.control',
     borde: { color: 'colors.divider', ancho: 1 },
   },

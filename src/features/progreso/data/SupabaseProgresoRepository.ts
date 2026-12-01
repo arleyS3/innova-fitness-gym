@@ -61,6 +61,7 @@ type FilaResumen = {
 };
 
 type FilaMedicion = {
+  id: string;
   peso_kg: number | string;
   medido_en: string;
 };
@@ -73,6 +74,16 @@ type FilaPerfil = {
 
 /** Objetivos de peso admitidos; cualquier otro valor se descarta al leer la fila. */
 const OBJETIVOS_PESO = ['bajar', 'subir', 'mantener'] as const;
+
+/**
+ * Aviso cuando la fila a corregir o borrar ya no existe.
+ *
+ * PostgREST no devuelve error si un `update` o un `delete` no alcanza ninguna fila, así que sin
+ * revisar las filas afectadas la pantalla cerraría el editor como si el cambio se hubiera
+ * guardado.
+ */
+const PESAJE_NO_ENCONTRADO =
+  'No encontramos ese pesaje. Puede que lo hayas borrado desde otro dispositivo.';
 
 /** PostgREST puede tipar la relación embebida como objeto o como arreglo según la cardinalidad. */
 type FilaReservaSemana = {
@@ -128,13 +139,13 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
       this.cliente.rpc('obtener_progreso_personal'),
       this.cliente
         .from('mediciones_peso')
-        .select('peso_kg, medido_en')
+        .select('id, peso_kg, medido_en')
         .eq('user_id', usuarioId)
         .gte('medido_en', ventanas.inicioVentana)
         .order('medido_en', { ascending: true }),
       this.cliente
         .from('mediciones_peso')
-        .select('peso_kg, medido_en')
+        .select('id, peso_kg, medido_en')
         .eq('user_id', usuarioId)
         .order('medido_en', { ascending: true })
         .limit(1),
@@ -164,6 +175,7 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
 
     const medicionesPeso = ((mediciones.data ?? []) as FilaMedicion[]).map<MedicionPeso>(
       (fila) => ({
+        id: fila.id,
         pesoKg: Number(fila.peso_kg),
         medidoEn: fila.medido_en,
       }),
@@ -171,7 +183,7 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
 
     const filaPrimera = ((primera.data ?? []) as FilaMedicion[])[0] ?? null;
     const primeraMedicionPeso: MedicionPeso | null = filaPrimera
-      ? { pesoKg: Number(filaPrimera.peso_kg), medidoEn: filaPrimera.medido_en }
+      ? { id: filaPrimera.id, pesoKg: Number(filaPrimera.peso_kg), medidoEn: filaPrimera.medido_en }
       : null;
 
     const sesionesSemana = ((reservas.data ?? []) as FilaReservaSemana[]).flatMap<SesionSemana>(
@@ -206,8 +218,10 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
   }
 
   /**
-   * Registra el peso declarado por el titular en la fecha del momento.
+   * Registra el peso declarado por el titular en la fecha que marca el servidor.
    *
+   * `medido_en` no se envía: la tabla lo completa con su `default now()`, así una fecha
+   * adelantada o atrasada del dispositivo no reordena la serie de peso.
    * La base valida el rango (30-400 kg) y la política RLS de `mediciones_peso` impide escribir
    * mediciones de otra persona.
    *
@@ -224,11 +238,113 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
     const { error } = await this.cliente.from('mediciones_peso').insert({
       user_id: usuarioId,
       peso_kg: Math.round(pesoKg * 10) / 10,
-      medido_en: new Date().toISOString(),
     });
 
     if (error) {
       throw new Error(error.message);
+    }
+  }
+
+  /**
+   * Define o actualiza el peso objetivo del titular en una sola fila.
+   *
+   * `metas_peso` tiene `user_id` como clave, así que el upsert reusa la fila de la persona en
+   * lugar de acumular metas viejas. `updated_at` no se envía: lo completa el default del
+   * servidor, igual que `medido_en` en las mediciones. La política RLS de la tabla impide
+   * escribir la meta de otra persona.
+   *
+   * @param pesoKg - Peso objetivo en kilogramos, ya validado por el dominio.
+   */
+  async guardarMetaPeso(pesoKg: number): Promise<void> {
+    const { data: authData } = await this.cliente.auth.getUser();
+    const usuarioId = authData.user?.id;
+
+    if (!usuarioId) {
+      throw new ProgresoSinSesionError();
+    }
+
+    const { error } = await this.cliente.from('metas_peso').upsert(
+      {
+        user_id: usuarioId,
+        peso_objetivo_kg: Math.round(pesoKg * 10) / 10,
+      },
+      { onConflict: 'user_id' },
+    );
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
+
+  /**
+   * Corrige el peso de una medición ya guardada sin mover su fecha.
+   *
+   * Sólo se envía `peso_kg`: `medido_en` queda como está, porque corregir un peso mal escrito no
+   * cambia el momento en que la persona se pesó. La fila se direcciona por su `id`; la política RLS
+   * de `mediciones_peso` es la que impide corregir una medición de otra persona.
+   *
+   * La respuesta se pide con `select('id')` para contar las filas afectadas: si el pesaje ya no
+   * existe (por ejemplo, se borró desde otro dispositivo) no hay filas y la corrección avisa en
+   * lugar de darse por guardada.
+   *
+   * @param id - Identidad de la fila en `mediciones_peso`.
+   * @param pesoKg - Peso corregido en kilogramos, ya validado por el dominio.
+   */
+  async corregirMedicionPeso(id: string, pesoKg: number): Promise<void> {
+    const { data: authData } = await this.cliente.auth.getUser();
+    const usuarioId = authData.user?.id;
+
+    if (!usuarioId) {
+      throw new ProgresoSinSesionError();
+    }
+
+    const { data, error } = await this.cliente
+      .from('mediciones_peso')
+      .update({ peso_kg: Math.round(pesoKg * 10) / 10 })
+      .eq('id', id)
+      .select('id');
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if ((data ?? []).length === 0) {
+      throw new Error(PESAJE_NO_ENCONTRADO);
+    }
+  }
+
+  /**
+   * Borra una medición de peso del titular.
+   *
+   * Se direcciona por el `id` de la fila: la política RLS de `mediciones_peso` acota el borrado a
+   * las filas de la persona con sesión.
+   *
+   * La respuesta se pide con `select('id')` para contar las filas afectadas: si el pesaje ya no
+   * existe (por ejemplo, se borró desde otro dispositivo) no hay filas y el borrado avisa en
+   * lugar de darse por hecho.
+   *
+   * @param id - Identidad de la fila en `mediciones_peso`.
+   */
+  async borrarMedicionPeso(id: string): Promise<void> {
+    const { data: authData } = await this.cliente.auth.getUser();
+    const usuarioId = authData.user?.id;
+
+    if (!usuarioId) {
+      throw new ProgresoSinSesionError();
+    }
+
+    const { data, error } = await this.cliente
+      .from('mediciones_peso')
+      .delete()
+      .eq('id', id)
+      .select('id');
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if ((data ?? []).length === 0) {
+      throw new Error(PESAJE_NO_ENCONTRADO);
     }
   }
 }

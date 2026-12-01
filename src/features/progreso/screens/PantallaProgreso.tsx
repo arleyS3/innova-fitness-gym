@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Boton } from '@/components/atoms/Boton';
 import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
 import { FormularioPeso } from '../components/FormularioPeso';
+import { FormularioMetaPeso } from '../components/FormularioMetaPeso';
 import { EncabezadoConectado } from '@/features/perfil';
 import {
   colors,
@@ -17,12 +18,14 @@ import {
 
 import { EsqueletoProgreso } from '../components/EsqueletoProgreso';
 import { GraficaPeso } from '../components/GraficaPeso';
+import { HistorialPesajes } from '../components/HistorialPesajes';
 import { PillTendencia } from '../components/PillTendencia';
 import { TarjetaMetaSemanal } from '../components/TarjetaMetaSemanal';
 import { TarjetaObjetivo } from '../components/TarjetaObjetivo';
 import { TarjetaTiempoEntrenando } from '../components/TarjetaTiempoEntrenando';
 import { ProgresoSinSesionError } from '../data/SupabaseProgresoRepository';
 import type { ProgresoPersonal } from '../domain/ProgresoRepository';
+import type { MedicionPeso } from '../domain/progresoPersonal';
 import {
   calcularAntiguedad,
   calcularCumplimientoSemanal,
@@ -50,7 +53,13 @@ export function debeMostrarAccionInferior(esEscritorio: boolean): boolean {
 }
 
 /** Contenido con datos reales del titular. */
-function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
+function ContenidoProgreso({
+  alEditarMeta,
+  progreso,
+}: {
+  alEditarMeta: () => void;
+  progreso: ProgresoPersonal;
+}) {
   const ahora = new Date();
   const serie = construirSeriePeso(progreso.medicionesPeso, progreso.metaPesoKg);
   const tendencia = calcularTendencia(serie.puntos);
@@ -73,7 +82,9 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
   const evolucion = (
     <BloqueEvolucion
       ahora={ahora}
+      alEditarMeta={alEditarMeta}
       objetivoPeso={progreso.objetivoPeso}
+      pesajes={progreso.medicionesPeso}
       serie={serie}
       tallaCm={progreso.tallaCm}
       tendencia={tendencia}
@@ -113,7 +124,9 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
 /** Props del bloque de evolución de peso. */
 type BloqueEvolucionProps = {
   ahora: Date;
+  alEditarMeta: () => void;
   objetivoPeso: 'bajar' | 'subir' | 'mantener' | null;
+  pesajes: MedicionPeso[];
   tallaCm: number | null;
   serie: ReturnType<typeof construirSeriePeso>;
   tendencia: ReturnType<typeof calcularTendencia>;
@@ -125,7 +138,15 @@ type BloqueEvolucionProps = {
  * Vive aparte porque escritorio y móvil comparten el mismo bloque y sólo cambia dónde se
  * coloca: a la izquierda en la grilla de escritorio, arriba en la columna móvil.
  */
-function BloqueEvolucion({ ahora, objetivoPeso, serie, tallaCm, tendencia }: BloqueEvolucionProps) {
+function BloqueEvolucion({
+  ahora,
+  alEditarMeta,
+  objetivoPeso,
+  pesajes,
+  serie,
+  tallaCm,
+  tendencia,
+}: BloqueEvolucionProps) {
   return (
     <>
       <View style={estilos.cabecera}>
@@ -136,6 +157,7 @@ function BloqueEvolucion({ ahora, objetivoPeso, serie, tallaCm, tendencia }: Blo
       <View style={estilos.tarjeta}>
         {serie.estado === 'con-evolucion' ? (
           <GraficaPeso
+            alEditarMeta={alEditarMeta}
             metaPesoKg={serie.metaPesoKg}
             meses={mesesDeVentana(ahora)}
             objetivoPeso={objetivoPeso}
@@ -143,11 +165,28 @@ function BloqueEvolucion({ ahora, objetivoPeso, serie, tallaCm, tendencia }: Blo
             tallaCm={tallaCm}
           />
         ) : (
-          <Text style={estilos.mensajeFaltante}>
-            {serie.mensaje ?? 'Todavía no hay mediciones suficientes.'}
-          </Text>
+          <>
+            <Text style={estilos.mensajeFaltante}>
+              {serie.mensaje ?? 'Todavía no hay mediciones suficientes.'}
+            </Text>
+            {/* Sin gráfica todavía, la meta se define igual: es lo que la tarjeta OBJETIVO
+                necesita para dejar de decir «Sin meta de peso definida». */}
+            <Pressable
+              accessibilityRole="button"
+              onPress={alEditarMeta}
+              style={({ pressed }) => [estilos.accionMeta, pressed && estilos.presionado]}
+            >
+              <Text style={estilos.textoAccionMeta}>
+                {serie.metaPesoKg === null ? 'Definir meta' : 'Editar meta'}
+              </Text>
+            </Pressable>
+          </>
         )}
       </View>
+
+      {/* Los pesajes se corrigen o se borran acá; la gráfica, el IMC, el anillo OBJETIVO y la
+          línea de meta se refrescan solos por la misma clave de caché. */}
+      <HistorialPesajes pesajes={pesajes} />
     </>
   );
 }
@@ -158,6 +197,7 @@ export function PantallaProgreso() {
   const contenedor = useEstiloContenidoSocio();
   const { esEscritorio } = useDispositivoSocio();
   const [registrandoPeso, setRegistrandoPeso] = useState(false);
+  const [editandoMeta, setEditandoMeta] = useState(false);
 
   return (
     <View style={estilos.areaSegura}>
@@ -214,7 +254,19 @@ export function PantallaProgreso() {
 
         {registrandoPeso ? <FormularioPeso alCerrar={() => setRegistrandoPeso(false)} /> : null}
 
-        {progresoQuery.data ? <ContenidoProgreso progreso={progresoQuery.data} /> : null}
+        {editandoMeta ? (
+          <FormularioMetaPeso
+            alCerrar={() => setEditandoMeta(false)}
+            metaActualKg={progresoQuery.data?.metaPesoKg ?? null}
+          />
+        ) : null}
+
+        {progresoQuery.data ? (
+          <ContenidoProgreso
+            alEditarMeta={() => setEditandoMeta(true)}
+            progreso={progresoQuery.data}
+          />
+        ) : null}
 
         {debeMostrarAccionInferior(esEscritorio) &&
         !registrandoPeso &&
@@ -257,6 +309,17 @@ const estilos = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
     minHeight: 48,
+  },
+  accionMeta: {
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    minHeight: 32,
+    marginTop: spacing.xxs,
+  },
+  textoAccionMeta: {
+    color: colors.supportBlue,
+    fontFamily: fontFamily.plusJakartaSans.semiBold,
+    fontSize: 12,
   },
   textoAccionMovil: {
     color: colors.textSecondary,

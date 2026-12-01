@@ -102,6 +102,53 @@ test('la migración agrega la columna con su check y valida la metadata antes de
   assert.match(sql, /objetivo_peso in \('bajar', 'subir', 'mantener'\)/);
 });
 
+test('el objetivo es opcional: el alta web no inventa uno que nadie eligió', () => {
+  const resultado = esquemaDatosRegistro.safeParse({
+    nombreCompleto: BASE.nombreCompleto,
+    correo: BASE.correo,
+    contrasena: BASE.contrasena,
+    confirmarContrasena: BASE.confirmarContrasena,
+  });
+
+  assert.equal(resultado.success, true);
+  assert.equal(resultado.data.objetivoPeso, undefined);
+});
+
+test('la talla avisa en español cuando no es un número o lleva decimales', () => {
+  const noEsNumero = esquemaDatosRegistro.safeParse({ ...BASE, tallaCm: Number.NaN });
+
+  assert.equal(noEsNumero.success, false);
+  assert.equal(noEsNumero.error.issues[0].path[0], 'tallaCm');
+  assert.equal(noEsNumero.error.issues[0].message, 'Usá un número entero de centímetros.');
+
+  const conDecimales = esquemaDatosRegistro.safeParse({ ...BASE, tallaCm: 168.5 });
+
+  assert.equal(conDecimales.success, false);
+  assert.equal(conDecimales.error.issues[0].message, 'Usá centímetros sin decimales.');
+});
+
+test('el peso inicial avisa en español cuando no es un número', () => {
+  const resultado = esquemaDatosRegistro.safeParse({ ...BASE, pesoKg: 'setenta' });
+
+  assert.equal(resultado.success, false);
+  assert.equal(resultado.error.issues[0].path[0], 'pesoKg');
+  assert.equal(resultado.error.issues[0].message, 'Usá un número, por ejemplo 72,5.');
+});
+
+test('la metadata del alta omite el objetivo cuando nadie lo eligió', async () => {
+  const llamadas = [];
+
+  await new SupabaseAutenticacionRepository(crearCliente(llamadas)).registrarConCorreo(
+    'Valeria Ríos',
+    'valeria@correo.pe',
+    'secreto123',
+    'https://app/auth/email-confirmation',
+    { objetivoPeso: undefined, pesoKg: undefined, tallaCm: undefined },
+  );
+
+  assert.deepEqual(llamadas[0].options.data, { full_name: 'Valeria Ríos' });
+});
+
 test('la talla es opcional y se valida entre 100 y 250 cm', () => {
   const conTalla = esquemaDatosRegistro.safeParse({ ...BASE, tallaCm: 172 });
 

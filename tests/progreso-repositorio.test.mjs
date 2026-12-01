@@ -62,8 +62,8 @@ test('mapea el resumen del titular, la antigüedad y las mediciones de la ventan
     tablas: {
       mediciones_peso: {
         data: [
-          { peso_kg: '80.00', medido_en: '2026-05-02T13:00:00Z' },
-          { peso_kg: '72.40', medido_en: '2026-11-05T13:00:00Z' },
+          { id: 'medicion-1', peso_kg: '80.00', medido_en: '2026-05-02T13:00:00Z' },
+          { id: 'medicion-2', peso_kg: '72.40', medido_en: '2026-11-05T13:00:00Z' },
         ],
         error: null,
       },
@@ -74,11 +74,12 @@ test('mapea el resumen del titular, la antigüedad y las mediciones de la ventan
   const progreso = await new SupabaseProgresoRepository(cliente).obtenerProgresoPersonal(VENTANAS);
 
   assert.deepEqual(progreso.medicionesPeso, [
-    { pesoKg: 80, medidoEn: '2026-05-02T13:00:00Z' },
-    { pesoKg: 72.4, medidoEn: '2026-11-05T13:00:00Z' },
+    { id: 'medicion-1', pesoKg: 80, medidoEn: '2026-05-02T13:00:00Z' },
+    { id: 'medicion-2', pesoKg: 72.4, medidoEn: '2026-11-05T13:00:00Z' },
   ]);
   assert.equal(progreso.metaPesoKg, 69);
   assert.deepEqual(progreso.primeraMedicionPeso, {
+    id: 'medicion-1',
     pesoKg: 80,
     medidoEn: '2026-05-02T13:00:00Z',
   });
@@ -249,7 +250,7 @@ test('descarta un objetivo desconocido en la base', async () => {
   assert.equal(progreso.objetivoPeso, null);
 });
 
-test('registrar peso inserta la medición del titular con la fecha del momento', async () => {
+test('registrar peso inserta la medición del titular sin fecha del cliente', async () => {
   const insertados = [];
   const cliente = {
     auth: { getUser: async () => ({ data: { user: { id: 'usuario-1' } } }) },
@@ -267,7 +268,11 @@ test('registrar peso inserta la medición del titular con la fecha del momento',
   assert.equal(insertados[0].tabla, 'mediciones_peso');
   assert.equal(insertados[0].fila.user_id, 'usuario-1');
   assert.equal(insertados[0].fila.peso_kg, 72.5);
-  assert.ok(Date.parse(insertados[0].fila.medido_en));
+  assert.deepEqual(
+    Object.keys(insertados[0].fila).sort(),
+    ['peso_kg', 'user_id'],
+    'la fecha la pone el default now() del servidor',
+  );
 });
 
 test('registrar peso sin sesión no escribe nada', async () => {
@@ -282,4 +287,191 @@ test('registrar peso sin sesión no escribe nada', async () => {
     ProgresoSinSesionError,
   );
   assert.equal(escribio, false);
+});
+
+/** Cliente falso que sólo registra los upsert de la meta de peso. */
+function crearClienteDeMetas({ usuario = { id: 'usuario-1' }, error = null } = {}) {
+  const escrituras = [];
+
+  return {
+    escrituras,
+    auth: { getUser: async () => ({ data: { user: usuario } }) },
+    from: (tabla) => ({
+      upsert: async (fila, opciones) => {
+        escrituras.push({ tabla, fila, opciones });
+
+        return { error };
+      },
+    }),
+  };
+}
+
+test('guardar la meta reusa la fila del titular con upsert y sin fecha del cliente', async () => {
+  const cliente = crearClienteDeMetas();
+
+  await new SupabaseProgresoRepository(cliente).guardarMetaPeso(68.44);
+
+  assert.equal(cliente.escrituras.length, 1);
+  assert.equal(cliente.escrituras[0].tabla, 'metas_peso');
+  assert.deepEqual(cliente.escrituras[0].fila, {
+    user_id: 'usuario-1',
+    peso_objetivo_kg: 68.4,
+  });
+  assert.equal(
+    cliente.escrituras[0].opciones.onConflict,
+    'user_id',
+    'la meta es una sola fila por titular: se reusa en lugar de acumular',
+  );
+  assert.deepEqual(
+    Object.keys(cliente.escrituras[0].fila).sort(),
+    ['peso_objetivo_kg', 'user_id'],
+    '`updated_at` lo pone el default del servidor, no el dispositivo',
+  );
+});
+
+test('definir la meta sin sesión no escribe nada', async () => {
+  const cliente = crearClienteDeMetas({ usuario: null });
+
+  await assert.rejects(
+    () => new SupabaseProgresoRepository(cliente).guardarMetaPeso(70),
+    ProgresoSinSesionError,
+  );
+  assert.equal(cliente.escrituras.length, 0);
+});
+
+test('propaga el error de Supabase al guardar la meta', async () => {
+  const cliente = crearClienteDeMetas({ error: { message: 'permiso denegado' } });
+
+  await assert.rejects(
+    () => new SupabaseProgresoRepository(cliente).guardarMetaPeso(70),
+    /permiso denegado/,
+  );
+});
+
+/**
+ * Cliente falso para corregir y borrar pesajes.
+ *
+ * Registra la escritura y sus filtros, y devuelve las filas afectadas tal como las informa
+ * PostgREST: `[]` cuando el `id` no coincide con ninguna fila, y sin error.
+ */
+function crearClienteDePesajes({
+  usuario = { id: 'usuario-1' },
+  filasAfectadas = [{ id: 'medicion-1' }],
+  error = null,
+} = {}) {
+  const escrituras = [];
+
+  function construirCadena(escritura) {
+    const resultado = { data: filasAfectadas, error };
+    const cadena = {};
+
+    for (const metodo of ['eq', 'select']) {
+      cadena[metodo] = (...args) => {
+        escritura.filtros.push({ metodo, campo: args[0], valor: args[1] });
+        return cadena;
+      };
+    }
+
+    cadena.then = (resolver, rechazar) => Promise.resolve(resultado).then(resolver, rechazar);
+
+    return cadena;
+  }
+
+  return {
+    escrituras,
+    auth: { getUser: async () => ({ data: { user: usuario } }) },
+    from: (tabla) => ({
+      update: (fila) => {
+        const escritura = { tabla, metodo: 'update', fila, filtros: [] };
+        escrituras.push(escritura);
+        return construirCadena(escritura);
+      },
+      delete: () => {
+        const escritura = { tabla, metodo: 'delete', fila: null, filtros: [] };
+        escrituras.push(escritura);
+        return construirCadena(escritura);
+      },
+    }),
+  };
+}
+
+/** Aviso compartido por la corrección y el borrado cuando la fila ya no existe. */
+const PESAJE_NO_ENCONTRADO =
+  'No encontramos ese pesaje. Puede que lo hayas borrado desde otro dispositivo.';
+
+test('corregir un pesaje que ya no existe rechaza en lugar de reportar éxito', async () => {
+  const cliente = crearClienteDePesajes({ filasAfectadas: [] });
+
+  await assert.rejects(
+    () => new SupabaseProgresoRepository(cliente).corregirMedicionPeso('medicion-1', 71.5),
+    (error) => error.message === PESAJE_NO_ENCONTRADO,
+    'sin filas afectadas la corrección no puede resolverse como si hubiera guardado',
+  );
+});
+
+test('borrar un pesaje que ya no existe rechaza con el mismo aviso', async () => {
+  const cliente = crearClienteDePesajes({ filasAfectadas: [] });
+
+  await assert.rejects(
+    () => new SupabaseProgresoRepository(cliente).borrarMedicionPeso('medicion-1'),
+    (error) => error.message === PESAJE_NO_ENCONTRADO,
+    'sin filas afectadas el borrado no puede resolverse como si hubiera borrado',
+  );
+});
+
+test('corregir un pesaje sólo envía el peso nuevo y direcciona la fila por su id', async () => {
+  const cliente = crearClienteDePesajes();
+
+  await new SupabaseProgresoRepository(cliente).corregirMedicionPeso('medicion-1', 71.46);
+
+  assert.equal(cliente.escrituras.length, 1);
+  const escritura = cliente.escrituras[0];
+
+  assert.equal(escritura.tabla, 'mediciones_peso');
+  assert.equal(escritura.metodo, 'update');
+  assert.deepEqual(
+    escritura.fila,
+    { peso_kg: 71.5 },
+    'la fecha del pesaje no se mueve al corregir el peso',
+  );
+  assert.deepEqual(
+    escritura.filtros.map((filtro) => [filtro.metodo, filtro.campo, filtro.valor]),
+    [
+      ['eq', 'id', 'medicion-1'],
+      ['select', 'id', undefined],
+    ],
+    'la fila se direcciona por su id y la respuesta devuelve las filas afectadas',
+  );
+});
+
+test('borrar un pesaje direcciona la fila por su id y resuelve con la fila afectada', async () => {
+  const cliente = crearClienteDePesajes();
+
+  await new SupabaseProgresoRepository(cliente).borrarMedicionPeso('medicion-1');
+
+  assert.equal(cliente.escrituras.length, 1);
+  const escritura = cliente.escrituras[0];
+
+  assert.equal(escritura.tabla, 'mediciones_peso');
+  assert.equal(escritura.metodo, 'delete');
+  assert.deepEqual(
+    escritura.filtros.map((filtro) => [filtro.metodo, filtro.campo, filtro.valor]),
+    [
+      ['eq', 'id', 'medicion-1'],
+      ['select', 'id', undefined],
+    ],
+    'la fila se direcciona por su id y la respuesta devuelve las filas afectadas',
+  );
+});
+
+test('corregir o borrar un pesaje sin sesión no escribe nada', async () => {
+  const cliente = crearClienteDePesajes({ usuario: null });
+  const repositorio = new SupabaseProgresoRepository(cliente);
+
+  await assert.rejects(
+    () => repositorio.corregirMedicionPeso('medicion-1', 71.5),
+    ProgresoSinSesionError,
+  );
+  await assert.rejects(() => repositorio.borrarMedicionPeso('medicion-1'), ProgresoSinSesionError);
+  assert.equal(cliente.escrituras.length, 0);
 });

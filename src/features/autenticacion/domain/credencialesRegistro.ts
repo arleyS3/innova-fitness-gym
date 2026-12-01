@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const esquemaCorreoRegistro = z.string().trim().email('Ingresá un correo electrónico válido.');
 
-/** Objetivos de peso que el alta acepta; el primero es el valor por defecto del formulario. */
+/** Objetivos de peso que el alta acepta; el móvil arranca con el primero elegido. */
 export const OBJETIVOS_PESO = ['bajar', 'subir', 'mantener'] as const;
 
 /** Objetivo de peso declarado por el socio al darse de alta. */
@@ -14,16 +14,21 @@ export const PESO_INICIAL_MAXIMO_KG = 400;
 export const TALLA_MINIMA_CM = 100;
 export const TALLA_MAXIMA_CM = 250;
 
-/** Valida los campos y reglas de consistencia de una nueva cuenta. */
+/**
+ * Valida los campos y reglas de consistencia de una nueva cuenta.
+ *
+ * El objetivo, el peso inicial y la talla son opcionales: el alta web no elige un objetivo por
+ * su cuenta y ninguna de las dos altas obliga a declarar datos corporales.
+ */
 export const esquemaDatosRegistro = z
   .object({
     nombreCompleto: z.string().trim().min(1, 'Ingresá tu nombre completo.'),
     correo: esquemaCorreoRegistro,
     contrasena: z.string().min(8, 'Mínimo 8 caracteres.'),
     confirmarContrasena: z.string(),
-    objetivoPeso: z.enum(OBJETIVOS_PESO, { message: 'Elegí tu objetivo de peso.' }),
+    objetivoPeso: z.enum(OBJETIVOS_PESO, { message: 'Elegí tu objetivo de peso.' }).optional(),
     pesoKg: z
-      .number()
+      .number({ error: 'Usá un número, por ejemplo 72,5.' })
       .min(
         PESO_INICIAL_MINIMO_KG,
         `Entre ${PESO_INICIAL_MINIMO_KG} y ${PESO_INICIAL_MAXIMO_KG} kg.`,
@@ -34,7 +39,7 @@ export const esquemaDatosRegistro = z
       )
       .optional(),
     tallaCm: z
-      .number()
+      .number({ error: 'Usá un número entero de centímetros.' })
       .int('Usá centímetros sin decimales.')
       .min(TALLA_MINIMA_CM, `Entre ${TALLA_MINIMA_CM} y ${TALLA_MAXIMA_CM} cm.`)
       .max(TALLA_MAXIMA_CM, `Entre ${TALLA_MINIMA_CM} y ${TALLA_MAXIMA_CM} cm.`)

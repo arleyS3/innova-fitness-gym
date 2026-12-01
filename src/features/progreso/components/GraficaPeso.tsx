@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, {
   Circle,
   Defs,
@@ -33,6 +33,8 @@ type GraficaPesoProps = {
   meses: string[];
   objetivoPeso?: ObjetivoPesoGrafica | null;
   tallaCm?: number | null;
+  /** Abre el formulario con el que se define o cambia la meta de peso. */
+  alEditarMeta: () => void;
 };
 
 /** Formatea un peso con coma decimal y una décima. */
@@ -100,6 +102,7 @@ function resumirPeso(
  * para que nunca insinúe un peso que no se midió.
  */
 export function GraficaPeso({
+  alEditarMeta,
   puntos,
   metaPesoKg,
   meses,
@@ -241,6 +244,15 @@ export function GraficaPeso({
               style={estilos.falta}
             >{`faltan ${pesoLegible(Math.abs(resumen.actual - metaPesoKg))}`}</Text>
           )}
+          <Pressable
+            accessibilityRole="button"
+            onPress={alEditarMeta}
+            style={({ pressed }) => [estilos.accionMeta, pressed && estilos.accionMetaPresionada]}
+          >
+            <Text style={estilos.textoAccionMeta}>
+              {metaPesoKg === null ? 'Definir meta' : 'Editar meta'}
+            </Text>
+          </Pressable>
         </View>
       </View>
 
@@ -443,6 +455,18 @@ const estilos = StyleSheet.create({
   falta: {
     color: colors.textMuted,
     fontFamily: fontFamily.plusJakartaSans.regular,
+    fontSize: 11,
+  },
+  accionMeta: {
+    marginTop: spacing.xs,
+    paddingVertical: 2,
+  },
+  accionMetaPresionada: {
+    opacity: 0.7,
+  },
+  textoAccionMeta: {
+    color: colors.supportBlue,
+    fontFamily: fontFamily.plusJakartaSans.semiBold,
     fontSize: 11,
   },
   barra: {
