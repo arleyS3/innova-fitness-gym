@@ -23,6 +23,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { PantallaCargando } from '@/components/organisms/PantallaCargando';
 import { AppProviders } from '@/providers/AppProviders';
 import { aplicarEstiloDeFoco } from '@/theme/focoWeb';
 import { aplicarEstiloDeScroll } from '@/theme/scrollWeb';
@@ -54,7 +55,10 @@ export default function RootLayout() {
   }, []);
 
   if (fontError) throw fontError;
-  if (!fontsLoaded) return null;
+
+  // Sin fuentes, el texto aparece de golpe y la pantalla se reacomoda: mostramos la misma
+  // espera que usa la ruta inicial en lugar de dejar la primera pintura en blanco.
+  if (!fontsLoaded) return <PantallaCargando />;
 
   return (
     <GestureHandlerRootView style={{ backgroundColor: colors.background, flex: 1 }}>
