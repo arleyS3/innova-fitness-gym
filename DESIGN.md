@@ -79,7 +79,7 @@ Diseñar con Flexbox y dimensiones adaptables. Evitar anchos de dispositivo fijo
 
 La biblioteca de Figma establece estos patrones:
 
-- **Botones:** principal, secundario y deshabilitado.
+- **Botones:** principal, secundario y deshabilitado. El átomo `Boton` acepta un icono opcional que dibuja a la izquierda del texto con el trazo de 18 px y 1.8 de `BotonIcono` y el color del texto de la variante; las acciones destructivas o ambiguas usan texto **con** icono, nunca el icono solo.
 - **Campos de formulario:** etiqueta visible, estado predeterminado y estado de error con un mensaje concreto.
 - **Filtros temporales:** estados normal y seleccionado; permitir una sola selección por grupo.
 - **Select:** estados predeterminado y deshabilitado.

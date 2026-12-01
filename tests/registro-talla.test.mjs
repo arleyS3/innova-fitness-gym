@@ -267,6 +267,14 @@ export default nativo(function Svg() {
   return null;
 });
 
+/**
+ * Marcador de Path: el botón de la pantalla comparte el catálogo de trazos con el átomo de
+ * icono, así que el paquete tiene que ofrecer el elemento aunque esta prueba no lo dibuje.
+ */
+export const Path = nativo(function SvgPath() {
+  return null;
+});
+
 export const Text = nativo(function SvgText() {
   return null;
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -8,7 +9,7 @@ import { CajaIcono } from '@/components/atoms/CajaIcono';
 import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { portadaClase } from '@/features/clases/components/portadaClase';
 import type { DetalleSesion } from '@/features/inicio/domain/DetalleSesion';
-import { colors, fontFamily, radii, spacing, useDispositivoSocio } from '@/theme';
+import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import type { Reserva } from '../domain/Reserva';
 
@@ -22,10 +23,11 @@ type TarjetaReservaProps = {
   agregandoCalendario?: boolean;
   alCancelar?: () => void;
   alAgregarCalendario?: () => void;
+  /** Aviso de cancelación de la reserva, que vive dentro de la tarjeta y no al costado. */
+  children?: ReactNode;
 };
 
 const ICONOS = {
-  calendario: require('../../../../assets/icons/clase-detalle/calendario.png'),
   check: require('../../../../assets/icons/reserva-confirmada/check.png'),
   persona: require('../../../../assets/icons/clase-detalle/persona.png'),
   reloj: require('../../../../assets/icons/clases/reloj.png'),
@@ -66,9 +68,9 @@ export function TarjetaReserva({
   agregandoCalendario = false,
   alCancelar,
   alAgregarCalendario,
+  children,
 }: TarjetaReservaProps) {
   const router = useRouter();
-  const { esEscritorio } = useDispositivoSocio();
   // Si la imagen cargada desde el panel no se puede mostrar, la portada cae en la foto incluida
   // para el código de la clase y, si tampoco hay, deja el fondo liso.
   const [portadaConError, setPortadaConError] = useState(false);
@@ -286,63 +288,35 @@ export function TarjetaReserva({
           </Text>
         </View>
 
-        <Boton
-          alPresionar={abrirDetalle}
-          estilo={[estilos.botonDetalle, esEscritorio && estilos.botonDetalleEscritorio]}
-          etiquetaAccesible={`Ver detalle de ${nombre}`}
-          titulo="VER DETALLE"
-        />
+        {children}
 
-        <View style={[estilos.filaAcciones, esEscritorio && estilos.filaAccionesEscritorio]}>
-          <Pressable
-            accessibilityLabel="Agregar al calendario"
-            accessibilityRole="button"
-            accessibilityState={{ busy: agregandoCalendario, disabled: agregandoCalendario }}
-            disabled={agregandoCalendario}
-            onPress={alAgregarCalendario}
-            style={({ pressed }) => [
-              estilos.accionCalendario,
-              esEscritorio && estilos.accionCalendarioEscritorio,
-              pressed && !agregandoCalendario && estilos.presionado,
-            ]}
-          >
-            {agregandoCalendario ? (
-              <ActivityIndicator color={colors.supportBlue} size="small" />
-            ) : (
-              <Image
-                accessible={false}
-                resizeMode="contain"
-                source={ICONOS.calendario}
-                style={estilos.iconoAccionCalendario}
-              />
-            )}
-            <Text style={estilos.textoAccionCalendario}>CALENDARIO</Text>
-          </Pressable>
+        <View style={estilos.pieAcciones}>
+          <Boton
+            alPresionar={abrirDetalle}
+            etiquetaAccesible={`Ver detalle de ${nombre}`}
+            titulo="VER DETALLE"
+          />
 
-          <Pressable
-            accessibilityLabel="Cancelar reserva"
-            accessibilityRole="button"
-            accessibilityState={{ busy: cancelando, disabled: cancelando }}
-            disabled={cancelando}
-            onPress={alCancelar}
-            style={({ pressed }) => [
-              estilos.accionCancelar,
-              esEscritorio && estilos.accionCancelarEscritorio,
-              pressed && !cancelando && estilos.presionado,
-            ]}
-          >
-            {cancelando ? (
-              <ActivityIndicator color={colors.danger} size="small" />
-            ) : (
-              <Image
-                accessible={false}
-                resizeMode="contain"
-                source={ICONOS.calendario}
-                style={estilos.iconoAccionCancelar}
-              />
-            )}
-            <Text style={estilos.textoAccionCancelar}>CANCELAR</Text>
-          </Pressable>
+          <View style={estilos.filaAcciones}>
+            <Boton
+              alPresionar={alAgregarCalendario}
+              cargando={agregandoCalendario}
+              estilo={estilos.botonAccion}
+              etiquetaAccesible="Agregar al calendario"
+              icono="calendario"
+              titulo="CALENDARIO"
+              variante="secundario"
+            />
+            <Boton
+              alPresionar={alCancelar}
+              cargando={cancelando}
+              estilo={estilos.botonAccion}
+              etiquetaAccesible="Cancelar reserva"
+              icono="cerrar"
+              titulo="CANCELAR"
+              variante="secundario"
+            />
+          </View>
         </View>
       </View>
     </View>
@@ -387,6 +361,7 @@ const estilos = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.lg,
     borderWidth: 1,
+    flex: 1,
     overflow: 'hidden',
   },
   portada: {
@@ -459,6 +434,7 @@ const estilos = StyleSheet.create({
     textShadowRadius: 8,
   },
   cuerpo: {
+    flex: 1,
     paddingBottom: spacing.md,
     paddingHorizontal: spacing.md,
     paddingTop: 14,
@@ -585,82 +561,18 @@ const estilos = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  botonDetalle: {
-    borderRadius: radii.md,
-    height: 48,
-    marginTop: spacing.md,
+  // Las tarjetas de una misma fila igualan alto, así que las acciones bajan al pie del cuerpo.
+  pieAcciones: {
+    marginTop: 'auto',
+    paddingTop: spacing.md,
   },
-  // Desde 1200 px las acciones se agrupan a la derecha en lugar de ocupar todo el ancho.
-  botonDetalleEscritorio: {
-    alignSelf: 'flex-end',
-    minWidth: 200,
-  },
+  // Las dos acciones secundarias reparten el ancho: el borde derecho queda alineado entre tarjetas.
   filaAcciones: {
     flexDirection: 'row',
     gap: spacing.smPlus,
     marginTop: spacing.smPlus,
   },
-  filaAccionesEscritorio: {
-    justifyContent: 'flex-end',
-  },
-  accionCalendario: {
-    alignItems: 'center',
-    backgroundColor: colors.selectionVeil,
-    borderColor: 'rgba(26, 59, 255, 0.3)',
-    borderRadius: radii.md,
-    borderWidth: 1,
-    flex: 1,
-    flexDirection: 'row',
-    gap: spacing.sm,
-    height: 46,
-    justifyContent: 'center',
-  },
-  accionCancelar: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 107, 107, 0.08)',
-    borderColor: 'rgba(255, 107, 107, 0.4)',
-    borderRadius: radii.md,
-    borderWidth: 1,
-    flex: 1,
-    flexDirection: 'row',
-    gap: spacing.sm,
-    height: 46,
-    justifyContent: 'center',
-  },
-  accionCalendarioEscritorio: {
-    flex: 0,
-    minWidth: 176,
-    paddingHorizontal: spacing.lg,
-  },
-  accionCancelarEscritorio: {
-    flex: 0,
-    minWidth: 150,
-    paddingHorizontal: spacing.lg,
-  },
-  iconoAccionCalendario: {
-    height: 16,
-    tintColor: colors.supportBlue,
-    width: 16,
-  },
-  iconoAccionCancelar: {
-    height: 16,
-    tintColor: colors.danger,
-    width: 16,
-  },
-  textoAccionCalendario: {
-    color: colors.text,
-    fontFamily: fontFamily.outfit.semiBold,
-    fontSize: 13,
-    letterSpacing: 0.3,
-    lineHeight: 18,
-  },
-  textoAccionCancelar: {
-    color: colors.danger,
-    fontFamily: fontFamily.outfit.semiBold,
-    fontSize: 13,
-    letterSpacing: 0.3,
-    lineHeight: 18,
-  },
+  botonAccion: { flex: 1 },
   tarjetaCompacta: {
     alignItems: 'center',
     backgroundColor: colors.surfaceGlass,
@@ -749,8 +661,5 @@ const estilos = StyleSheet.create({
     fontFamily: fontFamily.plusJakartaSans.regular,
     fontSize: 12,
     lineHeight: 17,
-  },
-  presionado: {
-    opacity: 0.72,
   },
 });
