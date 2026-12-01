@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { useAvisos } from '@/components/organisms/AvisoFlotante';
+import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
@@ -16,6 +18,7 @@ import {
   useCoachesAdministracion,
   useCrearCoach,
 } from '../hooks/useCoachesAdministracion';
+import { useConfirmacionPanel } from '../hooks/useConfirmacionPanel';
 
 /** Ancho a partir del cual el panel muestra la lista y el formulario en dos columnas. */
 const ANCHO_DOS_COLUMNAS = 900;
@@ -54,28 +57,54 @@ export function PantallaCoachesAdministracion() {
   const coaches = useCoachesAdministracion();
   const crear = useCrearCoach();
   const actualizarFicha = useActualizarCoach();
+  const { avisar } = useAvisos();
   const [editando, setEditando] = useState<string | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [errores, setErrores] = useState<Partial<Record<CampoCoach, string>>>({});
-  const [aviso, setAviso] = useState<string | null>(null);
+  // Rechazo del servidor al guardar el formulario: vive junto a los campos, no en el aviso.
+  const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
 
   const abrirAlta = () => {
     setEditando(null);
     setFormulario(FORMULARIO_VACIO);
     setErrores({});
-    setAviso(null);
+    setErrorFormulario(null);
   };
 
-  const alternarEstado = (coach: Coach) => {
-    actualizarFicha.mutate({
-      userId: coach.userId,
-      ficha: {
-        especialidad: coach.especialidad,
-        telefono: coach.telefono,
-        activo: !coach.activo,
+  // Activar o desactivar es reversible, pero cambia quién dicta clases: se confirma en el diálogo
+  // del sistema y recién ahí corre la mutación. El diálogo se cierra al terminar, así el estado
+  // pendiente no queda mintiendo sobre una acción que ya corrió, y el resultado se avisa arriba a
+  // la derecha.
+  const confirmacion = useConfirmacionPanel<Coach>((coach, completar) => {
+    actualizarFicha.mutate(
+      {
+        userId: coach.userId,
+        ficha: {
+          especialidad: coach.especialidad,
+          telefono: coach.telefono,
+          activo: !coach.activo,
+        },
       },
-    });
-  };
+      {
+        onSuccess: () => {
+          avisar({
+            tono: 'exito',
+            mensaje: coach.activo ? 'Coach desactivado' : 'Coach activado',
+            detalle: coach.nombre,
+          });
+          completar();
+        },
+        onError: (fallo) => {
+          avisar({
+            tono: 'error',
+            mensaje: 'No se pudo cambiar el estado del coach',
+            detalle: fallo.message,
+          });
+          completar();
+        },
+      },
+    );
+  });
 
   const abrirEdicion = (coach: Coach) => {
     setEditando(coach.userId);
@@ -88,13 +117,14 @@ export function PantallaCoachesAdministracion() {
       activo: coach.activo,
     });
     setErrores({});
-    setAviso(null);
+    setErrorFormulario(null);
   };
 
   const cerrar = () => {
     setEditando(null);
     setFormulario(null);
     setErrores({});
+    setErrorFormulario(null);
   };
 
   const actualizar = <C extends keyof Formulario>(campo: C, valor: Formulario[C]) => {
@@ -107,6 +137,7 @@ export function PantallaCoachesAdministracion() {
     }
 
     setErrores({});
+    setErrorFormulario(null);
 
     if (editando !== null) {
       const ficha = validarFichaCoach(formulario);
@@ -120,8 +151,12 @@ export function PantallaCoachesAdministracion() {
         { userId: editando, ficha: ficha.valor },
         {
           onSuccess: () => {
-            setAviso(`Ficha de ${formulario.nombre} actualizada`);
+            avisar({ tono: 'exito', mensaje: 'Ficha actualizada', detalle: formulario.nombre });
             cerrar();
+          },
+          // El rechazo deja el formulario abierto con lo tipeado y se lee junto a los campos.
+          onError: (fallo) => {
+            setErrorFormulario(fallo.message);
           },
         },
       );
@@ -138,11 +173,17 @@ export function PantallaCoachesAdministracion() {
 
     crear.mutate(validacion.valor, {
       onSuccess: () => {
-        setAviso(`${validacion.valor.nombre} ya tiene cuenta de coach`);
+        avisar({ tono: 'exito', mensaje: 'Coach creado', detalle: validacion.valor.nombre });
         cerrar();
+      },
+      onError: (fallo) => {
+        setErrorFormulario(fallo.message);
       },
     });
   };
+
+  // El diálogo dibuja la acción elegida; sin ella queda cerrado y sin texto que mostrar.
+  const coachEnDialogo = confirmacion.pendiente;
 
   return (
     <ScrollView
@@ -169,18 +210,6 @@ export function PantallaCoachesAdministracion() {
           titulo="Nuevo coach"
         />
       </View>
-
-      {aviso ? (
-        <Text accessibilityLiveRegion="polite" style={estilos.aviso}>
-          {aviso}
-        </Text>
-      ) : null}
-
-      {crear.error ? (
-        <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
-          No se pudo crear el coach: {crear.error.message}
-        </Text>
-      ) : null}
 
       <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
         <View style={estilos.columnaLista}>
@@ -235,7 +264,7 @@ export function PantallaCoachesAdministracion() {
                   accessibilityLabel={`${coach.activo ? 'Desactivar' : 'Activar'} a ${coach.nombre}`}
                   accessibilityRole="button"
                   disabled={actualizarFicha.isPending}
-                  onPress={() => alternarEstado(coach)}
+                  onPress={() => confirmacion.pedir(coach)}
                   style={({ pressed }) => [estilos.botonEstado, pressed && estilos.filaPresionada]}
                 >
                   <Text style={estilos.textoBotonEstado}>
@@ -318,6 +347,8 @@ export function PantallaCoachesAdministracion() {
               </Pressable>
             )}
 
+            {errorFormulario ? <Text style={estilos.errorGeneral}>{errorFormulario}</Text> : null}
+
             <View style={estilos.acciones}>
               <Boton
                 alPresionar={enviar}
@@ -333,6 +364,32 @@ export function PantallaCoachesAdministracion() {
           </View>
         ) : null}
       </View>
+
+      <ModalDialogo
+        acciones={[
+          {
+            alPresionar: confirmacion.confirmar,
+            cargando: actualizarFicha.isPending,
+            titulo: coachEnDialogo?.activo === false ? 'SÍ, ACTIVAR' : 'SÍ, DESACTIVAR',
+          },
+          { alPresionar: confirmacion.cerrar, titulo: 'VOLVER', variante: 'secundario' },
+        ]}
+        alCerrar={confirmacion.cerrar}
+        mensaje={
+          coachEnDialogo
+            ? coachEnDialogo.activo
+              ? 'Deja de dictar clases y no aparece para asignarle sesiones. La ficha se conserva: podés activarlo de nuevo cuando vuelva.'
+              : 'Vuelve a dictar clases y aparece otra vez para asignarle sesiones.'
+            : null
+        }
+        titulo={
+          coachEnDialogo
+            ? `¿${coachEnDialogo.activo ? 'Desactivar' : 'Activar'} a ${coachEnDialogo.nombre}?`
+            : ''
+        }
+        tono="neutral"
+        visible={confirmacion.pendiente !== null}
+      />
     </ScrollView>
   );
 }
@@ -373,10 +430,6 @@ const estilos = StyleSheet.create({
     ...typography.body,
     color: colors.textMuted,
     maxWidth: 520,
-  },
-  aviso: {
-    ...typography.body,
-    color: colors.successBright,
   },
   errorGeneral: {
     ...typography.body,

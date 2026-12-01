@@ -1,6 +1,7 @@
 import { Link } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
@@ -124,17 +125,12 @@ export function PantallaHoy() {
                 </View>
                 <Text style={estilos.detalleFila}>{fila.detalle}</Text>
               </View>
-              <Link asChild href="/administracion/membresias">
-                <Pressable
-                  accessibilityLabel={etiquetaAccion(fila)}
-                  accessibilityRole="link"
-                  style={({ pressed }) => [estilos.accion, pressed && estilos.accionPresionada]}
-                >
-                  <Text style={estilos.accionTexto}>
-                    {fila.tipo === 'cobro' ? 'Cobrar' : 'Renovar'}
-                  </Text>
-                </Pressable>
-              </Link>
+              <BotonIcono
+                etiqueta={etiquetaAccion(fila)}
+                href="/administracion/membresias"
+                icono={fila.tipo === 'cobro' ? 'cobrar' : 'renovar'}
+                pista={fila.tipo === 'cobro' ? 'Cobrar' : 'Renovar'}
+              />
             </View>
           ))}
         </View>
@@ -331,19 +327,6 @@ const estilos = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
-  },
-  accion: {
-    backgroundColor: colors.action,
-    borderRadius: radii.smPlus,
-    justifyContent: 'center',
-    minHeight: 36,
-    paddingHorizontal: spacing.smPlus,
-  },
-  accionPresionada: { opacity: 0.85 },
-  accionTexto: {
-    color: colors.onPrimary,
-    fontFamily: typography.button.fontFamily,
-    fontSize: typography.label.fontSize,
   },
   filaClase: {
     alignItems: 'center',

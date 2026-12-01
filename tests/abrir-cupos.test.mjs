@@ -5,7 +5,6 @@ import test from 'node:test';
 import {
   MAXIMO_CUPOS_EXTRA,
   abrirCuposSesion,
-  mensajeCuposAbiertos,
   validarCuposExtra,
 } from '../src/features/administracion/domain/abrirCupos.ts';
 
@@ -62,14 +61,6 @@ test('rechaza lo que no es un número entero', () => {
   }
 });
 
-test('la confirmación dice cuántos lugares se sumaron y con cuántos queda la sesión', () => {
-  assert.equal(mensajeCuposAbiertos(1, 13), 'Se sumó 1 cupo extra: la sesión queda con 13 lugares');
-  assert.equal(
-    mensajeCuposAbiertos(5, 15),
-    'Se sumaron 5 cupos extra: la sesión queda con 15 lugares',
-  );
-});
-
 test('abre cupos con la función de la base y devuelve el cupo resultante', async () => {
   let llamada = null;
   const cliente = {
@@ -117,6 +108,8 @@ test('si la base no confirma el cupo nuevo, la operación se informa como fallid
 
 const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
 const sinEspacios = (texto) => texto.replace(/\s+/g, ' ');
+/** Devuelve el código de cada `<BotonIcono … />` que dibuja una pantalla. */
+const botonesIcono = (texto) => texto.match(/<BotonIcono[\s\S]{0,400}?\/>/g) ?? [];
 
 const REPOSITORIO_AGENDA = leer('src/features/administracion/data/SupabaseAgendaRepository.ts');
 
@@ -164,19 +157,267 @@ test('la acción de abrir cupos solo se dibuja para quien tiene la capacidad', (
 
   const bloque = texto.match(/puedeAbrirCupos \? \((.{0,600}?)\) : null/);
 
-  assert.ok(bloque, 'el botón «Abrir cupos» no está detrás de la capacidad');
-  assert.match(bloque[1], />Abrir cupos<\/Text>/);
+  assert.ok(bloque, 'la acción «Abrir cupos» no está detrás de la capacidad');
+  assert.match(bloque[1], /^\s*<BotonIcono/, '«Abrir cupos» es un botón de icono, no un texto');
+  assert.match(bloque[1], /icono="cupos"/, '«Abrir cupos» usa el icono de cupos');
+  assert.ok(
+    bloque[1].includes('etiqueta={`Abrir cupos de la sesión de ${sesion.claseNombre}`}'),
+    '«Abrir cupos» conserva el nombre accesible de la fila',
+  );
+  assert.ok(
+    bloque[1].includes('pista="Abrir cupos"'),
+    'el tooltip de «Abrir cupos» dice la acción en una línea, sin el nombre de la clase',
+  );
 });
 
-test('la pantalla valida el monto, muestra la carga y el mensaje del servidor', () => {
+test('editar una sesión es un botón de icono con su nombre accesible', () => {
+  const texto = sinEspacios(PANTALLA_AGENDA);
+  const editar = botonesIcono(texto).find((boton) => boton.includes('icono="editar"'));
+
+  assert.ok(editar, '«Editar» no se dibuja como BotonIcono con el icono de editar');
+  assert.ok(
+    editar.includes('etiqueta={`Editar la sesión de ${sesion.claseNombre}`}'),
+    'el botón de editar conserva el nombre accesible de la fila',
+  );
+  assert.ok(
+    editar.includes('alPresionar={() => abrirEdicionSesion(sesion)}'),
+    'el botón de editar sigue abriendo el formulario de la sesión',
+  );
+  assert.ok(
+    editar.includes('pista="Editar"'),
+    'el tooltip de editar dice la acción en una palabra, sin el nombre de la clase',
+  );
+  assert.doesNotMatch(texto, />Editar<\/Text>/, '«Editar» ya no se dibuja como texto');
+});
+
+test('cancelar una sesión se sigue confirmando con el diálogo del sistema', () => {
+  const agenda = sinEspacios(PANTALLA_AGENDA);
+
+  assert.match(agenda, /<ModalDialogo/, 'la confirmación de cancelar sesión es un diálogo');
+  assert.match(
+    agenda,
+    /visible=\{sesionACancelar !== null\}/,
+    'el diálogo sigue al estado pendiente',
+  );
+});
+
+test('las acciones destructivas siguen con texto: «Cancelar» en la fila y las dos acciones del diálogo', () => {
+  const agenda = sinEspacios(PANTALLA_AGENDA);
+
+  assert.match(
+    agenda,
+    />Cancelar<\/Text>/,
+    '«Cancelar» conserva su texto: es la acción destructiva que sigue en la fila',
+  );
+  assert.match(
+    agenda,
+    /titulo: 'SÍ, CANCELAR SESIÓN'/,
+    'confirmar conserva su texto: ahora es la acción primaria del diálogo, ya no un botón inline en la fila',
+  );
+  assert.match(
+    agenda,
+    /titulo: 'VOLVER', variante: 'secundario'/,
+    '«Volver» conserva su texto: es la salida secundaria del diálogo, no un botón de la fila',
+  );
+  assert.doesNotMatch(
+    agenda,
+    />Confirmar</,
+    'la fila ya no dibuja «Confirmar»: la confirmación de cancelar sesión pasó al diálogo',
+  );
+});
+
+test('la pantalla valida el monto, muestra la carga y deja el rechazo del servidor inline', () => {
   const texto = sinEspacios(PANTALLA_AGENDA);
 
   assert.match(texto, /validarCuposExtra\(/, 'el monto se valida antes de llamar al servidor');
   assert.match(texto, /cargando=\{abrirCupos\.isPending\}/, 'la acción muestra que está en curso');
   assert.match(
     texto,
-    /abrirCupos\.error\.message/,
-    'el error que se muestra es el mensaje del servidor',
+    /\{errorCuposServidor \? [\s\S]{0,120}?\{errorCuposServidor\}<\/Text>/,
+    'el rechazo del servidor se lee inline, junto al campo de los cupos extra',
   );
-  assert.match(texto, /mensajeCuposAbiertos\(/, 'la confirmación usa el mensaje del dominio');
+});
+
+/** Cuerpo de una función de la pantalla, desde su declaración hasta la llave que la cierra. */
+const funcionDe = (codigo, nombre) =>
+  codigo.match(new RegExp(`const ${nombre} = \\([^)]*\\) => \\{([\\s\\S]*?)\\n {2}\\};`))?.[1] ??
+  '';
+
+/** Llamada a `avisar` que menciona el texto dado, ya sin espacios repetidos. */
+const avisoCon = (codigo, texto) =>
+  [...codigo.matchAll(/avisar\(\{[\s\S]*?\}\)/g)]
+    .map((llamada) => sinEspacios(llamada[0]))
+    .find((llamada) => llamada.includes(texto)) ?? '';
+
+const PROGRAMAR = funcionDe(PANTALLA_AGENDA, 'enviar');
+const EDITAR_SESION = funcionDe(PANTALLA_AGENDA, 'guardarEdicion');
+const ABRIR_CUPOS = funcionDe(PANTALLA_AGENDA, 'enviarCupos');
+const CANCELAR_SESION = funcionDe(PANTALLA_AGENDA, 'confirmarCancelacion');
+
+test('programar una sesión avisa cuántas se crearon con el nombre de la clase', () => {
+  const aviso = avisoCon(PROGRAMAR, 'Sesión creada');
+
+  assert.ok(aviso, 'programar una sesión no avisa el resultado');
+  assert.match(aviso, /tono: 'exito'/, 'el resultado de programar es un éxito');
+  assert.match(
+    aviso,
+    /'Sesión creada' : `\$\{cantidad\} sesiones creadas`/,
+    'el aviso distingue una sesión de una serie con el número creado',
+  );
+  assert.match(aviso, /detalle: claseElegida\?\.nombre/, 'el aviso nombra la clase programada');
+});
+
+test('editar una sesión avisa «Sesión actualizada» con el nombre de la clase', () => {
+  const aviso = avisoCon(EDITAR_SESION, 'Sesión actualizada');
+
+  assert.ok(aviso, 'editar una sesión no avisa el resultado');
+  assert.match(aviso, /tono: 'exito'/, 'el resultado de editar es un éxito');
+  assert.match(aviso, /detalle: editando\.claseNombre/, 'el aviso nombra la sesión editada');
+});
+
+test('abrir cupos avisa «Cupos abiertos» con el nombre de la clase', () => {
+  const aviso = avisoCon(ABRIR_CUPOS, 'Cupos abiertos');
+
+  assert.ok(aviso, 'abrir cupos no avisa el resultado');
+  assert.match(aviso, /tono: 'exito'/, 'el resultado de abrir cupos es un éxito');
+  assert.match(
+    aviso,
+    /detalle: cuposDe\.claseNombre/,
+    'el aviso nombra la sesión con cupos nuevos',
+  );
+});
+
+test('cancelar una sesión avisa «Sesión cancelada» con el nombre de la clase', () => {
+  const aviso = avisoCon(CANCELAR_SESION, 'Sesión cancelada');
+
+  assert.ok(aviso, 'cancelar una sesión no avisa el resultado');
+  assert.match(aviso, /tono: 'exito'/, 'el resultado de cancelar es un éxito');
+  assert.match(aviso, /detalle: claseNombre/, 'el aviso nombra la sesión cancelada');
+  assert.match(
+    sinEspacios(CANCELAR_SESION),
+    /onSuccess: \(\) => \{ avisar\(\{/,
+    'el aviso se emite cuando el servidor confirma la cancelación',
+  );
+});
+
+test('cancelar una sesión avisa qué falló con el mensaje del servidor', () => {
+  const aviso = avisoCon(CANCELAR_SESION, 'No se pudo cancelar la sesión');
+
+  assert.ok(aviso, 'no se avisa «No se pudo cancelar la sesión»');
+  assert.match(aviso, /tono: 'error'/, 'cancelar es una acción destructiva confirmada: avisa');
+  assert.match(aviso, /detalle: error\.message/, 'el detalle conserva el mensaje de la mutación');
+});
+
+test('S13: el rechazo de abrir cupos se queda inline y no cierra el formulario', () => {
+  const codigo = sinEspacios(ABRIR_CUPOS);
+  const exito = codigo.slice(codigo.indexOf('onSuccess'), codigo.indexOf('onError'));
+  const fallo = codigo.slice(codigo.indexOf('onError'));
+
+  assert.match(
+    fallo,
+    /setErrorCuposServidor\(error\.message\)/,
+    'el rechazo de abrir cupos se muestra inline en su formulario',
+  );
+  assert.ok(
+    !avisoCon(ABRIR_CUPOS, 'No se pudieron abrir los cupos'),
+    'el mismo rechazo no se repite en el aviso flotante',
+  );
+  assert.ok(
+    !fallo.includes('setCuposDe(null)'),
+    'el formulario sigue abierto con los cupos tipeados',
+  );
+  assert.ok(exito.includes('setCuposDe(null)'), 'el éxito sí cierra el formulario');
+});
+
+test('el formulario de abrir cupos limpia el rechazo al abrir, cerrar y enviar', () => {
+  const abrirFormulario = sinEspacios(funcionDe(PANTALLA_AGENDA, 'abrirFormularioCupos'));
+  const cerrar = sinEspacios(funcionDe(PANTALLA_AGENDA, 'cerrarCupos'));
+  const enviar = sinEspacios(ABRIR_CUPOS);
+
+  assert.match(
+    abrirFormulario,
+    /setErrorCuposServidor\(null\)/,
+    'al abrir, el rechazo anterior no sigue',
+  );
+  assert.match(cerrar, /setErrorCuposServidor\(null\)/, 'al cerrar, el rechazo se descarta');
+  assert.match(
+    enviar.slice(0, enviar.indexOf('abrirCupos.mutate(')),
+    /setErrorCuposServidor\(null\)/,
+    'al enviar de nuevo, el rechazo anterior se limpia antes de llamar al servidor',
+  );
+});
+
+test('S13: el rechazo de programar o editar una sesión se queda inline y no cierra el formulario', () => {
+  const casos = [
+    [PROGRAMAR, 'setErrorFormulario', 'No se pudo programar la sesión', 'cerrar()'],
+    [EDITAR_SESION, 'setErrorEdicion', 'No se pudo actualizar la sesión', 'cerrarEdicion()'],
+  ];
+
+  for (const [cuerpo, estado, texto, cierre] of casos) {
+    const codigo = sinEspacios(cuerpo);
+    const exito = codigo.slice(codigo.indexOf('onSuccess'), codigo.indexOf('onError'));
+    const fallo = codigo.slice(codigo.indexOf('onError'));
+
+    assert.match(
+      fallo,
+      new RegExp(`${estado}\\(error\\.message\\)`),
+      `el rechazo de «${texto}» se muestra inline en su formulario`,
+    );
+    assert.ok(!avisoCon(cuerpo, texto), `«${texto}» no se repite en el aviso flotante`);
+    assert.ok(!fallo.includes(cierre), 'el formulario sigue abierto con lo tipeado');
+    assert.ok(exito.includes(cierre), 'el éxito sí cierra el formulario');
+  }
+
+  assert.match(
+    sinEspacios(PANTALLA_AGENDA),
+    /\{errorFormulario \?.{0,120}?\{errorFormulario\}<\/Text>/,
+    'el formulario de la sesión nueva muestra su error inline',
+  );
+});
+
+test('la pantalla de agenda avisa con el proveedor compartido y no repite el resultado inline', () => {
+  const pantalla = sinEspacios(PANTALLA_AGENDA);
+
+  assert.match(
+    pantalla,
+    /import \{ useAvisos \} from '@\/components\/organisms\/AvisoFlotante'/,
+    'el aviso flotante se toma del organismo compartido',
+  );
+  assert.match(pantalla, /const \{ avisar \} = useAvisos\(\)/);
+  assert.ok(
+    !PANTALLA_AGENDA.includes('setAviso('),
+    'el estado `aviso` ya no guarda el resultado de la acción',
+  );
+  assert.ok(
+    !PANTALLA_AGENDA.includes('style={estilos.aviso}'),
+    'ya no queda un texto de resultado inline en la pantalla de agenda',
+  );
+  assert.ok(!/^ {2}aviso: \{/m.test(PANTALLA_AGENDA), 'estilos.aviso quedó sin uso');
+  assert.ok(
+    !pantalla.includes('No se pudo programar: ') &&
+      !pantalla.includes('No se pudieron abrir los cupos: ') &&
+      !pantalla.includes('{cancelarSesion.error ? ('),
+    'el error de la mutación se avisa flotante, no se repite inline',
+  );
+  assert.equal(
+    [...PANTALLA_AGENDA.matchAll(/tono: 'exito'/g)].length,
+    4,
+    'las cuatro acciones de la agenda avisan su resultado',
+  );
+});
+
+test('la validación de editar sesión se queda inline y no sube al aviso', () => {
+  const edicion = sinEspacios(EDITAR_SESION);
+
+  assert.match(edicion, /setErrorEdicion\('El cupo debe ser un número entre 1 y 60'\)/);
+  assert.match(edicion, /setErrorEdicion\('Elegí quién dicta la sesión'\)/);
+  assert.ok(
+    !avisoCon(EDITAR_SESION, 'El cupo debe ser') && !avisoCon(EDITAR_SESION, 'Elegí quién dicta'),
+    'el error de validación no se muestra como aviso flotante',
+  );
+  assert.match(
+    sinEspacios(PANTALLA_AGENDA),
+    /\{errorEdicion \? <Text style=\{estilos\.errorCampo\}>\{errorEdicion\}<\/Text> : null\}/,
+    'el error de validación sigue junto al formulario de la sesión',
+  );
 });

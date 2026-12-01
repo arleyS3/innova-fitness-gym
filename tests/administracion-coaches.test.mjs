@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { SupabaseCoachRepository } from '../src/features/administracion/data/SupabaseCoachRepository.ts';
@@ -174,4 +175,225 @@ test('actualiza la ficha por la cuenta del coach', async () => {
   assert.deepEqual(filtro, ['user_id', 'coach-1']);
   assert.equal(actualizado.especialidad, 'Yoga');
   assert.equal(actualizado.activo, false);
+});
+
+/** Texto con los espacios colapsados, para comparar sin depender del formato. */
+const sinEspacios = (texto) => texto.replace(/\s+/g, ' ');
+
+/** Pantalla de coaches del panel, con los espacios colapsados. */
+const PANTALLA_COACHES = sinEspacios(
+  readFileSync(
+    new URL(
+      '../src/features/administracion/screens/PantallaCoachesAdministracion.tsx',
+      import.meta.url,
+    ),
+    'utf8',
+  ),
+);
+
+/**
+ * Recorta el trozo de fuente que va de una marca a otra.
+ *
+ * @param fuente - Archivo con los espacios colapsados.
+ * @param desde - Marca inicial, incluida.
+ * @param hasta - Marca final, excluida.
+ * @returns El trozo de fuente.
+ */
+function seccion(fuente, desde, hasta) {
+  const inicio = fuente.indexOf(desde);
+  assert.notEqual(inicio, -1, `no se encontró «${desde}» en la pantalla`);
+
+  const fin = fuente.indexOf(hasta, inicio + desde.length);
+  assert.notEqual(fin, -1, `no se encontró «${hasta}» después de «${desde}»`);
+
+  return fuente.slice(inicio, fin);
+}
+
+/**
+ * Cuenta cuántas veces aparece un patrón.
+ *
+ * @param fuente - Archivo con los espacios colapsados.
+ * @param patron - Expresión regular con la bandera global.
+ * @returns La cantidad de apariciones.
+ */
+function contar(fuente, patron) {
+  return [...fuente.matchAll(patron)].length;
+}
+
+test('la pantalla de coaches avisa sus resultados con el aviso flotante del panel', () => {
+  assert.match(
+    PANTALLA_COACHES,
+    /import \{ useAvisos \} from '@\/components\/organisms\/AvisoFlotante';/,
+    'el aviso de resultado es el organismo compartido del panel',
+  );
+  assert.match(
+    PANTALLA_COACHES,
+    /const \{ avisar \} = useAvisos\(\);/,
+    'la pantalla toma la función de aviso del proveedor',
+  );
+});
+
+test('crear un coach avisa «Coach creado» con el nombre y no repite el aviso al editar', () => {
+  const alta = seccion(
+    PANTALLA_COACHES,
+    'const validacion = validarCoach(formulario);',
+    'return (',
+  );
+
+  assert.match(alta, /crear\.mutate\(validacion\.valor/, 'el alta sigue creando la cuenta');
+  assert.match(
+    alta,
+    /avisar\(\{ tono: 'exito', mensaje: 'Coach creado', detalle: validacion\.valor\.nombre \}\);/,
+    'el alta confirma el resultado con el nombre del coach',
+  );
+
+  // Una sola notificación por acción: el alta no reutiliza el aviso de la ficha.
+  assert.equal(
+    contar(PANTALLA_COACHES, /mensaje: 'Coach creado'/g),
+    1,
+    'el alta avisa una sola vez',
+  );
+  assert.equal(
+    contar(PANTALLA_COACHES, /mensaje: 'Ficha actualizada'/g),
+    1,
+    'sólo el formulario de edición avisa «Ficha actualizada»',
+  );
+});
+
+test('guardar la ficha desde el formulario avisa «Ficha actualizada» con el nombre', () => {
+  const edicion = seccion(
+    PANTALLA_COACHES,
+    'if (editando !== null) {',
+    'const validacion = validarCoach(formulario);',
+  );
+
+  assert.match(edicion, /validarFichaCoach\(formulario\)/, 'la edición sigue validando la ficha');
+  assert.match(edicion, /actualizarFicha\.mutate\(/, 'la edición sigue guardando la ficha');
+  assert.match(
+    edicion,
+    /avisar\(\{ tono: 'exito', mensaje: 'Ficha actualizada', detalle: formulario\.nombre \}\);/,
+    'guardar la ficha confirma el resultado con el nombre del coach',
+  );
+});
+
+test('activar o desactivar un coach confirma, avisa y cierra el diálogo', () => {
+  const toggle = seccion(
+    PANTALLA_COACHES,
+    'const confirmacion = useConfirmacionPanel',
+    'const abrirEdicion',
+  );
+
+  assert.match(
+    toggle,
+    /avisar\(\{ tono: 'exito', mensaje: coach\.activo \? 'Coach desactivado' : 'Coach activado', detalle: coach\.nombre,? \}\);/,
+    'el cambio de acceso avisa su resultado con el nombre del coach',
+  );
+  assert.equal(
+    contar(toggle, /completar\(\);/g),
+    2,
+    'el diálogo se cierra tanto si la mutación termina bien como si falla',
+  );
+  assert.match(
+    toggle,
+    /onError: \(fallo\) => \{ avisar\(\{ tono: 'error', mensaje: 'No se pudo cambiar el estado del coach', detalle: fallo\.message,? \}\);/,
+    'el rechazo del servidor al cambiar el estado va al aviso con su mensaje',
+  );
+});
+
+test('S13: el rechazo de los formularios de coaches se ve inline y deja los campos intactos', () => {
+  const edicion = seccion(
+    PANTALLA_COACHES,
+    'if (editando !== null) {',
+    'const validacion = validarCoach(formulario);',
+  );
+  const alta = seccion(
+    PANTALLA_COACHES,
+    'const validacion = validarCoach(formulario);',
+    'return (',
+  );
+
+  const casos = [
+    [edicion, 'No se pudo guardar la ficha'],
+    [alta, 'No se pudo crear el coach'],
+  ];
+
+  for (const [cuerpo, texto] of casos) {
+    const codigo = sinEspacios(cuerpo);
+    const exito = codigo.slice(codigo.indexOf('onSuccess'), codigo.indexOf('onError'));
+    const fallo = codigo.slice(codigo.indexOf('onError'));
+
+    assert.match(
+      fallo,
+      /setErrorFormulario\(fallo\.message\)/,
+      `el rechazo de «${texto}» se muestra inline en el formulario`,
+    );
+    assert.ok(!codigo.includes(`mensaje: '${texto}'`), `«${texto}» no se repite en el aviso`);
+    assert.ok(!fallo.includes('cerrar()'), 'el formulario sigue abierto con lo tipeado');
+    assert.ok(exito.includes('cerrar()'), 'el éxito sí cierra el formulario');
+  }
+
+  assert.match(
+    sinEspacios(PANTALLA_COACHES),
+    /\{errorFormulario \?.{0,120}?\{errorFormulario\}<\/Text>/,
+    'el formulario del coach muestra su rechazo inline',
+  );
+
+  // El cambio de acceso no tiene formulario: sigue avisando su error en el aviso flotante.
+  assert.match(
+    PANTALLA_COACHES,
+    /mensaje: 'No se pudo cambiar el estado del coach', detalle: fallo\.message/,
+    'el rechazo del acceso se sigue avisando arriba a la derecha',
+  );
+
+  assert.doesNotMatch(PANTALLA_COACHES, /crear\.error/, 'el error del alta no tiene bloque propio');
+  assert.doesNotMatch(
+    PANTALLA_COACHES,
+    /actualizarFicha\.error/,
+    'el error de la ficha no tiene bloque propio',
+  );
+  assert.doesNotMatch(
+    PANTALLA_COACHES,
+    /setAviso|\[aviso, setAviso\]/,
+    'la pantalla no guarda avisos',
+  );
+  assert.doesNotMatch(
+    PANTALLA_COACHES,
+    /estilos\.aviso/,
+    'el estilo del aviso inline quedó sin uso',
+  );
+});
+
+test('PRESERVE: coaches sigue validando inline, listando con reintento y guardando el diálogo', () => {
+  assert.match(
+    PANTALLA_COACHES,
+    /setErrores\(validacion\.errores\)/,
+    'la validación del alta se queda inline en su campo',
+  );
+  assert.match(
+    PANTALLA_COACHES,
+    /setErrores\(ficha\.errores\)/,
+    'la validación de la ficha se queda inline en su campo',
+  );
+  assert.match(PANTALLA_COACHES, /error=\{errores\.nombre\}/, 'el campo sigue mostrando su error');
+  assert.equal(
+    contar(PANTALLA_COACHES, /actualizarFicha\.mutate\(/g),
+    2,
+    'la ficha se actualiza desde el formulario y desde la confirmación',
+  );
+  assert.match(
+    PANTALLA_COACHES,
+    /cargando=\{crear\.isPending \|\| actualizarFicha\.isPending\}/,
+    'el botón del formulario sigue mostrando la carga',
+  );
+  assert.match(PANTALLA_COACHES, /No se pudo leer el equipo/, 'el error de lectura sigue visible');
+  assert.match(
+    PANTALLA_COACHES,
+    /alPresionar=\{\(\) => void coaches\.refetch\(\)\}/,
+    'el reintento sigue ahí',
+  );
+  assert.match(
+    PANTALLA_COACHES,
+    /visible=\{confirmacion\.pendiente !== null\}/,
+    'el diálogo de activar o desactivar sigue atado a su estado',
+  );
 });

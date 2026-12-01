@@ -14,10 +14,13 @@ import {
 
 import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { useAvisos } from '@/components/organisms/AvisoFlotante';
+import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { CAPACIDADES, MODULOS, modulosVisibles, type AreaCapacidad } from '../domain/capacidades';
 import { puedeEliminarRol, validarRol } from '../domain/validacionRol';
+import type { RolPanel } from '../data/rolesPanelRepositorio';
 import {
   useAlternarCapacidad,
   useCapacidadesDelRol,
@@ -53,6 +56,7 @@ export function PantallaRolesPermisos() {
   const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
   const ruta = usePathname();
   const { roles, capacidades, cargando, error, recargar } = useRolesPanel();
+  const { avisar } = useAvisos();
   const [rolElegido, setRolElegido] = useState<string | null>(null);
   const [altaEnRuta, setAltaEnRuta] = useState<string | null>(null);
   const altaAbierta = altaEnRuta === ruta;
@@ -63,6 +67,7 @@ export function PantallaRolesPermisos() {
   const renombrarAbierto = renombrarEnRuta === ruta;
   const [nombreRenombrado, setNombreRenombrado] = useState('');
   const [errorRenombrar, setErrorRenombrar] = useState<string | null>(null);
+  const [rolAEliminar, setRolAEliminar] = useState<RolPanel | null>(null);
 
   const elegido = useMemo(
     () => roles.find((rol) => rol.id === rolElegido) ?? roles[0] ?? null,
@@ -74,7 +79,35 @@ export function PantallaRolesPermisos() {
   const renombrar = useRenombrarRol();
   const eliminar = useEliminarRol();
 
-  const errorVisible = error?.message ?? alternar.error?.message ?? null;
+  const errorVisible = error?.message ?? null;
+
+  /**
+   * Enciende o apaga una capacidad y avisa solo el fallo.
+   *
+   * Alternar es una microacción repetida: el propio interruptor muestra el resultado, así que el
+   * éxito no lleva aviso. El rechazo sí, porque el interruptor vuelve a su estado anterior y hay
+   * que explicar por qué.
+   *
+   * @param capacidadId - Capacidad que se cambia.
+   * @param activo - Estado nuevo que pide el interruptor.
+   */
+  const cambiarCapacidad = (capacidadId: string, activo: boolean) => {
+    if (!elegido) {
+      return;
+    }
+
+    alternar.mutate(
+      { rol: elegido.id, capacidad: capacidadId, activo },
+      {
+        onError: (fallo) =>
+          avisar({
+            tono: 'error',
+            mensaje: 'No se pudo cambiar la capacidad',
+            detalle: fallo.message,
+          }),
+      },
+    );
+  };
 
   const abrirAlta = () => {
     setNombreNuevo('');
@@ -93,14 +126,19 @@ export function PantallaRolesPermisos() {
 
     crear.mutate(validacion.valor, {
       onSuccess: () => {
+        avisar({ tono: 'exito', mensaje: 'Rol creado', detalle: validacion.valor.nombre });
         setAltaEnRuta(null);
         setRolElegido(validacion.valor.id);
       },
-      onError: (fallo) => setErrorAlta(fallo.message),
+      // Un rechazo no cierra el modal: lo tipeado sigue ahí y el mensaje se lee junto a los
+      // campos, no en el aviso flotante.
+      onError: (fallo) => {
+        setErrorAlta(fallo.message);
+      },
     });
   };
 
-  const eliminarElegido = () => {
+  const abrirEliminar = () => {
     if (!elegido) {
       return;
     }
@@ -110,7 +148,35 @@ export function PantallaRolesPermisos() {
       return;
     }
 
-    eliminar.mutate(elegido.id, { onSuccess: () => setRolElegido(null) });
+    setRolAEliminar(elegido);
+  };
+
+  const cerrarEliminacion = () => {
+    setRolAEliminar(null);
+  };
+
+  const confirmarEliminacion = () => {
+    if (rolAEliminar === null || eliminar.isPending) {
+      return;
+    }
+
+    const rol = rolAEliminar;
+
+    eliminar.mutate(rol.id, {
+      onSuccess: () => {
+        avisar({ tono: 'exito', mensaje: 'Rol eliminado', detalle: rol.nombre });
+        setRolAEliminar(null);
+        setRolElegido(null);
+      },
+      onError: (fallo) => {
+        avisar({
+          tono: 'error',
+          mensaje: 'No se pudo eliminar el rol',
+          detalle: fallo.message,
+        });
+        setRolAEliminar(null);
+      },
+    });
   };
 
   const abrirRenombrar = () => {
@@ -138,8 +204,14 @@ export function PantallaRolesPermisos() {
     renombrar.mutate(
       { rol: elegido.id, nombre: validacion.valor.nombre },
       {
-        onSuccess: () => setRenombrarEnRuta(null),
-        onError: (fallo) => setErrorRenombrar(fallo.message),
+        onSuccess: () => {
+          avisar({ tono: 'exito', mensaje: 'Rol renombrado', detalle: validacion.valor.nombre });
+          setRenombrarEnRuta(null);
+        },
+        // Igual que el alta: el rechazo se queda en el modal, con el nombre escrito.
+        onError: (fallo) => {
+          setErrorRenombrar(fallo.message);
+        },
       },
     );
   };
@@ -231,6 +303,7 @@ export function PantallaRolesPermisos() {
                     deshabilitado={elegido.sistema || renombrar.isPending}
                     etiqueta={`Renombrar ${elegido.nombre}`}
                     icono="editar"
+                    pista="Renombrar"
                   />
                   <Pressable
                     accessibilityLabel={`Eliminar ${elegido.nombre}`}
@@ -241,7 +314,7 @@ export function PantallaRolesPermisos() {
                         personas: elegido.personas,
                       }).permitido || eliminar.isPending
                     }
-                    onPress={eliminarElegido}
+                    onPress={abrirEliminar}
                     style={({ pressed }) => [
                       estilos.botonSecundario,
                       (!puedeEliminarRol({
@@ -293,13 +366,7 @@ export function PantallaRolesPermisos() {
                             <Switch
                               accessibilityLabel={`${capacidad.nombre} para ${elegido.nombre}`}
                               disabled={bloqueada || alternar.isPending}
-                              onValueChange={(valor) =>
-                                alternar.mutate({
-                                  rol: elegido.id,
-                                  capacidad: capacidad.id,
-                                  activo: valor,
-                                })
-                              }
+                              onValueChange={(valor) => cambiarCapacidad(capacidad.id, valor)}
                               thumbColor={colors.text}
                               trackColor={{ false: colors.surfaceOverlay, true: colors.selection }}
                               value={encendida}
@@ -513,6 +580,26 @@ export function PantallaRolesPermisos() {
           </View>
         </View>
       </Modal>
+
+      <ModalDialogo
+        acciones={[
+          {
+            alPresionar: confirmarEliminacion,
+            cargando: eliminar.isPending,
+            titulo: 'ELIMINAR ROL',
+          },
+          { alPresionar: cerrarEliminacion, titulo: 'VOLVER', variante: 'secundario' },
+        ]}
+        alCerrar={cerrarEliminacion}
+        mensaje={
+          rolAEliminar
+            ? `${rolAEliminar.nombre} · ${rolAEliminar.personas} ${rolAEliminar.personas === 1 ? 'persona asignada' : 'personas asignadas'}. Se borra el rol con toda su matriz de permisos y no se puede deshacer.`
+            : null
+        }
+        titulo="¿Eliminar este rol?"
+        tono="error"
+        visible={rolAEliminar !== null}
+      />
 
       <Text style={estilos.notaCapacidades}>
         La matriz tiene {CAPACIDADES.length} capacidades declaradas en el dominio.

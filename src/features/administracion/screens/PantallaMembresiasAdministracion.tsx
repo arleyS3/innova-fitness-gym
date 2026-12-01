@@ -3,7 +3,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
@@ -72,18 +74,21 @@ export function PantallaMembresiasAdministracion() {
   const [busqueda, setBusqueda] = useState('');
   const socios = useSociosPaginados(busqueda);
   const cobrar = useCobrarMembresia();
+  const { avisar } = useAvisos();
 
   const [formularioPlan, setFormularioPlan] = useState<FormularioPlan | null>(null);
   const [idPlan, setIdPlan] = useState<string | null>(null);
   const [erroresPlan, setErroresPlan] = useState<Partial<Record<CampoPlan, string>>>({});
+  // Rechazo del servidor al guardar el plan: se lee dentro del formulario, no en el aviso.
+  const [errorPlan, setErrorPlan] = useState<string | null>(null);
   const [cobro, setCobro] = useState<FormularioCobro | null>(null);
   const [errorCobro, setErrorCobro] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
 
   const cerrarPaneles = () => {
     setFormularioPlan(null);
     setCobro(null);
     setErroresPlan({});
+    setErrorPlan(null);
     setErrorCobro(null);
   };
 
@@ -91,7 +96,6 @@ export function PantallaMembresiasAdministracion() {
     cerrarPaneles();
     setFormularioPlan(PLAN_VACIO);
     setIdPlan(null);
-    setAviso(null);
   };
 
   const abrirEdicionPlan = (plan: Plan) => {
@@ -104,7 +108,6 @@ export function PantallaMembresiasAdministracion() {
       activo: plan.activo,
     });
     setIdPlan(plan.id);
-    setAviso(null);
   };
 
   const abrirCobro = (socio: SocioMembresia) => {
@@ -115,7 +118,6 @@ export function PantallaMembresiasAdministracion() {
       planId: primerPlanActivo?.id ?? '',
       metodo: 'efectivo',
     });
-    setAviso(null);
   };
 
   const actualizarPlan = <C extends keyof FormularioPlan>(campo: C, valor: FormularioPlan[C]) => {
@@ -135,12 +137,23 @@ export function PantallaMembresiasAdministracion() {
     }
 
     setErroresPlan({});
+    setErrorPlan(null);
+    const editando = idPlan !== null;
+
     guardarPlan.mutate(
       { ...validacion.valor, id: idPlan ?? undefined },
       {
         onSuccess: (plan) => {
-          setAviso(`${plan.nombre} guardado`);
+          avisar({
+            tono: 'exito',
+            mensaje: editando ? 'Plan actualizado' : 'Plan creado',
+            detalle: plan.nombre,
+          });
           cerrarPaneles();
+        },
+        onError: (error) => {
+          // El panel sigue abierto con lo tipeado y el rechazo se lee junto a los campos.
+          setErrorPlan(error.message);
         },
       },
     );
@@ -169,8 +182,16 @@ export function PantallaMembresiasAdministracion() {
       },
       {
         onSuccess: () => {
-          setAviso(`Cobro registrado a ${cobro.socio.nombre}`);
+          avisar({
+            tono: 'exito',
+            mensaje: 'Cobro registrado',
+            detalle: cobro.socio.nombre,
+          });
           cerrarPaneles();
+        },
+        // El panel queda abierto con el plan y el método elegidos; el rechazo se lee adentro.
+        onError: (error) => {
+          setErrorCobro(error.message);
         },
       },
     );
@@ -231,24 +252,6 @@ export function PantallaMembresiasAdministracion() {
           );
         })}
       </View>
-
-      {aviso ? (
-        <Text accessibilityLiveRegion="polite" style={estilos.aviso}>
-          {aviso}
-        </Text>
-      ) : null}
-
-      {guardarPlan.error ? (
-        <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
-          No se pudo guardar el plan: {guardarPlan.error.message}
-        </Text>
-      ) : null}
-
-      {cobrar.error ? (
-        <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
-          No se pudo registrar el cobro: {cobrar.error.message}
-        </Text>
-      ) : null}
 
       <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
         <View style={estilos.columnaLista}>
@@ -367,14 +370,12 @@ export function PantallaMembresiasAdministracion() {
                     >
                       {socio.estado}
                     </Text>
-                    <Pressable
-                      accessibilityLabel={`Cobrar membresía a ${socio.nombre}`}
-                      accessibilityRole="button"
-                      onPress={() => abrirCobro(socio)}
-                      style={({ pressed }) => [estilos.cobrar, pressed && estilos.filaPresionada]}
-                    >
-                      <Text style={estilos.textoCobrar}>Cobrar</Text>
-                    </Pressable>
+                    <BotonIcono
+                      alPresionar={() => abrirCobro(socio)}
+                      etiqueta={`Cobrar membresía a ${socio.nombre}`}
+                      icono="cobrar"
+                      pista="Cobrar"
+                    />
                   </View>
                 </View>
               ))}
@@ -445,6 +446,8 @@ export function PantallaMembresiasAdministracion() {
               </View>
               <Text style={estilos.textoInterruptor}>Disponible para los socios</Text>
             </Pressable>
+
+            {errorPlan ? <Text style={estilos.errorGeneral}>{errorPlan}</Text> : null}
 
             <View style={estilos.acciones}>
               <Boton
@@ -589,10 +592,6 @@ const estilos = StyleSheet.create({
     color: colors.textMuted,
     maxWidth: 520,
   },
-  aviso: {
-    ...typography.body,
-    color: colors.successBright,
-  },
   errorGeneral: {
     ...typography.body,
     color: colors.danger,
@@ -657,9 +656,6 @@ const estilos = StyleSheet.create({
   pestanaTextoActivo: {
     color: colors.text,
   },
-  separador: {
-    marginTop: spacing.lg,
-  },
   subtitulo: {
     ...typography.subtitle,
     color: colors.text,
@@ -719,17 +715,6 @@ const estilos = StyleSheet.create({
     ...typography.label,
     color: colors.textMuted,
     textTransform: 'capitalize',
-  },
-  cobrar: {
-    borderColor: colors.border,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    paddingHorizontal: spacing.smPlus,
-    paddingVertical: spacing.xs,
-  },
-  textoCobrar: {
-    ...typography.label,
-    color: colors.textSecondary,
   },
   vacio: {
     ...typography.body,

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
@@ -98,4 +99,157 @@ test('elige la reserva futura más cercana y descarta canceladas y sesiones ya i
 test('formatea día y hora de la sesión en America/Lima', () => {
   assert.deepEqual(formatearDiaYHora('2026-11-05T23:30:00.000Z'), { dia: 'JUE', hora: '18:30' });
   assert.throws(() => formatearDiaYHora('no-es-fecha'), RangeError);
+});
+
+/**
+ * Lee el código de una pantalla para las reglas que no se pueden observar sin un renderizador.
+ *
+ * @param ruta - Ruta relativa a la raíz del repositorio.
+ * @returns El contenido del archivo.
+ */
+function leer(ruta) {
+  return readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
+}
+
+/**
+ * Junta el bloque de código que va de una marca a otra, para leer sólo el botón que interesa.
+ *
+ * @param fuente - Contenido completo del archivo.
+ * @param desde - Texto donde empieza el bloque.
+ * @param hasta - Texto donde termina el bloque.
+ * @returns El bloque recortado, con sus dos marcas incluidas.
+ */
+function bloque(fuente, desde, hasta) {
+  const inicio = fuente.indexOf(desde);
+
+  assert.notEqual(inicio, -1, `no se encontró «${desde}» en la pantalla`);
+
+  const fin = fuente.indexOf(hasta, inicio);
+
+  assert.notEqual(fin, -1, `no se encontró «${hasta}» después de «${desde}»`);
+
+  return fuente.slice(inicio, fin + hasta.length);
+}
+
+/**
+ * Quita los espacios para comparar el código sin depender del formato.
+ *
+ * @param codigo - Bloque de código.
+ * @returns El mismo bloque en una sola línea.
+ */
+function sinEspacios(codigo) {
+  return codigo.replace(/\s+/g, '');
+}
+
+test('el botón de avisos de Inicio conserva su caja: el enlace va en el Pressable', () => {
+  const pantalla = leer('src/features/inicio/screens/PantallaInicio.tsx');
+  const botonAvisos = bloque(pantalla, '<PressableWeb', '</PressableWeb>');
+
+  assert.doesNotMatch(
+    pantalla,
+    /<Link asChild href="\/notificaciones">/,
+    'un Link asChild clona el Pressable, descarta su estilo de función y en web el botón queda sin caja',
+  );
+  assert.match(
+    botonAvisos,
+    /href="\/notificaciones"/,
+    'el botón de avisos del Inicio de escritorio no navega al centro de avisos',
+  );
+  assert.match(
+    sinEspacios(botonAvisos),
+    /style=\{\(\{pressed\}\)=>\[estilosEscritorio\.accionBarra,pressed&&estilos\.presionado,\]\}/,
+    'el botón de avisos perdió su estilo: el estilo de función es lo que le da la caja de 44×44',
+  );
+  assert.match(
+    botonAvisos,
+    /accessibilityRole="link"/,
+    'un botón que navega tiene que anunciarse como enlace',
+  );
+});
+
+test('el enlace «Ver todos» de la tarjeta de avisos va en el Pressable y conserva su estilo', () => {
+  const pantalla = leer('src/features/inicio/screens/PantallaInicio.tsx');
+  const tarjeta = bloque(pantalla, 'function TarjetaAvisos(', '\n}\n');
+
+  assert.doesNotMatch(
+    tarjeta,
+    /asChild/,
+    'un Link asChild clona el Pressable, descarta su estilo de función y en web el enlace queda sin caja',
+  );
+
+  const enlace = bloque(tarjeta, '<PressableWeb', '</PressableWeb>');
+
+  assert.match(
+    enlace,
+    /href="\/notificaciones"/,
+    'el enlace «Ver todos» de la tarjeta de avisos no navega al centro de avisos',
+  );
+  assert.match(
+    sinEspacios(enlace),
+    /style=\{\(\{pressed\}\)=>\[estilosEscritorio\.enlace,pressed&&estilos\.presionado\]\}/,
+    'el enlace «Ver todos» perdió su estilo: el estilo de función es lo que le da su caja y su estado presionado',
+  );
+  assert.match(
+    enlace,
+    /accessibilityRole="link"/,
+    'un enlace que navega tiene que anunciarse como enlace',
+  );
+});
+
+test('el enlace «Abrir pase» de la tarjeta de pase va en el Pressable y conserva su estilo', () => {
+  const pantalla = leer('src/features/inicio/screens/PantallaInicio.tsx');
+  const tarjeta = bloque(pantalla, 'function TarjetaPase(', '\n}\n');
+
+  assert.doesNotMatch(
+    tarjeta,
+    /asChild/,
+    'un Link asChild clona el Pressable, descarta su estilo de función y en web el enlace queda sin caja',
+  );
+
+  const enlace = bloque(tarjeta, '<PressableWeb', '</PressableWeb>');
+
+  assert.match(
+    enlace,
+    /href="\/acceso-qr"/,
+    'el enlace «Abrir pase» no navega a la pantalla del código de acceso',
+  );
+  assert.match(
+    sinEspacios(enlace),
+    /style=\{\(\{pressed\}\)=>\[estilosEscritorio\.enlace,pressed&&estilos\.presionado\]\}/,
+    'el enlace «Abrir pase» perdió su estilo: el estilo de función es lo que le da su caja y su estado presionado',
+  );
+  assert.match(
+    enlace,
+    /accessibilityRole="link"/,
+    'un enlace que navega tiene que anunciarse como enlace',
+  );
+});
+
+test('el enlace de la tarjeta de peso va en el Pressable y conserva su estilo', () => {
+  const pantalla = leer('src/features/inicio/screens/PantallaInicio.tsx');
+  const tarjeta = bloque(pantalla, 'function TarjetaPeso(', '\n}\n');
+
+  assert.doesNotMatch(
+    tarjeta,
+    /asChild/,
+    'un Link asChild clona el Pressable, descarta su estilo de función y en web el enlace queda sin caja',
+  );
+
+  const enlace = bloque(tarjeta, '<PressableWeb', '</PressableWeb>');
+
+  assert.match(
+    enlace,
+    /href="\/progreso"/,
+    'el enlace de la tarjeta de peso no navega al apartado de progreso',
+  );
+  assert.match(
+    sinEspacios(enlace),
+    /style=\{\(\{pressed\}\)=>\[estilosEscritorio\.enlace,pressed&&estilos\.presionado\]\}/,
+    'el enlace de la tarjeta de peso perdió su estilo: el estilo de función es lo que le da su caja y su estado presionado',
+  );
+  assert.match(
+    enlace,
+    /accessibilityRole="link"/,
+    'un enlace que navega tiene que anunciarse como enlace',
+  );
 });

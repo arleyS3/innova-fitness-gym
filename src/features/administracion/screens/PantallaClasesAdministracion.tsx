@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Boton } from '@/components/atoms/Boton';
 import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
@@ -83,10 +84,10 @@ export function PantallaClasesAdministracion() {
   const catalogo = useClasesAdministracion();
   const guardar = useGuardarClase();
   const subirPortada = useSubirPortadaClase();
+  const { avisar } = useAvisos();
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [idEdicion, setIdEdicion] = useState<string | null>(null);
   const [errores, setErrores] = useState<Partial<Record<CampoClase, string>>>({});
-  const [aviso, setAviso] = useState<string | null>(null);
 
   const clases = catalogo.data ?? [];
   const activas = clases.filter((clase) => clase.activa).length;
@@ -96,7 +97,6 @@ export function PantallaClasesAdministracion() {
     setFormulario(FORMULARIO_VACIO);
     setIdEdicion(null);
     setErrores({});
-    setAviso(null);
   };
 
   const abrirEdicion = (clase: Clase) => {
@@ -110,7 +110,6 @@ export function PantallaClasesAdministracion() {
     });
     setIdEdicion(clase.id);
     setErrores({});
-    setAviso(null);
   };
 
   const cerrarFormulario = () => {
@@ -147,12 +146,20 @@ export function PantallaClasesAdministracion() {
       return;
     }
 
-    const url = await subirPortada.mutateAsync({
-      archivo: { mimeType: archivo.mimeType, nombre: archivo.fileName, uri: archivo.uri },
-      codigo: codigoDesdeNombre(formulario.nombre),
-    });
+    try {
+      const url = await subirPortada.mutateAsync({
+        archivo: { mimeType: archivo.mimeType, nombre: archivo.fileName, uri: archivo.uri },
+        codigo: codigoDesdeNombre(formulario.nombre),
+      });
 
-    actualizarCampo('imagenUrl', url);
+      actualizarCampo('imagenUrl', url);
+    } catch (error) {
+      avisar({
+        tono: 'error',
+        mensaje: 'No se pudo subir la portada',
+        detalle: error instanceof Error ? error.message : 'Elegí otra imagen e intentá de nuevo.',
+      });
+    }
   };
 
   const enviar = () => {
@@ -171,12 +178,25 @@ export function PantallaClasesAdministracion() {
     }
 
     setErrores({});
+    const editando = idEdicion !== null;
+
     guardar.mutate(
       { ...validacion.valor, id: idEdicion ?? undefined },
       {
         onSuccess: (clase) => {
-          setAviso(`${clase.nombre} guardada`);
+          avisar({
+            tono: 'exito',
+            mensaje: editando ? 'Clase actualizada' : 'Clase creada',
+            detalle: clase.nombre,
+          });
           cerrarFormulario();
+        },
+        onError: (error) => {
+          avisar({
+            tono: 'error',
+            mensaje: 'No se pudo guardar la clase',
+            detalle: error.message,
+          });
         },
       },
     );
@@ -322,12 +342,6 @@ export function PantallaClasesAdministracion() {
         <Boton etiquetaAccesible="Crear una clase" alPresionar={abrirNueva} titulo="Nueva clase" />
       </View>
 
-      {aviso ? (
-        <Text accessibilityLiveRegion="polite" style={estilos.aviso}>
-          {aviso}
-        </Text>
-      ) : null}
-
       {catalogo.error ? (
         <View style={estilos.bloqueError}>
           <Text style={estilos.textoError}>{catalogo.error.message}</Text>
@@ -414,6 +428,7 @@ export function PantallaClasesAdministracion() {
                       enEdicion ? `Cerrar la edición de ${clase.nombre}` : `Editar ${clase.nombre}`
                     }
                     icono={enEdicion ? 'cerrar' : 'editar'}
+                    pista={enEdicion ? 'Cerrar' : 'Editar'}
                   />
                 </View>
               </View>
@@ -455,11 +470,6 @@ const estilos = StyleSheet.create({
     color: colors.textSecondary,
     fontFamily: typography.body.fontFamily,
     fontSize: typography.body.fontSize,
-  },
-  aviso: {
-    color: colors.supportBlue,
-    fontFamily: typography.label.fontFamily,
-    fontSize: typography.label.fontSize,
   },
   bloqueError: {
     alignItems: 'center',
@@ -553,20 +563,6 @@ const estilos = StyleSheet.create({
   estadoBorrador: {
     color: colors.textMuted,
     fontFamily: typography.label.fontFamily,
-    fontSize: typography.label.fontSize,
-  },
-  botonFila: {
-    borderColor: colors.divider,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    justifyContent: 'center',
-    minHeight: 36,
-    paddingHorizontal: spacing.smPlus,
-  },
-  botonPresionado: { opacity: 0.8 },
-  botonFilaTexto: {
-    color: colors.textSecondary,
-    fontFamily: typography.button.fontFamily,
     fontSize: typography.label.fontSize,
   },
   editor: {
