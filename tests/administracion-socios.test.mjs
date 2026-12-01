@@ -116,6 +116,50 @@ const PANTALLA_SOCIOS = leer(
   'src/features/administracion/screens/PantallaMembresiasAdministracion.tsx',
 );
 
+/** Bloque de una función de la pantalla, desde su declaración hasta la llave que la cierra. */
+const bloque = (codigo, nombre) =>
+  codigo.match(
+    new RegExp(`const ${nombre} = (?:async )?\\(\\) => \\{([\\s\\S]*?)\\n {2}\\};`),
+  )?.[1] ?? '';
+
+/** Llamada a `avisar` que menciona el texto dado, ya sin espacios repetidos. */
+const avisoCon = (codigo, texto) =>
+  [...codigo.matchAll(/avisar\(\{[\s\S]*?\}\)/g)]
+    .map((llamada) => sinEspacios(llamada[0]))
+    .find((llamada) => llamada.includes(texto)) ?? '';
+
+const ENVIAR_COBRO = bloque(PANTALLA_SOCIOS, 'enviarCobro');
+
+test('registrar un cobro avisa el resultado con el nombre del socio', () => {
+  const aviso = avisoCon(ENVIAR_COBRO, 'Cobro registrado');
+
+  assert.ok(aviso, 'registrar un cobro no avisa el resultado');
+  assert.match(aviso, /tono: 'exito'/, 'el resultado del cobro es un éxito');
+  assert.match(aviso, /detalle: cobro\.socio\.nombre/, 'el aviso nombra al socio cobrado');
+  assert.ok(
+    !sinEspacios(ENVIAR_COBRO).includes('`Cobro registrado a '),
+    'el nombre del socio va en el detalle, no pegado al mensaje',
+  );
+});
+
+test('un error al registrar el cobro avisa qué falló y el mensaje del servidor', () => {
+  const aviso = avisoCon(ENVIAR_COBRO, 'No se pudo registrar el cobro');
+
+  assert.ok(aviso, 'registrar un cobro no avisa el error');
+  assert.match(aviso, /tono: 'error'/);
+  assert.match(aviso, /detalle: error\.message/, 'el detalle conserva el mensaje de la mutación');
+});
+
+test('la validación del cobro se queda inline y no sube al aviso', () => {
+  const envio = sinEspacios(ENVIAR_COBRO);
+
+  assert.match(envio, /setErrorCobro\('Elegí un plan para cobrar'\)/);
+  assert.ok(
+    !avisoCon(ENVIAR_COBRO, 'Elegí un plan para cobrar'),
+    'el error de validación no se muestra como aviso flotante',
+  );
+});
+
 test('la fila de socio cobra con el botón de icono y conserva el nombre accesible', () => {
   const accion = sinEspacios(PANTALLA_SOCIOS).match(/<BotonIcono ([\s\S]*?)\/>/);
 

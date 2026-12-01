@@ -89,6 +89,7 @@ La biblioteca de Figma establece estos patrones:
 - **Acción de fila:** `BotonIcono` (`src/components/atoms/BotonIcono.tsx`) dibuja una acción repetida de lista o tabla como icono de 44 × 44 y, en web, muestra el nombre corto de la acción en un tooltip de una línea al pasar el cursor o al enfocar con el teclado; el detalle de la fila queda en la etiqueta accesible. En móvil no hay cursor: el nombre vive en la etiqueta accesible.
 - **Acciones que conservan texto:** las destructivas o ambiguas no se reducen a un icono; ahí el texto (o el texto con el icono) sigue visible.
 - **Diálogos:** `ModalDialogo` (`src/components/organisms/ModalDialogo.tsx`) reemplaza los `Alert` del sistema para confirmaciones y avisos. Usa `Modal` de React Native con fondo `rgba(8, 10, 26, 0.72)`, tarjeta `surfaceRaised` de radio 20 y padding 24, título Outfit SemiBold 20, mensaje Plus Jakarta Sans 14 y acciones con el átomo `Boton` (principal y secundario, 52 px de alto). El tono (`neutral`, `exito`, `error`) sólo cambia el halo del ícono; nunca comunica estado sin texto. `useMensajeModal` + `AvisoModal` cubren el aviso de una sola acción.
+- **Avisos flotantes:** `AvisoFlotante` (`src/components/organisms/AvisoFlotante.tsx`) confirma el resultado de una acción que ya terminó. Exporta `ProveedorAvisos` (la cola de avisos), `useAvisos()` (la función `avisar({ tono, mensaje, detalle? })`) y `AvisosFlotantes` (la capa dibujada). El proveedor se monta una sola vez en `src/providers/AppProviders.tsx`, así el aviso sobrevive a la navegación entre pantallas del panel en vez de remontarse en cada una. Los avisos se apilan arriba a la derecha, encima del contenido y con `pointerEvents="box-none"`: no mueven el layout ni bloquean la interfaz. Se guardan hasta 3 y el cuarto descarta el más viejo. La tarjeta usa `surfaceRaised`, radio `lg` y borde `divider`; el tono (`exito`, `error`, `info`) sólo cambia el ícono y su halo (`successBright`/`successVeil`, `danger`/`dangerVeil`, `supportBlue`/`selectionLine`) y siempre hay texto con el resultado. Se cierra solo a los 4 s (6 s en error) y también con el botón de cerrar de 44 × 44. **Regla de las pantallas:** el error de validación de un campo se queda inline, donde está hoy; al aviso flotante sólo pasan el resultado de la acción y el error de la mutación.
 - **Navegación inferior:** cuatro destinos estables (Inicio, Clases, Progreso y Perfil), con el estado activo reconocible.
 
 En el repo, las piezas compartidas se ubican en `src/components/atoms/`, `src/components/molecules/` y `src/components/organisms/`. El botón, el campo con etiqueta, el filtro temporal, el selector de fecha y la tarjeta de clase son patrones reutilizables; Expo Router implementa la navegación inferior.
@@ -113,7 +114,7 @@ en `features/<feature>/components/`.
 
 - **Átomos**: `Boton` (primario/secundario, carga y deshabilitado), `BotonIcono` (acción de fila con icono y tooltip en web), `Etiqueta` (píldoras de estado y metadatos con cinco tonos), `CajaIcono` (ícono en caja redondeada), `FiltroTemporal` (píldora seleccionable de una sola opción).
 - **Moléculas**: `CampoConEtiqueta` (campo con etiqueta visible y error), `SelectorFecha` (selector del sistema con formato del gimnasio).
-- **Organismos**: `EncabezadoPrincipal` (tope de las pestañas), `EncabezadoConectado` (el mismo tope con sesión, avatar y novedades resueltos), `ModalDialogo` (avisos y confirmaciones).
+- **Organismos**: `EncabezadoPrincipal` (tope de las pestañas), `EncabezadoConectado` (el mismo tope con sesión, avatar y novedades resueltos), `ModalDialogo` (avisos y confirmaciones), `AvisoFlotante` (aviso flotante de resultados: proveedor, hook y capa apilada arriba a la derecha).
 
 ### Cuándo crear y cuándo no
 
@@ -148,6 +149,8 @@ La página de Design System de Figma **no muestra un componente visual de skelet
 - Mantener la acción de recuperación cerca del mensaje cuando exista una acción disponible.
 - Diferenciar estado vacío de estado de error; no presentar un error como si no hubiera datos.
 - Confirmar las acciones importantes con un mensaje visible y coherente con el sistema visual.
+- La confirmación de una acción que ya terminó usa el aviso flotante (`useAvisos`): texto directo con el resultado y su objeto («Clase «Spinning» creada», «Sesión cancelada», «Rol «Recepción» eliminado») y, en error, qué falló y qué puede hacer la persona. El aviso se anuncia con `accessibilityLiveRegion="polite"` —`accessibilityRole="alert"` cuando es error—, se cierra solo o a mano y no bloquea la interfaz. La confirmación previa de una acción destructiva sigue siendo un diálogo (`ModalDialogo`), no un aviso: el aviso informa el resultado, no pide permiso.
+- El error de validación de un campo no sube al aviso flotante: sigue inline, junto al campo que lo provoca y con el texto que explica cómo corregirlo.
 
 ## Iconografía, imágenes y marca
 

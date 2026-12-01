@@ -5,11 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Boton } from '@/components/atoms/Boton';
 import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
-import { mensajeCuposAbiertos, validarCuposExtra } from '../domain/abrirCupos';
+import { validarCuposExtra } from '../domain/abrirCupos';
 import type { CampoSesion, SesionAgenda } from '../domain/agenda';
 import { sesionesPrevistas, validarSesion } from '../domain/agenda';
 import { puede } from '../domain/capacidades';
@@ -117,6 +118,7 @@ export function PantallaAgendaAdministracion() {
   const actualizarSesion = useActualizarSesion();
   const abrirCupos = useAbrirCupos();
   const { capacidades } = useCapacidadesPropias();
+  const { avisar } = useAvisos();
   const puedeAbrirCupos = puede(capacidades, 'abrir_cupos');
 
   const [sesionACancelar, setSesionACancelar] = useState<SesionAgenda | null>(null);
@@ -131,7 +133,7 @@ export function PantallaAgendaAdministracion() {
   } | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [errores, setErrores] = useState<Partial<Record<CampoSesion, string>>>({});
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [errorEdicion, setErrorEdicion] = useState<string | null>(null);
 
   const clasesActivas = (clases.data ?? []).filter((clase) => clase.activa);
   const nombreCoach = (userId: string) =>
@@ -146,6 +148,7 @@ export function PantallaAgendaAdministracion() {
   const cerrarEdicion = () => {
     setEditando(null);
     setEdicion(null);
+    setErrorEdicion(null);
   };
 
   const cerrarCupos = () => {
@@ -160,7 +163,6 @@ export function PantallaAgendaAdministracion() {
     setCuposDe(sesion);
     setCuposExtra('5');
     setErrorCupos(null);
-    setAviso(null);
     abrirCupos.reset();
   };
 
@@ -180,9 +182,20 @@ export function PantallaAgendaAdministracion() {
     abrirCupos.mutate(
       { sesionId: cuposDe.id, cuposExtra: validacion.cuposExtra },
       {
-        onSuccess: (cupo) => {
-          setAviso(mensajeCuposAbiertos(validacion.cuposExtra, cupo));
+        onSuccess: () => {
+          avisar({
+            tono: 'exito',
+            mensaje: 'Cupos abiertos',
+            detalle: cuposDe.claseNombre,
+          });
           setCuposDe(null);
+        },
+        onError: (error) => {
+          avisar({
+            tono: 'error',
+            mensaje: 'No se pudieron abrir los cupos',
+            detalle: error.message,
+          });
         },
       },
     );
@@ -197,7 +210,7 @@ export function PantallaAgendaAdministracion() {
       sala: sesion.sala ?? '',
       instructorId: sesion.instructorId,
     });
-    setAviso(null);
+    setErrorEdicion(null);
   };
 
   const guardarEdicion = () => {
@@ -208,14 +221,16 @@ export function PantallaAgendaAdministracion() {
     const cupo = Number(edicion.cupo);
 
     if (!Number.isInteger(cupo) || cupo < 1 || cupo > 60) {
-      setAviso('El cupo debe ser un número entre 1 y 60');
+      setErrorEdicion('El cupo debe ser un número entre 1 y 60');
       return;
     }
 
     if (edicion.instructorId.length === 0) {
-      setAviso('Elegí quién dicta la sesión');
+      setErrorEdicion('Elegí quién dicta la sesión');
       return;
     }
+
+    setErrorEdicion(null);
 
     actualizarSesion.mutate(
       {
@@ -226,8 +241,19 @@ export function PantallaAgendaAdministracion() {
       },
       {
         onSuccess: () => {
-          setAviso('Sesión actualizada');
+          avisar({
+            tono: 'exito',
+            mensaje: 'Sesión actualizada',
+            detalle: editando.claseNombre,
+          });
           cerrarEdicion();
+        },
+        onError: (error) => {
+          avisar({
+            tono: 'error',
+            mensaje: 'No se pudo actualizar la sesión',
+            detalle: error.message,
+          });
         },
       },
     );
@@ -243,9 +269,19 @@ export function PantallaAgendaAdministracion() {
     }
 
     const sesionId = sesionACancelar.id;
+    const claseNombre = sesionACancelar.claseNombre;
 
     cancelarSesion.mutate(sesionId, {
       onSuccess: () => {
+        avisar({ tono: 'exito', mensaje: 'Sesión cancelada', detalle: claseNombre });
+        setSesionACancelar(null);
+      },
+      onError: (error) => {
+        avisar({
+          tono: 'error',
+          mensaje: 'No se pudo cancelar la sesión',
+          detalle: error.message,
+        });
         setSesionACancelar(null);
       },
     });
@@ -295,10 +331,24 @@ export function PantallaAgendaAdministracion() {
     }
 
     setErrores({});
+
+    const claseElegida = (clases.data ?? []).find((clase) => clase.id === validacion.valor.claseId);
+
     crear.mutate(validacion.valor, {
       onSuccess: (cantidad) => {
-        setAviso(cantidad === 1 ? 'Sesión programada' : `${cantidad} sesiones programadas`);
+        avisar({
+          tono: 'exito',
+          mensaje: cantidad === 1 ? 'Sesión creada' : `${cantidad} sesiones creadas`,
+          detalle: claseElegida?.nombre,
+        });
         cerrar();
+      },
+      onError: (error) => {
+        avisar({
+          tono: 'error',
+          mensaje: 'No se pudo programar la sesión',
+          detalle: error.message,
+        });
       },
     });
   };
@@ -329,30 +379,6 @@ export function PantallaAgendaAdministracion() {
             titulo="Nueva sesión"
           />
         </View>
-
-        {aviso ? (
-          <Text accessibilityLiveRegion="polite" style={estilos.aviso}>
-            {aviso}
-          </Text>
-        ) : null}
-
-        {crear.error ? (
-          <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
-            No se pudo programar: {crear.error.message}
-          </Text>
-        ) : null}
-
-        {cancelarSesion.error ? (
-          <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
-            {cancelarSesion.error.message}
-          </Text>
-        ) : null}
-
-        {abrirCupos.error ? (
-          <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
-            No se pudieron abrir los cupos: {abrirCupos.error.message}
-          </Text>
-        ) : null}
 
         <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
           <View style={estilos.columnaLista}>
@@ -488,6 +514,8 @@ export function PantallaAgendaAdministracion() {
                   })}
                 </View>
               </View>
+
+              {errorEdicion ? <Text style={estilos.errorCampo}>{errorEdicion}</Text> : null}
 
               <View style={estilos.acciones}>
                 <Boton
@@ -780,10 +808,6 @@ const estilos = StyleSheet.create({
     ...typography.body,
     color: colors.textMuted,
     maxWidth: 520,
-  },
-  aviso: {
-    ...typography.body,
-    color: colors.successBright,
   },
   errorGeneral: {
     ...typography.body,
