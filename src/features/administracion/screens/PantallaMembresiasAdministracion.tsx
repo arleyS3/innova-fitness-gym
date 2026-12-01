@@ -79,6 +79,8 @@ export function PantallaMembresiasAdministracion() {
   const [formularioPlan, setFormularioPlan] = useState<FormularioPlan | null>(null);
   const [idPlan, setIdPlan] = useState<string | null>(null);
   const [erroresPlan, setErroresPlan] = useState<Partial<Record<CampoPlan, string>>>({});
+  // Rechazo del servidor al guardar el plan: se lee dentro del formulario, no en el aviso.
+  const [errorPlan, setErrorPlan] = useState<string | null>(null);
   const [cobro, setCobro] = useState<FormularioCobro | null>(null);
   const [errorCobro, setErrorCobro] = useState<string | null>(null);
 
@@ -86,6 +88,7 @@ export function PantallaMembresiasAdministracion() {
     setFormularioPlan(null);
     setCobro(null);
     setErroresPlan({});
+    setErrorPlan(null);
     setErrorCobro(null);
   };
 
@@ -134,6 +137,7 @@ export function PantallaMembresiasAdministracion() {
     }
 
     setErroresPlan({});
+    setErrorPlan(null);
     const editando = idPlan !== null;
 
     guardarPlan.mutate(
@@ -148,11 +152,8 @@ export function PantallaMembresiasAdministracion() {
           cerrarPaneles();
         },
         onError: (error) => {
-          avisar({
-            tono: 'error',
-            mensaje: 'No se pudo guardar el plan',
-            detalle: error.message,
-          });
+          // El panel sigue abierto con lo tipeado y el rechazo se lee junto a los campos.
+          setErrorPlan(error.message);
         },
       },
     );
@@ -188,12 +189,9 @@ export function PantallaMembresiasAdministracion() {
           });
           cerrarPaneles();
         },
+        // El panel queda abierto con el plan y el método elegidos; el rechazo se lee adentro.
         onError: (error) => {
-          avisar({
-            tono: 'error',
-            mensaje: 'No se pudo registrar el cobro',
-            detalle: error.message,
-          });
+          setErrorCobro(error.message);
         },
       },
     );
@@ -448,6 +446,8 @@ export function PantallaMembresiasAdministracion() {
               </View>
               <Text style={estilos.textoInterruptor}>Disponible para los socios</Text>
             </Pressable>
+
+            {errorPlan ? <Text style={estilos.errorGeneral}>{errorPlan}</Text> : null}
 
             <View style={estilos.acciones}>
               <Boton

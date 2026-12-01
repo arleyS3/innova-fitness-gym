@@ -126,6 +126,8 @@ export function PantallaAgendaAdministracion() {
   const [cuposDe, setCuposDe] = useState<SesionAgenda | null>(null);
   const [cuposExtra, setCuposExtra] = useState('5');
   const [errorCupos, setErrorCupos] = useState<string | null>(null);
+  // Rechazo del servidor al abrir cupos: se lee dentro del formulario, no en el aviso flotante.
+  const [errorCuposServidor, setErrorCuposServidor] = useState<string | null>(null);
   const [edicion, setEdicion] = useState<{
     cupo: string;
     sala: string;
@@ -134,6 +136,8 @@ export function PantallaAgendaAdministracion() {
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [errores, setErrores] = useState<Partial<Record<CampoSesion, string>>>({});
   const [errorEdicion, setErrorEdicion] = useState<string | null>(null);
+  // Rechazo del servidor al programar: se lee dentro del formulario, no en el aviso flotante.
+  const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
 
   const clasesActivas = (clases.data ?? []).filter((clase) => clase.activa);
   const nombreCoach = (userId: string) =>
@@ -154,6 +158,7 @@ export function PantallaAgendaAdministracion() {
   const cerrarCupos = () => {
     setCuposDe(null);
     setErrorCupos(null);
+    setErrorCuposServidor(null);
     abrirCupos.reset();
   };
 
@@ -163,6 +168,7 @@ export function PantallaAgendaAdministracion() {
     setCuposDe(sesion);
     setCuposExtra('5');
     setErrorCupos(null);
+    setErrorCuposServidor(null);
     abrirCupos.reset();
   };
 
@@ -179,6 +185,7 @@ export function PantallaAgendaAdministracion() {
     }
 
     setErrorCupos(null);
+    setErrorCuposServidor(null);
     abrirCupos.mutate(
       { sesionId: cuposDe.id, cuposExtra: validacion.cuposExtra },
       {
@@ -190,12 +197,9 @@ export function PantallaAgendaAdministracion() {
           });
           setCuposDe(null);
         },
+        // El formulario queda abierto con el monto tipeado y el rechazo se lee adentro.
         onError: (error) => {
-          avisar({
-            tono: 'error',
-            mensaje: 'No se pudieron abrir los cupos',
-            detalle: error.message,
-          });
+          setErrorCuposServidor(error.message);
         },
       },
     );
@@ -248,12 +252,9 @@ export function PantallaAgendaAdministracion() {
           });
           cerrarEdicion();
         },
+        // El formulario de la edición queda abierto con lo tipeado y el rechazo se lee adentro.
         onError: (error) => {
-          avisar({
-            tono: 'error',
-            mensaje: 'No se pudo actualizar la sesión',
-            detalle: error.message,
-          });
+          setErrorEdicion(error.message);
         },
       },
     );
@@ -290,6 +291,7 @@ export function PantallaAgendaAdministracion() {
   const cerrar = () => {
     setFormulario(null);
     setErrores({});
+    setErrorFormulario(null);
   };
 
   const actualizar = <C extends keyof Formulario>(campo: C, valor: Formulario[C]) => {
@@ -331,6 +333,7 @@ export function PantallaAgendaAdministracion() {
     }
 
     setErrores({});
+    setErrorFormulario(null);
 
     const claseElegida = (clases.data ?? []).find((clase) => clase.id === validacion.valor.claseId);
 
@@ -344,11 +347,8 @@ export function PantallaAgendaAdministracion() {
         cerrar();
       },
       onError: (error) => {
-        avisar({
-          tono: 'error',
-          mensaje: 'No se pudo programar la sesión',
-          detalle: error.message,
-        });
+        // La sesión programada no se creó: el formulario sigue abierto con sus valores.
+        setErrorFormulario(error.message);
       },
     });
   };
@@ -551,6 +551,10 @@ export function PantallaAgendaAdministracion() {
                 Se suman a la sesión sin tocar las reservas ni liberar lugares ya ocupados.
               </Text>
 
+              {errorCuposServidor ? (
+                <Text style={estilos.errorCampo}>{errorCuposServidor}</Text>
+              ) : null}
+
               <View style={estilos.acciones}>
                 <Boton
                   alPresionar={enviarCupos}
@@ -733,6 +737,8 @@ export function PantallaAgendaAdministracion() {
                   </Text>
                 ) : null}
               </View>
+
+              {errorFormulario ? <Text style={estilos.errorCampo}>{errorFormulario}</Text> : null}
 
               <View style={estilos.acciones}>
                 <Boton
