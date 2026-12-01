@@ -90,10 +90,7 @@ test('el nombre visible es obligatorio', () => {
 });
 
 test('el nombre visible no puede superar los 120 caracteres', () => {
-  const validacion = validarDatosPersonales(
-    { ...BORRADOR, nombreVisible: 'a'.repeat(121) },
-    HOY,
-  );
+  const validacion = validarDatosPersonales({ ...BORRADOR, nombreVisible: 'a'.repeat(121) }, HOY);
 
   assert.equal(validacion.valido, false);
   assert.equal(
@@ -330,10 +327,7 @@ test('obtenerDatosPersonales mapea la fila del perfil a los datos editables', as
 
   const datos = await obtenerDatosPersonales(cliente, 'usuario-test');
 
-  assert.equal(
-    seleccion,
-    'nombre_visible, telefono, fecha_nacimiento, objetivo_peso, talla_cm',
-  );
+  assert.equal(seleccion, 'nombre_visible, telefono, fecha_nacimiento, objetivo_peso, talla_cm');
   assert.deepEqual(filtro, ['user_id', 'usuario-test']);
   assert.deepEqual(datos, {
     nombreVisible: 'Valeria Ríos',
@@ -404,36 +398,33 @@ test('el mensaje de validación del servidor llega tal cual al formulario', asyn
   );
 });
 
-test(
-  'obtenerPreferenciasAviso mezcla las filas guardadas con los avisos encendidos por defecto',
-  async () => {
-    const cliente = {
-      from: (tabla) => {
-        assert.equal(tabla, 'preferencia_aviso');
-        return {
-          select: (campos) => {
-            assert.equal(campos, 'tipo, activo');
-            return {
-              eq: (campo, valor) => {
-                assert.deepEqual([campo, valor], ['user_id', 'usuario-test']);
-                return Promise.resolve({
-                  data: [{ tipo: 'clase', activo: false }],
-                  error: null,
-                });
-              },
-            };
-          },
-        };
-      },
-    };
+test('obtenerPreferenciasAviso mezcla las filas guardadas con los avisos encendidos por defecto', async () => {
+  const cliente = {
+    from: (tabla) => {
+      assert.equal(tabla, 'preferencia_aviso');
+      return {
+        select: (campos) => {
+          assert.equal(campos, 'tipo, activo');
+          return {
+            eq: (campo, valor) => {
+              assert.deepEqual([campo, valor], ['user_id', 'usuario-test']);
+              return Promise.resolve({
+                data: [{ tipo: 'clase', activo: false }],
+                error: null,
+              });
+            },
+          };
+        },
+      };
+    },
+  };
 
-    const preferencias = await obtenerPreferenciasAviso(cliente, 'usuario-test');
+  const preferencias = await obtenerPreferenciasAviso(cliente, 'usuario-test');
 
-    assert.equal(preferencias.find((preferencia) => preferencia.tipo === 'clase')?.activo, false);
-    assert.equal(preferencias.find((preferencia) => preferencia.tipo === 'pago')?.activo, true);
-    assert.equal(preferencias.length, TIPOS_AVISO.length);
-  },
-);
+  assert.equal(preferencias.find((preferencia) => preferencia.tipo === 'clase')?.activo, false);
+  assert.equal(preferencias.find((preferencia) => preferencia.tipo === 'pago')?.activo, true);
+  assert.equal(preferencias.length, TIPOS_AVISO.length);
+});
 
 test('guardarPreferenciasAviso escribe una fila por tipo y cuenta', async () => {
   let tabla = null;

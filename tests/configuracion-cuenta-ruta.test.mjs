@@ -18,7 +18,7 @@ const RUTA_PERFIL = path.join(RAIZ_SRC, 'features', 'perfil', 'screens', 'Pantal
 const RUTA_BARRIL_ADMINISTRACION = path.join(RAIZ_SRC, 'features', 'administracion', 'index.ts');
 
 /** Rutas de Perfil a las que se puede volver cuando no hay historial de navegación. */
-const PERFIL_COMO_DESTINO = "/(socio)/(tabs)/perfil";
+const PERFIL_COMO_DESTINO = '/(socio)/(tabs)/perfil';
 
 /**
  * Lee una fuente y le colapsa los espacios para que el formateo no cambie lo que se afirma.
