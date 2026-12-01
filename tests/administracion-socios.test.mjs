@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { SupabaseSocioRepository } from '../src/features/administracion/data/SupabaseSocioRepository.ts';
@@ -106,4 +107,38 @@ test('propaga el mensaje del servidor cuando el cobro falla', async () => {
       }),
     /precio total/,
   );
+});
+
+const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
+const sinEspacios = (texto) => texto.replace(/\s+/g, ' ');
+
+const PANTALLA_SOCIOS = leer(
+  'src/features/administracion/screens/PantallaMembresiasAdministracion.tsx',
+);
+
+test('la fila de socio cobra con el botón de icono y conserva el nombre accesible', () => {
+  const accion = sinEspacios(PANTALLA_SOCIOS).match(/<BotonIcono ([\s\S]*?)\/>/);
+
+  assert.ok(accion, 'la fila de socio no dibuja un BotonIcono');
+  assert.match(accion[1], /icono="cobrar"/, 'la acción de la fila es cobrar');
+  assert.match(
+    accion[1],
+    /etiqueta=\{`Cobrar membresía a \$\{socio\.nombre\}`\}/,
+    'el nombre accesible nombra al socio de la fila',
+  );
+  assert.match(accion[1], /alPresionar=\{\(\) => abrirCobro\(socio\)\}/, 'abre el cobro del socio');
+  assert.match(
+    accion[1],
+    /pista="Cobrar"/,
+    'el tooltip tiene que decir la acción en una palabra, no el nombre del socio',
+  );
+});
+
+test('la fila de socio ya no repite «Cobrar» como texto y conserva su estado', () => {
+  const texto = sinEspacios(PANTALLA_SOCIOS);
+
+  assert.ok(!texto.includes('>Cobrar</Text>'), 'la acción de la fila ya no es texto');
+  assert.ok(!texto.includes('textoCobrar'), 'estilos.textoCobrar ya no se usa');
+  assert.ok(!texto.includes('estilos.cobrar,'), 'estilos.cobrar ya no se usa');
+  assert.match(texto, /\{socio\.estado\}/, 'el estado de la membresía sigue junto a la acción');
 });

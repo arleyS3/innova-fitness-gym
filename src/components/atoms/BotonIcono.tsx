@@ -1,53 +1,110 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import type { Href } from 'expo-router';
+import { useState, type ComponentType, type ReactNode } from 'react';
+import { Platform, Pressable, type PressableProps, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { colors, radii } from '@/theme';
+import { colors, radii, spacing, typography } from '@/theme';
 
 /** Iconos disponibles para una acción de fila. */
-export type IconoAccion = 'editar' | 'cerrar' | 'mas';
+export type IconoAccion = 'editar' | 'cerrar' | 'mas' | 'cobrar' | 'renovar' | 'cupos';
 
 /** Propiedades del botón de icono. */
 type Props = {
   /** Qué icono dibuja. */
   icono: IconoAccion;
-  /** Nombre accesible; obligatorio porque el botón no tiene texto visible. */
+  /** Nombre accesible de la acción; describe la fila completa para un lector de pantalla. */
   etiqueta: string;
+  /**
+   * Texto corto del tooltip, en una sola línea: el nombre de la acción sin el detalle de la fila.
+   *
+   * Si falta se usa la etiqueta, para que los usos anteriores del átomo sigan funcionando.
+   */
+  pista?: string;
   /** Acción al presionar. */
-  alPresionar: () => void;
+  alPresionar?: () => void;
   /** Indica si la acción está deshabilitada. */
   deshabilitado?: boolean;
+  /**
+   * Ruta a la que navega el botón.
+   *
+   * El átomo pasa la ruta al `Pressable`, que en web la convierte en un `<a>` real: así el botón
+   * conserva su caja, su borde y su estado presionado. Envolverlo desde afuera con un enlace del
+   * router clonaría un componente propio y le inyectaría `onPress`/`href` en props que el botón
+   * no reenvía, así que la navegación se perdería en silencio.
+   */
+  href?: Href;
 };
+
+/**
+ * Props que el `Pressable` acepta en la web.
+ *
+ * react-native-web convierte `href` en un `<a>` real, pero los tipos de React Native todavía no
+ * declaran esa prop.
+ */
+type PropsPressableWeb = PressableProps & { children?: ReactNode; href?: Href };
+
+/** El `Pressable` con la prop web, sin cambiar el componente que se dibuja. */
+const PressableWeb = Pressable as unknown as ComponentType<PropsPressableWeb>;
 
 /** Trazo de cada icono, en el viewBox 24×24. */
 const TRAZOS: Record<IconoAccion, string> = {
   editar: 'M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16v4Zm10-14 4 4',
   cerrar: 'M6 6l12 12M18 6 6 18',
   mas: 'M12 5v14M5 12h14',
+  // Billete con su círculo central: cobrar en el mostrador.
+  cobrar: 'M3 7h18v10H3zM12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  // Flecha circular: renovar la membresía que vence.
+  renovar: 'M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8',
+  // Persona con un más al costado: abrir cupos de la sesión.
+  cupos: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2.5 20v-1.5a6.5 6.5 0 0 1 13 0V20M17 8h5M19.5 5.5v5',
 };
 
 /**
- * Botón de acción con icono.
+ * Botón de acción con icono y tooltip.
  *
  * Se usa en filas de tabla, donde repetir la palabra «Editar» en cada fila agrega ruido y
  * quita ancho a los datos. No se usa para acciones destructivas ni ambiguas: ahí el texto (o
  * el texto con el icono) sigue siendo necesario para que nadie borre por error.
  *
- * Mantiene el objetivo táctil de 44×44 aunque el dibujo sea de 18.
+ * Mantiene el objetivo táctil de 44×44 aunque el dibujo sea de 18. En web, al pasar el cursor o
+ * al enfocar con el teclado, dibuja el nombre corto de la acción en un tooltip de una línea
+ * anclado al costado izquierdo del botón y centrado a su altura: se superpone a la fila sin
+ * empujarla ni capturar el puntero, y una lista con scroll vertical no lo recorta. En móvil no
+ * hay cursor y el nombre queda sólo en la etiqueta accesible.
  *
  * @param props - Opciones del botón.
  * @param props.icono - Icono que dibuja.
- * @param props.etiqueta - Nombre accesible de la acción.
+ * @param props.etiqueta - Nombre accesible de la acción: incluye el detalle de la fila.
+ * @param props.pista - Texto corto del tooltip, en una línea; si falta se usa la etiqueta.
  * @param props.alPresionar - Acción al presionar.
  * @param props.deshabilitado - Indica si está deshabilitado.
+ * @param props.href - Ruta a la que navega, para las acciones que abren otra pantalla.
  * @returns El botón listo para una fila.
  */
-export function BotonIcono({ alPresionar, deshabilitado = false, etiqueta, icono }: Props) {
+export function BotonIcono({
+  alPresionar,
+  deshabilitado = false,
+  etiqueta,
+  href,
+  icono,
+  pista,
+}: Props) {
+  const [conCursor, setConCursor] = useState(false);
+  const [conFoco, setConFoco] = useState(false);
+  // El tooltip es una ayuda del cursor: en móvil no existe y el nombre queda en la etiqueta.
+  const muestraTooltip = Platform.OS === 'web' && (conCursor || conFoco);
+
   return (
-    <Pressable
+    <PressableWeb
+      {...(href === undefined ? {} : { href })}
       accessibilityLabel={etiqueta}
-      accessibilityRole="button"
+      accessibilityRole={href === undefined ? 'button' : 'link'}
       accessibilityState={{ disabled: deshabilitado }}
       disabled={deshabilitado}
+      onBlur={() => setConFoco(false)}
+      onFocus={() => setConFoco(true)}
+      onHoverIn={() => setConCursor(true)}
+      onHoverOut={() => setConCursor(false)}
       onPress={alPresionar}
       style={({ pressed }) => [
         estilos.boton,
@@ -67,7 +124,14 @@ export function BotonIcono({ alPresionar, deshabilitado = false, etiqueta, icono
           />
         </Svg>
       </View>
-    </Pressable>
+      {muestraTooltip ? (
+        <View accessible={false} pointerEvents="none" style={estilos.tooltip}>
+          <Text numberOfLines={1} style={estilos.tooltipTexto}>
+            {pista ?? etiqueta}
+          </Text>
+        </View>
+      ) : null}
+    </PressableWeb>
   );
 }
 
@@ -86,5 +150,28 @@ const estilos = StyleSheet.create({
   },
   presionado: {
     backgroundColor: colors.surfaceOverlay,
+  },
+  // Se dibuja al costado izquierdo del botón, centrado a su altura: las filas hacen scroll
+  // vertical, así que un globo por encima se recorta contra el borde superior del contenedor. No
+  // captura el puntero y usa una superficie opaca del tema para que el texto se lea sobre la fila.
+  tooltip: {
+    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.divider,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    bottom: 0,
+    justifyContent: 'center',
+    marginRight: spacing.xs,
+    maxWidth: 240,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    position: 'absolute',
+    right: '100%',
+    top: 0,
+    zIndex: 20,
+  },
+  tooltipTexto: {
+    ...typography.label,
+    color: colors.text,
   },
 });

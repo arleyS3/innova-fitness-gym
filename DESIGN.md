@@ -86,6 +86,8 @@ La biblioteca de Figma establece estos patrones:
 - **Checkbox:** estados sin marcar y marcado.
 - **Selector de fechas:** reutilizar el componente de la biblioteca cuando el flujo permita filtrar por fecha.
 - **Tarjeta de clase:** agrupar nombre y nivel, fecha y horario, cupos disponibles y acción de reserva. No ocultar datos esenciales detrás de iconos.
+- **Acción de fila:** `BotonIcono` (`src/components/atoms/BotonIcono.tsx`) dibuja una acción repetida de lista o tabla como icono de 44 × 44 y, en web, muestra el nombre corto de la acción en un tooltip de una línea al pasar el cursor o al enfocar con el teclado; el detalle de la fila queda en la etiqueta accesible. En móvil no hay cursor: el nombre vive en la etiqueta accesible.
+- **Acciones que conservan texto:** las destructivas o ambiguas no se reducen a un icono; ahí el texto (o el texto con el icono) sigue visible.
 - **Diálogos:** `ModalDialogo` (`src/components/organisms/ModalDialogo.tsx`) reemplaza los `Alert` del sistema para confirmaciones y avisos. Usa `Modal` de React Native con fondo `rgba(8, 10, 26, 0.72)`, tarjeta `surfaceRaised` de radio 20 y padding 24, título Outfit SemiBold 20, mensaje Plus Jakarta Sans 14 y acciones con el átomo `Boton` (principal y secundario, 52 px de alto). El tono (`neutral`, `exito`, `error`) sólo cambia el halo del ícono; nunca comunica estado sin texto. `useMensajeModal` + `AvisoModal` cubren el aviso de una sola acción.
 - **Navegación inferior:** cuatro destinos estables (Inicio, Clases, Progreso y Perfil), con el estado activo reconocible.
 
@@ -109,7 +111,7 @@ en `features/<feature>/components/`.
 
 ### Inventario de piezas compartidas
 
-- **Átomos**: `Boton` (primario/secundario, carga y deshabilitado), `Etiqueta` (píldoras de estado y metadatos con cinco tonos), `CajaIcono` (ícono en caja redondeada), `FiltroTemporal` (píldora seleccionable de una sola opción).
+- **Átomos**: `Boton` (primario/secundario, carga y deshabilitado), `BotonIcono` (acción de fila con icono y tooltip en web), `Etiqueta` (píldoras de estado y metadatos con cinco tonos), `CajaIcono` (ícono en caja redondeada), `FiltroTemporal` (píldora seleccionable de una sola opción).
 - **Moléculas**: `CampoConEtiqueta` (campo con etiqueta visible y error), `SelectorFecha` (selector del sistema con formato del gimnasio).
 - **Organismos**: `EncabezadoPrincipal` (tope de las pestañas), `EncabezadoConectado` (el mismo tope con sesión, avatar y novedades resueltos), `ModalDialogo` (avisos y confirmaciones).
 
@@ -150,6 +152,10 @@ La página de Design System de Figma **no muestra un componente visual de skelet
 ## Iconografía, imágenes y marca
 
 - Figma define iconografía lineal de `24 × 24 px`, con trazo consistente y etiqueta textual cuando corresponda.
+- Las acciones por fila que estaban sólo en texto («Cobrar», «Renovar», «Editar», «Abrir cupos») usan `BotonIcono`: el dibujo va en `24 × 24` con trazo `1.8` y `textSecondary`, sin agregar dependencias de iconos. Cada acción tiene su propio trazo (`cobrar`, `renovar`, `cupos` se suman a `editar`, `cerrar` y `mas`), así que dos acciones no comparten dibujo.
+- En web el icono se acompaña de un tooltip con el nombre corto de la acción, en una sola línea («Cobrar», «Editar», «Abrir cupos»); aparece al pasar el cursor y también al enfocar con el teclado para que no sea exclusivo del mouse. El detalle de la fila («Cobrar membresía a Lucía Ramírez») vive en el nombre accesible, no en el tooltip: el globo es ayuda del cursor y el nombre accesible es para lectores de pantalla. El tooltip se dibuja al costado izquierdo del botón, centrado a su altura, con una superficie del tema: no empuja la fila y no captura el puntero. Va al costado y no arriba porque las filas hacen scroll vertical: un globo por encima se recorta contra el borde superior de la lista cuando la fila queda pegada a él, mientras que un globo lateral no lo toca.
+- En móvil el tooltip no se renderiza: el nombre accesible queda en `accessibilityLabel` y el objetivo táctil de `44 × 44` no cambia.
+- Las acciones destructivas o ambiguas conservan texto: «Confirmar», «Volver», «Cancelar», «Eliminar» y «Activar»/«Desactivar» no se dibujan como icono suelto, porque un icono no basta para una decisión irreversible.
 - En la navegación inferior, el estado seleccionado usa `#1A3BFF` y el inactivo `#8E8FA3`.
 - Mantener el logo en su proporción y versión aprobadas; no estirarlo ni recolorearlo sin una decisión de marca.
 - Usar fotografías acordes con el ambiente deportivo y la identidad cromática. Aplicar recortes y superposiciones solo cuando mantengan legibles textos y controles.

@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
@@ -396,23 +397,19 @@ export function PantallaAgendaAdministracion() {
                       </View>
                     ) : (
                       <View style={estilos.accionesFila}>
-                        <Pressable
-                          accessibilityLabel={`Editar la sesión de ${sesion.claseNombre}`}
-                          accessibilityRole="button"
-                          onPress={() => abrirEdicionSesion(sesion)}
-                          style={estilos.botonFila}
-                        >
-                          <Text style={estilos.textoBotonFila}>Editar</Text>
-                        </Pressable>
+                        <BotonIcono
+                          alPresionar={() => abrirEdicionSesion(sesion)}
+                          etiqueta={`Editar la sesión de ${sesion.claseNombre}`}
+                          icono="editar"
+                          pista="Editar"
+                        />
                         {puedeAbrirCupos ? (
-                          <Pressable
-                            accessibilityLabel={`Abrir cupos de la sesión de ${sesion.claseNombre}`}
-                            accessibilityRole="button"
-                            onPress={() => abrirFormularioCupos(sesion)}
-                            style={estilos.botonFila}
-                          >
-                            <Text style={estilos.textoBotonFila}>Abrir cupos</Text>
-                          </Pressable>
+                          <BotonIcono
+                            alPresionar={() => abrirFormularioCupos(sesion)}
+                            etiqueta={`Abrir cupos de la sesión de ${sesion.claseNombre}`}
+                            icono="cupos"
+                            pista="Abrir cupos"
+                          />
                         ) : null}
                         <Pressable
                           accessibilityLabel={`Cancelar la sesión de ${sesion.claseNombre}`}
@@ -854,6 +851,7 @@ const estilos = StyleSheet.create({
     marginLeft: 'auto',
   },
   accionesFila: {
+    alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.xs,
   },

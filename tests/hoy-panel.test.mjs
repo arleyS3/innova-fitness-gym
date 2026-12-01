@@ -330,6 +330,73 @@ test('si la cola no se puede leer, las clases del día se muestran igual', async
   assert.equal(tablero.errorCola, 'Permiso para cobrar membresías requerido');
 });
 
+const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
+const sinEspacios = (texto) => texto.replace(/\s+/g, ' ');
+
+const PANTALLA_HOY = leer('src/features/administracion/screens/PantallaHoy.tsx');
+
+test('la acción de la cola es un botón de icono que sigue llevando a membresías', () => {
+  const accion = sinEspacios(PANTALLA_HOY).match(/<BotonIcono ([^>]*?)\/>/);
+
+  assert.ok(accion, 'la cola de hoy no dibuja un BotonIcono');
+  assert.match(
+    accion[1],
+    /icono=\{fila\.tipo === 'cobro' \? 'cobrar' : 'renovar'\}/,
+    'el icono tiene que decir si la fila es un cobro o una renovación',
+  );
+  assert.match(
+    accion[1],
+    /etiqueta=\{etiquetaAccion\(fila\)\}/,
+    'el nombre accesible de la acción sale de etiquetaAccion',
+  );
+  assert.match(
+    accion[1],
+    /href="\/administracion\/membresias"/,
+    'la acción de la cola tiene que seguir llevando a membresías',
+  );
+  assert.match(
+    accion[1],
+    /pista=\{fila\.tipo === 'cobro' \? 'Cobrar' : 'Renovar'\}/,
+    'el tooltip tiene que decir la acción en una palabra, no el detalle de la fila',
+  );
+});
+
+test('la cola ya no repite «Cobrar» y «Renovar» como texto visible', () => {
+  const texto = sinEspacios(PANTALLA_HOY);
+
+  assert.ok(!texto.includes('>Cobrar</Text>'), '«Cobrar» ya no se dibuja como texto en la fila');
+  assert.ok(!texto.includes('>Renovar</Text>'), '«Renovar» ya no se dibuja como texto en la fila');
+});
+
+test('la acción de la cola no deja estilos sin uso', () => {
+  const texto = sinEspacios(PANTALLA_HOY);
+
+  assert.ok(!texto.includes('accionTexto'), 'estilos.accionTexto ya no se usa');
+  assert.ok(!texto.includes('accionPresionada'), 'estilos.accionPresionada ya no se usa');
+  assert.ok(!texto.includes('estilos.accion,'), 'estilos.accion ya no se usa');
+});
+
+test('el enlace de la cola lo dibuja el botón de icono y no se anidan dos enlaces', () => {
+  const enlaces = sinEspacios(PANTALLA_HOY).match(/<Link asChild href="[^"]*">/g) ?? [];
+
+  assert.deepEqual(
+    enlaces,
+    ['<Link asChild href="/administracion/agenda">'],
+    'solo «Abrir agenda» envuelve su botón en un Link; la cola navega con el href del botón',
+  );
+});
+
+test('el nombre accesible de la acción nombra la fila, como antes', () => {
+  const texto = sinEspacios(PANTALLA_HOY);
+
+  assert.match(texto, /function etiquetaAccion\(fila: FilaColaHoy\): string \{/);
+  assert.match(
+    texto,
+    /\$\{fila\.tipo === 'cobro' \? 'Cobrar' : 'Renovar'\} la membresía de \$\{fila\.nombre\}/,
+    'la etiqueta tiene que decir qué se hace y a quién',
+  );
+});
+
 test('hoy es el primer módulo del panel y tiene su ruta y su pantalla', () => {
   const [primero] = modulosDelPanel(['admin']);
 

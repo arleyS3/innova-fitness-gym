@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
@@ -81,4 +82,25 @@ test('un rol propio sin personas se puede eliminar', () => {
     permitido: true,
     motivo: null,
   });
+});
+
+const PANTALLA_ROLES = readFileSync(
+  new URL('../src/features/administracion/screens/PantallaRolesPermisos.tsx', import.meta.url),
+  'utf8',
+);
+
+test('la acción de renombrar del rol usa una pista corta y conserva su nombre accesible', () => {
+  const boton = PANTALLA_ROLES.replace(/\s+/g, ' ').match(/<BotonIcono[\s\S]*?\/>/)?.[0] ?? '';
+
+  assert.ok(boton, 'la pantalla de roles no dibuja el botón de renombrar');
+  assert.match(
+    boton,
+    /etiqueta=\{`Renombrar \$\{elegido\.nombre\}`\}/,
+    'el nombre accesible sigue nombrando el rol que se renombra',
+  );
+  assert.match(
+    boton,
+    /pista="Renombrar"/,
+    'el tooltip tiene que decir la acción en una palabra, no el nombre del rol',
+  );
 });

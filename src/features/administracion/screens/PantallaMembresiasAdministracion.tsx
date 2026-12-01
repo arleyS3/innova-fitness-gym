@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
@@ -367,14 +368,12 @@ export function PantallaMembresiasAdministracion() {
                     >
                       {socio.estado}
                     </Text>
-                    <Pressable
-                      accessibilityLabel={`Cobrar membresía a ${socio.nombre}`}
-                      accessibilityRole="button"
-                      onPress={() => abrirCobro(socio)}
-                      style={({ pressed }) => [estilos.cobrar, pressed && estilos.filaPresionada]}
-                    >
-                      <Text style={estilos.textoCobrar}>Cobrar</Text>
-                    </Pressable>
+                    <BotonIcono
+                      alPresionar={() => abrirCobro(socio)}
+                      etiqueta={`Cobrar membresía a ${socio.nombre}`}
+                      icono="cobrar"
+                      pista="Cobrar"
+                    />
                   </View>
                 </View>
               ))}
@@ -719,17 +718,6 @@ const estilos = StyleSheet.create({
     ...typography.label,
     color: colors.textMuted,
     textTransform: 'capitalize',
-  },
-  cobrar: {
-    borderColor: colors.border,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    paddingHorizontal: spacing.smPlus,
-    paddingVertical: spacing.xs,
-  },
-  textoCobrar: {
-    ...typography.label,
-    color: colors.textSecondary,
   },
   vacio: {
     ...typography.body,

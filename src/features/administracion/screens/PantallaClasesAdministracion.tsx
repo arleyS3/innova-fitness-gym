@@ -414,6 +414,7 @@ export function PantallaClasesAdministracion() {
                       enEdicion ? `Cerrar la edición de ${clase.nombre}` : `Editar ${clase.nombre}`
                     }
                     icono={enEdicion ? 'cerrar' : 'editar'}
+                    pista={enEdicion ? 'Cerrar' : 'Editar'}
                   />
                 </View>
               </View>
