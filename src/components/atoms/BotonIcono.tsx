@@ -6,7 +6,8 @@ import Svg, { Path } from 'react-native-svg';
 import { colors, radii, spacing, typography } from '@/theme';
 
 /** Iconos disponibles para una acción de fila. */
-export type IconoAccion = 'editar' | 'cerrar' | 'mas' | 'cobrar' | 'renovar' | 'cupos';
+export type IconoAccion =
+  'editar' | 'cerrar' | 'mas' | 'cobrar' | 'renovar' | 'cupos' | 'calendario';
 
 /** Propiedades del botón de icono. */
 type Props = {
@@ -46,8 +47,8 @@ type PropsPressableWeb = PressableProps & { children?: ReactNode; href?: Href };
 /** El `Pressable` con la prop web, sin cambiar el componente que se dibuja. */
 const PressableWeb = Pressable as unknown as ComponentType<PropsPressableWeb>;
 
-/** Trazo de cada icono, en el viewBox 24×24. */
-const TRAZOS: Record<IconoAccion, string> = {
+/** Trazo de cada icono, en el viewBox 24×24. Lo comparte el átomo `Boton` con su icono opcional. */
+export const TRAZOS: Record<IconoAccion, string> = {
   editar: 'M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16v4Zm10-14 4 4',
   cerrar: 'M6 6l12 12M18 6 6 18',
   mas: 'M12 5v14M5 12h14',
@@ -57,6 +58,9 @@ const TRAZOS: Record<IconoAccion, string> = {
   renovar: 'M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8',
   // Persona con un más al costado: abrir cupos de la sesión.
   cupos: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2.5 20v-1.5a6.5 6.5 0 0 1 13 0V20M17 8h5M19.5 5.5v5',
+  // Calendario con sus argollas y la línea de los días: agregar la reserva a la agenda.
+  calendario:
+    'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM4 10h16M8 3v4M16 3v4',
 };
 
 /**
