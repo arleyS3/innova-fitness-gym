@@ -30,6 +30,27 @@ jobs:
       - name: Ejecutar pruebas unitarias y de regresión
         run: pnpm run test
 
+  base-de-datos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v5
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          version: 11.9.0
+      - name: Configurar Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+      - name: Levantar el stack local de Supabase
+        run: pnpm dlx supabase@latest start
+      - name: Ejecutar las pruebas pgTAP de la base
+        run: pnpm dlx supabase@latest test db
+
   visual:
     runs-on: ubuntu-latest
     steps:
