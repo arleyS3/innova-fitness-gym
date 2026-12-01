@@ -8,7 +8,14 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { AccessibilityInfo, Animated, StyleSheet, Text, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -52,6 +59,26 @@ const DURACION: Record<TonoAviso, number> = {
 
 /** Entrada del aviso, en milisegundos: una transición breve que no retrasa la lectura. */
 const DURACION_ENTRADA = 180;
+
+/** Tope de ancho del aviso en pantallas anchas: la tarjeta nunca se estira más que esto. */
+const ANCHO_MAXIMO = 360;
+
+/**
+ * Ancho desde el cual la pantalla usa su barra lateral en lugar de apilar la navegación arriba.
+ *
+ * Es el corte con el que el panel cambia de armazón en `src/app/administracion/_layout.tsx`:
+ * por debajo, la primera fila de la pantalla son los controles de navegación, de borde a borde,
+ * y el aviso tiene que empezar después para que sigan siendo tocables.
+ */
+const ANCHO_CON_BARRA_LATERAL = 900;
+
+/**
+ * Alto de la primera fila de controles que el aviso deja libre al empezar.
+ *
+ * Es el objetivo táctil de 44×44 que repiten los botones del sistema de diseño (`BotonIcono`,
+ * `FiltroTemporal`, `Campo`), así la fila de arriba se sigue tocando con el aviso en pantalla.
+ */
+const ALTO_CONTROLES = 44;
 
 /** Trazo, color y halo de cada tono. */
 const TONOS: Record<TonoAviso, { color: string; halo: string; trazo: string }> = {
@@ -149,8 +176,9 @@ export function useAvisos() {
  * Capa flotante de avisos, apilada en la esquina superior derecha.
  *
  * Se dibuja por encima del contenido sin mover el layout y deja pasar el puntero, así una persona
- * sigue trabajando mientras el aviso está en pantalla. Respeta el área segura y se ancla al borde
- * derecho con un ancho máximo, de modo que no invade la barra lateral del panel.
+ * sigue trabajando mientras el aviso está en pantalla. Respeta el área segura, se ancla al borde
+ * derecho y toma su ancho de la ventana: en un teléfono no se estira sobre el encabezado y, sin
+ * barra lateral, empieza debajo de la primera fila de controles.
  *
  * @param props - Avisos a dibujar y la acción que los descarta.
  * @param props.avisos - Avisos de la cola, del más nuevo al más viejo.
@@ -159,13 +187,26 @@ export function useAvisos() {
  */
 export function AvisosFlotantes({ alCerrar, avisos }: PropsAvisosFlotantes) {
   const insets = useSafeAreaInsets();
+  const { width: anchoVentana } = useWindowDimensions();
 
   if (avisos.length === 0) {
     return null;
   }
 
+  // El ancho sale de la ventana y no de un tope fijo: con 360 px en una pantalla de 390 el aviso
+  // se estiraba sobre todo el contenido y tapaba los controles del encabezado. Descontando el
+  // área segura y los márgenes del tema, la tarjeta siempre cabe y conserva el aire a la
+  // izquierda, que es el mismo margen que usa el resto de las pantallas.
+  const ancho = Math.min(ANCHO_MAXIMO, anchoVentana - insets.left - insets.right - 2 * spacing.md);
+  // Con barra lateral la navegación vive al costado y la esquina queda libre; sin barra lateral
+  // la primera fila es de controles, así que el aviso arranca debajo de ella.
+  const arriba = insets.top + (anchoVentana < ANCHO_CON_BARRA_LATERAL ? ALTO_CONTROLES : 0);
+
   return (
-    <View pointerEvents="box-none" style={[estilos.capa, { right: insets.right, top: insets.top }]}>
+    <View
+      pointerEvents="box-none"
+      style={[estilos.capa, { maxWidth: ancho, right: insets.right, top: arriba }]}
+    >
       {avisos.map((aviso) => (
         <TarjetaAviso alCerrar={alCerrar} aviso={aviso} key={aviso.id} />
       ))}
@@ -267,13 +308,13 @@ function TarjetaAviso({ alCerrar, aviso }: PropsTarjetaAviso) {
 }
 
 const estilos = StyleSheet.create({
-  // Se ancla arriba a la derecha con un ancho máximo: cubre el contenido sin moverlo, deja pasar
-  // el puntero y no se estira sobre la barra lateral del panel.
+  // Se ancla arriba a la derecha y toma su ancho de la ventana: cubre el contenido sin moverlo,
+  // deja pasar el puntero y no se estira sobre los controles del encabezado. El ancho máximo lo
+  // calcula `AvisosFlotantes`, porque depende del tamaño de la ventana.
   capa: {
     alignItems: 'flex-end',
     elevation: 12,
     gap: spacing.sm,
-    maxWidth: 360,
     padding: spacing.md,
     position: 'absolute',
     zIndex: 30,

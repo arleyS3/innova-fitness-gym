@@ -323,8 +323,10 @@ export const Image = nativo(function Image() {
   return null;
 });
 
+export const registroDimensiones = { ancho: 390 };
+
 export function useWindowDimensions() {
-  return { fontScale: 1, height: 844, scale: 2, width: 390 };
+  return { fontScale: 1, height: 844, scale: 2, width: registroDimensiones.ancho };
 }
 
 export const StyleSheet = {
@@ -488,13 +490,28 @@ registerHooks({
   },
 });
 
-const { Text, Pressable, registroAccesibilidad, registroAnimated } = await import(urlReactNative);
+const { Text, Pressable, registroAccesibilidad, registroAnimated, registroDimensiones } =
+  await import(urlReactNative);
 const { AREA_SEGURA_DE_PRUEBA } = await import(urlAreaSegura);
 const { desmontar, reiniciarEntorno, renderizar, crearElemento } = await import(urlRuntimeReact);
 const { AvisosFlotantes, ProveedorAvisos, useAvisos } = await import(urlAvisoFlotante);
 
 /** Mensaje exacto del aviso: el texto es el resultado de la acción, con su objeto. */
 const MENSAJE = 'Clase «Spinning» creada';
+
+/** Ancho de escritorio de referencia: el aviso cuelga del borde derecho con su tope de 360 px. */
+const ANCHO_ESCRITORIO = 1366;
+
+/** Ancho de un teléfono donde también se usa la app: el aviso tiene que caber y no tapar los controles. */
+const ANCHO_MOVIL = 390;
+
+/**
+ * Alto de la primera fila de controles de la pantalla, que el aviso tiene que dejar libre.
+ *
+ * Es el objetivo táctil de 44×44 que repiten los botones del sistema de diseño (`BotonIcono`,
+ * campos y filtros).
+ */
+const ALTO_CONTROLES = 44;
 
 /** Tonos del aviso con el token del ícono y el del halo que cada uno usa. */
 const TONOS = {
@@ -708,6 +725,7 @@ function leer(ruta) {
 beforeEach(() => {
   reloj = instalarReloj();
   reiniciarEntorno();
+  registroDimensiones.ancho = ANCHO_ESCRITORIO;
   registroAnimated.animaciones.length = 0;
   registroAnimated.valores.length = 0;
   registroAccesibilidad.consultas = 0;
@@ -937,6 +955,58 @@ test('los avisos flotan arriba a la derecha sin bloquear el panel', () => {
   assert.ok(estilo.zIndex > 0, 'la capa queda debajo del contenido');
   assert.ok(estilo.elevation > 0, 'la capa no se eleva en Android');
   assert.equal(estilo.alignItems, 'flex-end', 'los avisos no se apilan contra el borde derecho');
+});
+
+test('en 390 px el aviso se topa al ancho de la ventana y arranca debajo de los controles', () => {
+  registroDimensiones.ancho = ANCHO_MOVIL;
+
+  const vista = montarCapa([{ id: 1, mensaje: MENSAJE, tono: 'exito' }])();
+  const contenedor = vista.find((elemento) => elemento.props?.pointerEvents === 'box-none');
+  const estilo = estiloDe(contenedor);
+
+  assert.equal(
+    estilo.maxWidth,
+    ANCHO_MOVIL - 2 * spacing.md,
+    'en un teléfono el aviso tiene que toparse al ancho de la ventana menos sus márgenes',
+  );
+  assert.ok(
+    estilo.maxWidth < 360,
+    'un tope de 360 px en una pantalla de 390 px estira el aviso sobre el contenido de borde a borde',
+  );
+  assert.equal(
+    estilo.top,
+    AREA_SEGURA_DE_PRUEBA.top + ALTO_CONTROLES,
+    'en un teléfono el aviso tiene que arrancar debajo de la primera fila de controles',
+  );
+  assert.equal(
+    estilo.padding,
+    spacing.md,
+    'el aviso tiene que conservar el margen del tema, que es lo que separa la tarjeta del borde',
+  );
+
+  const tarjeta = tarjetaDe(vista, MENSAJE);
+
+  assert.equal(estiloDe(tarjeta).maxWidth, '100%', 'la tarjeta no puede desbordar su capa');
+});
+
+test('en 1366 px el aviso conserva su tope de 360 y su anclaje al área segura', () => {
+  registroDimensiones.ancho = ANCHO_ESCRITORIO;
+
+  const vista = montarCapa([{ id: 1, mensaje: MENSAJE, tono: 'exito' }])();
+  const contenedor = vista.find((elemento) => elemento.props?.pointerEvents === 'box-none');
+  const estilo = estiloDe(contenedor);
+
+  assert.equal(estilo.maxWidth, 360, 'en escritorio el aviso pierde su tope de 360 px');
+  assert.equal(
+    estilo.top,
+    AREA_SEGURA_DE_PRUEBA.top,
+    'en escritorio el aviso no necesita despegarse de la esquina y sigue colgado del área segura',
+  );
+  assert.equal(
+    estilo.right,
+    AREA_SEGURA_DE_PRUEBA.right,
+    'en escritorio el aviso sigue anclado al borde derecho',
+  );
 });
 
 test('con movimiento reducido el aviso aparece sin animación', async () => {
