@@ -42,7 +42,6 @@ import { esSesionIdValido, useDetalleSesion } from '../hooks/useDetalleSesion';
 import { useDetalleSesionInstructor } from '../hooks/useDetalleSesionInstructor';
 
 /** Medidas del frame `89:3233`, que está a escala real (390 × 844). */
-const ALTO_HERO = 218;
 const ALTO_BARRA = 84;
 /** El frame inset la columna de detalles 33 px y le suma 20 px de padding (sólo móvil). */
 const MARGEN_DETALLES = 53;
@@ -250,7 +249,7 @@ export function PantallaDetalleSesion() {
                 {portadaClase(sesion.clase) ? (
                   <Image
                     accessible={false}
-                    resizeMode="stretch"
+                    resizeMode="cover"
                     source={portadaClase(sesion.clase)}
                     style={StyleSheet.absoluteFill}
                   />
@@ -440,31 +439,39 @@ export function PantallaDetalleSesion() {
       </ScrollView>
 
       {sesion && horario ? (
-        <View style={[estilos.barraReserva, { paddingBottom: insets.bottom + 20 }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: yaReservada || reservarMutation.isPending }}
-            disabled={yaReservada || reservarMutation.isPending}
-            onPress={reservar}
-            style={({ pressed }) => [
-              estilos.botonReservar,
-              enWebAmplia && estilos.botonReservarWeb,
-              (yaReservada || reservarMutation.isPending) && estilos.botonReservarInactivo,
-              pressed && estilos.presionado,
-            ]}
-          >
-            {reservarMutation.isPending ? (
-              <ActivityIndicator color={colors.surfaceLight} size="small" />
-            ) : (
-              <Image
-                accessible={false}
-                resizeMode="contain"
-                source={ICONOS.reservarCupo}
-                style={estilos.iconoReservar}
-              />
-            )}
-            <Text style={estilos.textoReservar}>{textoBoton}</Text>
-          </Pressable>
+        <View
+          style={[
+            estilos.barraReserva,
+            enWebAmplia && estilos.barraReservaWeb,
+            { paddingBottom: insets.bottom + 20 },
+          ]}
+        >
+          <ContenedorContenido esAmplia={enWebAmplia} estilo={estiloContenedor}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: yaReservada || reservarMutation.isPending }}
+              disabled={yaReservada || reservarMutation.isPending}
+              onPress={reservar}
+              style={({ pressed }) => [
+                estilos.botonReservar,
+                enWebAmplia && estilos.botonReservarWeb,
+                (yaReservada || reservarMutation.isPending) && estilos.botonReservarInactivo,
+                pressed && estilos.presionado,
+              ]}
+            >
+              {reservarMutation.isPending ? (
+                <ActivityIndicator color={colors.surfaceLight} size="small" />
+              ) : (
+                <Image
+                  accessible={false}
+                  resizeMode="contain"
+                  source={ICONOS.reservarCupo}
+                  style={estilos.iconoReservar}
+                />
+              )}
+              <Text style={estilos.textoReservar}>{textoBoton}</Text>
+            </Pressable>
+          </ContenedorContenido>
         </View>
       ) : null}
       <AvisoModal alCerrar={aviso.cerrar} mensaje={aviso.mensaje} />
@@ -547,9 +554,14 @@ const estilos = StyleSheet.create({
     letterSpacing: -0.3,
     lineHeight: 26,
   },
+  // Proporción 16:9 con tope: la foto se recorta en lugar de estirarse sobre 1080 px de ancho.
+  // En móvil el ancho de la caja da 192 px, así que el `minHeight` conserva los 218 px del frame
+  // y en escritorio los 1080 px a 16:9 darían 607 px, así que el `maxHeight` deja el hero en 380.
   hero: {
-    height: ALTO_HERO,
+    aspectRatio: 16 / 9,
     justifyContent: 'space-between',
+    maxHeight: 380,
+    minHeight: 218,
     overflow: 'hidden',
     paddingBottom: 18,
     paddingHorizontal: 20,
@@ -788,6 +800,10 @@ const estilos = StyleSheet.create({
     shadowOffset: { height: -8, width: 0 },
     shadowOpacity: 0.4,
     shadowRadius: 32,
+  },
+  // En web el relleno horizontal lo aporta la caja de contenido que envuelve al botón.
+  barraReservaWeb: {
+    paddingHorizontal: 0,
   },
   botonReservar: {
     alignItems: 'center',

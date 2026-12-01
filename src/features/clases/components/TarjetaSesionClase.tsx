@@ -17,9 +17,6 @@ import type { SesionClase } from '../domain/Clase';
 import { portadaClase } from './portadaClase';
 import type { PresentacionSesion } from '../domain/presentacionCatalogo';
 
-/** Alto de la portada de la tarjeta en el frame `28:843`. */
-const ALTURA_PORTADA = 150;
-
 /** Identificador del degradado inferior de la portada. */
 const ID_GRADIENTE = 'gradienteTarjetaClase';
 
@@ -197,9 +194,13 @@ const estilos = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 20,
   },
+  // La portada conserva la proporción de la foto del frame `28:843` (foto de 342 × 150 aprox.)
+  // con cualquier ancho de tarjeta: entre 282 y 520 px mide entre 159 y 292 px de alto, así que
+  // el `minHeight` sólo actúa como piso en tarjetas muy angostas. `resizeMode="cover"` recorta.
   portada: {
+    aspectRatio: 16 / 9,
     backgroundColor: colors.surface,
-    height: ALTURA_PORTADA,
+    minHeight: 150,
     overflow: 'hidden',
   },
   foto: {
