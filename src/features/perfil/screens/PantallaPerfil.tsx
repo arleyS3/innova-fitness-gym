@@ -34,6 +34,7 @@ import {
 import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
 
 import { EncabezadoConectado } from '../components/EncabezadoConectado';
+import { EsqueletoValorMetrica } from '../components/EsqueletoPerfil';
 import { useAvatarPerfil } from '../hooks/useAvatarPerfil';
 import { useCambiarAvatar } from '../hooks/useCambiarAvatar';
 import { useDatosPersonales } from '../hooks/useDatosPersonales';
@@ -59,7 +60,8 @@ type InsigniaMembresia = {
 
 type PropiedadesTarjetaMetrica = {
   etiqueta: string;
-  valor: string;
+  /** Cifra de la tarjeta; `null` mientras su consulta está pendiente. */
+  valor: string | null;
   color: string;
 };
 
@@ -123,7 +125,9 @@ export function PantallaPerfil() {
   const iniciales = obtenerIniciales(nombre);
   const plan = membresiaQuery.data?.condiciones.nombre.trim() || null;
   const subtitulo = plan ? `Socio ${plan} • Sede Central` : 'Socio Innova Fitness';
-  const nivelTier = plan ? plan.split(/\s+/)[0] : SIN_DATO;
+  // Mientras la consulta corre la cifra es nula y el esqueleto ocupa su hueco; el guion queda
+  // sólo para «no hay datos».
+  const nivelTier = membresiaQuery.isPending ? null : plan ? plan.split(/\s+/)[0] : SIN_DATO;
   const insignia = obtenerInsigniaMembresia(membresiaQuery.data?.estado);
 
   const ahora = instanteActual();
@@ -136,12 +140,15 @@ export function PantallaPerfil() {
 
     return Number.isFinite(inicio) && inicio < ahora;
   });
-  const datosAsistenciaListos =
-    asistencias !== undefined && reservasQuery.data !== undefined && reservasPasadas.length > 0;
-  const porcentajeAsistencia = datosAsistenciaListos
-    ? `${Math.round((asistencias.length / reservasPasadas.length) * 100)}%`
-    : SIN_DATO;
-  const racha = cargandoResumen || errorResumen ? SIN_DATO : String(resumen.rachaSemanas);
+  const asistenciaPendiente = asistencias === undefined || reservasQuery.isPending;
+  const asistenciasRegistradas = asistencias?.length ?? 0;
+  const datosAsistenciaListos = !asistenciaPendiente && reservasPasadas.length > 0;
+  const porcentajeAsistencia = asistenciaPendiente
+    ? null
+    : datosAsistenciaListos
+      ? `${Math.round((asistenciasRegistradas / reservasPasadas.length) * 100)}%`
+      : SIN_DATO;
+  const racha = cargandoResumen ? null : errorResumen ? SIN_DATO : String(resumen.rachaSemanas);
 
   const cambiarFoto = () =>
     cambiarAvatar.mutate(undefined, {
@@ -370,7 +377,11 @@ export function PantallaPerfil() {
 function TarjetaMetrica({ etiqueta, valor, color }: PropiedadesTarjetaMetrica) {
   return (
     <View style={estilos.tarjetaMetrica}>
-      <Text style={[estilos.valorMetrica, { color }]}>{valor}</Text>
+      {valor === null ? (
+        <EsqueletoValorMetrica etiqueta={`Cargando ${etiqueta.toLowerCase()}`} />
+      ) : (
+        <Text style={[estilos.valorMetrica, { color }]}>{valor}</Text>
+      )}
       <Text style={estilos.etiquetaMetrica}>{etiqueta}</Text>
     </View>
   );

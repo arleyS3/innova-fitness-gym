@@ -25,6 +25,7 @@ import {
   useEstiloContenidoSocio,
 } from '@/theme';
 
+import { EsqueletoConfiguracionCuenta } from '../components/EsqueletoConfiguracionCuenta';
 import {
   borradorDesdeDatosPersonales,
   validarDatosPersonales,
@@ -203,9 +204,7 @@ export function PantallaConfiguracionCuenta({
         showsVerticalScrollIndicator={false}
       >
         {cargando ? (
-          <Text accessibilityLiveRegion="polite" style={estilos.cargando}>
-            Cargando tu configuración…
-          </Text>
+          <EsqueletoConfiguracionCuenta />
         ) : consultasFallidas || !datos || !preferencias ? (
           <View style={estilos.tarjetaError}>
             <Text style={estilos.tituloError}>No pudimos cargar tu configuración</Text>
@@ -516,13 +515,6 @@ const estilos = StyleSheet.create({
   campo: {
     gap: spacing.xs,
     marginTop: spacing.sm,
-  },
-  cargando: {
-    color: colors.textSecondary,
-    fontFamily: fontFamily.plusJakartaSans.medium,
-    fontSize: 13,
-    paddingVertical: spacing.xl,
-    textAlign: 'center',
   },
   contenido: {
     paddingTop: spacing.md,

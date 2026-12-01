@@ -29,12 +29,15 @@ import {
 } from '@/theme';
 
 import { EncabezadoConectado } from '@/features/perfil';
+import {
+  EsqueletoClasesReservadas,
+  EsqueletoProximaClase,
+  EsqueletoResumenActividad,
+  EsqueletoValorMetrica,
+} from '../components/EsqueletoInicio';
 import type { DetalleSesion } from '../domain/DetalleSesion';
 import { formatearDiaYHora, type ReservaResumen } from '../domain/resumenInicio';
 import { useResumenInicio } from '../hooks/useResumenInicio';
-
-/** Valor mostrado mientras una cifra todavía no está disponible. */
-const SIN_DATO = '—';
 
 /** El frame `28:986` deja 47 px entre el encabezado y la tarjeta de membresía. */
 const ESPACIO_SUPERIOR_HERO = 47;
@@ -56,7 +59,8 @@ export function PantallaInicio() {
   const nombrePlan = membresia?.condiciones.nombre;
 
   const { resumen, cargando, error, reintentar, detalleSesion } = useResumenInicio();
-  const sesionesPendientes = cargando ? SIN_DATO : String(resumen.reservasDeLaSemana);
+  // Un pendiente no es un guion: las cifras quedan nulas y el esqueleto ocupa su hueco.
+  const sesionesReservadas = cargando ? null : String(resumen.reservasDeLaSemana);
 
   const notificacionesQuery = useNotificaciones();
   const notificaciones = notificacionesQuery.data ?? [];
@@ -119,11 +123,15 @@ export function PantallaInicio() {
               {obtenerSaludo()}
               {nombreVisible ? `, ${nombreVisible}` : ''}
             </Text>
-            <Text style={estilosEscritorio.resumenSesion}>
-              {cargando
-                ? 'Consultando tu actividad…'
-                : `Llevás ${resumen.asistenciasDelMes} asistencias este mes y una racha de ${resumen.rachaSemanas} semanas.`}
-            </Text>
+            {cargando ? (
+              <View style={estilosEscritorio.resumenSesion}>
+                <EsqueletoResumenActividad />
+              </View>
+            ) : (
+              <Text style={estilosEscritorio.resumenSesion}>
+                {`Llevás ${resumen.asistenciasDelMes} asistencias este mes y una racha de ${resumen.rachaSemanas} semanas.`}
+              </Text>
+            )}
 
             <View style={estilosEscritorio.grilla}>
               <View style={estilosEscritorio.columnaPrincipal}>
@@ -145,8 +153,10 @@ export function PantallaInicio() {
 
                   {resumen.proximaClase ? (
                     <TarjetaProximaClase detalle={detalleSesion} reserva={resumen.proximaClase} />
+                  ) : cargando ? (
+                    <EsqueletoProximaClase />
                   ) : (
-                    <TarjetaClaseVacia cargando={cargando} />
+                    <TarjetaClaseVacia />
                   )}
                 </View>
 
@@ -165,7 +175,7 @@ export function PantallaInicio() {
                         icono={require('../../../../assets/icons/inicio/attendance.png')}
                         periodo="MES"
                         subtitulo="este mes"
-                        valor={cargando ? SIN_DATO : String(resumen.asistenciasDelMes)}
+                        valor={cargando ? null : String(resumen.asistenciasDelMes)}
                       />
                     </Pressable>
                   </Link>
@@ -175,7 +185,7 @@ export function PantallaInicio() {
                       icono={require('../../../../assets/icons/inicio/streak.png')}
                       periodo="RACHA"
                       subtitulo="semanas"
-                      valor={cargando ? SIN_DATO : String(resumen.rachaSemanas)}
+                      valor={cargando ? null : String(resumen.rachaSemanas)}
                     />
                   </View>
                 </View>
@@ -217,7 +227,7 @@ export function PantallaInicio() {
 
           <TarjetaMembresia
             cargando={membresiaQuery.isPending}
-            clasesReservadas={sesionesPendientes}
+            clasesReservadas={sesionesReservadas}
             membresia={membresia}
             nombrePlan={nombrePlan}
           />
@@ -237,7 +247,7 @@ export function PantallaInicio() {
                   icono={require('../../../../assets/icons/inicio/attendance.png')}
                   periodo="MES"
                   subtitulo="este mes"
-                  valor={cargando ? SIN_DATO : String(resumen.asistenciasDelMes)}
+                  valor={cargando ? null : String(resumen.asistenciasDelMes)}
                 />
               </Pressable>
             </Link>
@@ -247,7 +257,7 @@ export function PantallaInicio() {
                 icono={require('../../../../assets/icons/inicio/streak.png')}
                 periodo="RACHA"
                 subtitulo="semanas"
-                valor={cargando ? SIN_DATO : String(resumen.rachaSemanas)}
+                valor={cargando ? null : String(resumen.rachaSemanas)}
               />
             </View>
           </View>
@@ -267,8 +277,10 @@ export function PantallaInicio() {
 
             {resumen.proximaClase ? (
               <TarjetaProximaClase detalle={detalleSesion} reserva={resumen.proximaClase} />
+            ) : cargando ? (
+              <EsqueletoProximaClase />
             ) : (
-              <TarjetaClaseVacia cargando={cargando} />
+              <TarjetaClaseVacia />
             )}
           </View>
         </ContenedorContenido>
@@ -295,7 +307,8 @@ function ContenedorContenido({ children, esAmplia, estilo }: ContenedorContenido
 type TarjetaMembresiaProps = {
   membresia: Membresia | null;
   nombrePlan?: string;
-  clasesReservadas: string;
+  /** Clases reservadas de la semana; `null` mientras el resumen está pendiente. */
+  clasesReservadas: string | null;
   cargando: boolean;
 };
 
@@ -368,11 +381,13 @@ function TarjetaMembresia({
             style={estilos.iconoReservas}
           />
         </View>
-        <Text style={estilos.textoReservas}>
-          {clasesReservadas === SIN_DATO
-            ? 'Consultando tus clases reservadas…'
-            : `${clasesReservadas} ${clasesReservadas === '1' ? 'clase reservada' : 'clases reservadas'} esta semana`}
-        </Text>
+        {clasesReservadas === null ? (
+          <EsqueletoClasesReservadas />
+        ) : (
+          <Text style={estilos.textoReservas}>
+            {`${clasesReservadas} ${clasesReservadas === '1' ? 'clase reservada' : 'clases reservadas'} esta semana`}
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -383,7 +398,8 @@ type TarjetaMetricaProps = {
   icono: number;
   periodo: string;
   subtitulo: string;
-  valor: string;
+  /** Cifra de la tarjeta; `null` mientras el resumen está pendiente. */
+  valor: string | null;
 };
 
 /** Tarjeta de cifra del bento de métricas. */
@@ -404,7 +420,11 @@ function TarjetaMetrica({ etiqueta, icono, periodo, subtitulo, valor }: TarjetaM
         </View>
       </View>
       <View style={estilos.bloqueMetrica}>
-        <Text style={estilos.valorMetrica}>{valor}</Text>
+        {valor === null ? (
+          <EsqueletoValorMetrica etiqueta={`Cargando ${etiqueta.toLowerCase()}`} />
+        ) : (
+          <Text style={estilos.valorMetrica}>{valor}</Text>
+        )}
         <Text style={estilos.etiquetaMetrica}>{etiqueta}</Text>
         <Text style={estilos.subtituloMetrica}>{subtitulo}</Text>
       </View>
@@ -914,13 +934,8 @@ function EstadoSesion({ cargando, error, alReintentar }: EstadoSesionProps) {
   );
 }
 
-/** Props del bloque sin próxima clase. */
-type TarjetaClaseVaciaProps = {
-  cargando: boolean;
-};
-
 /** Estado vacío de la próxima clase, compartido por móvil y escritorio. */
-function TarjetaClaseVacia({ cargando }: TarjetaClaseVaciaProps) {
+function TarjetaClaseVacia() {
   return (
     <View style={estilos.tarjetaClase}>
       <View style={estilos.marcaClase}>
@@ -932,13 +947,9 @@ function TarjetaClaseVacia({ cargando }: TarjetaClaseVaciaProps) {
         />
       </View>
       <View style={estilos.detalleClase}>
-        <Text style={estilos.tituloVacio}>
-          {cargando ? 'Consultando tu agenda…' : 'Tu agenda aparecerá aquí'}
-        </Text>
+        <Text style={estilos.tituloVacio}>Tu agenda aparecerá aquí</Text>
         <Text style={estilos.descripcionVacia}>
-          {cargando
-            ? 'Estamos buscando tu próxima clase reservada.'
-            : 'Reservá una clase para verla acá con su horario y sala.'}
+          Reservá una clase para verla acá con su horario y sala.
         </Text>
       </View>
     </View>
