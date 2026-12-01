@@ -17,6 +17,10 @@ import {
  *
  * Las rutas son las canónicas, sin segmentos de grupo: las URLs no cambian con el shell y
  * `usePathname()` devuelve siempre esa forma.
+ *
+ * Perfil no es un destino de esta lista: lo abre el pie de la barra (`CuentaSidebar`), el bloque
+ * de la cuenta que ya muestra la foto, el nombre y el plan. Repetirlo acá daba dos accesos al
+ * mismo destino en la misma columna.
  */
 const GRUPOS = [
   {
@@ -32,11 +36,6 @@ const GRUPOS = [
         ruta: '/progreso',
         etiqueta: 'Progreso',
         icono: require('../../../assets/icons/tab-progreso.png'),
-      },
-      {
-        ruta: '/perfil',
-        etiqueta: 'Perfil',
-        icono: require('../../../assets/icons/tab-perfil.png'),
       },
     ],
   },

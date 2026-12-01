@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
@@ -33,20 +34,22 @@ function obtenerIniciales(nombre: string): string {
 /**
  * Pie de la barra lateral del socio en escritorio.
  *
- * Muestra la cuenta activa y el cierre de sesión: las mismas dos cosas que ya ofrece el
- * Perfil (`PantallaPerfil`), sin agregar acciones nuevas. En el rail de tableta no se
- * renderiza, porque ahí la barra sólo conserva los íconos de navegación.
+ * Tiene dos acciones y no una sola: el bloque de la cuenta (foto, nombre y plan) abre el Perfil y
+ * el botón de salir cierra la sesión. Son dos `Pressable` hermanos, nunca anidados, así el toque
+ * de salir no se lleva también la navegación. En el rail de tableta no se renderiza, porque ahí la
+ * barra sólo conserva los íconos de navegación.
  *
  * El avatar muestra la foto de perfil cuando la consulta ya devolvió su URL firmada y cae a
  * las iniciales mientras carga, cuando la cuenta no tiene foto, cuando la carga de la imagen
  * falla o cuando no hay sesión.
  *
- * @returns La cuenta con su nombre, plan y botón de salida.
+ * @returns La cuenta con su nombre, plan, el acceso al perfil y el botón de salida.
  */
 export function CuentaSidebar() {
   const usuarioQuery = useUsuarioActual();
   const membresiaQuery = useMembresiaActual();
   const cerrarSesion = useCerrarSesion();
+  const navegacion = useRouter();
   const avatarQuery = useAvatarPerfil(usuarioQuery.data?.identificador);
   const [urlFallida, setUrlFallida] = useState<string | null>(null);
 
@@ -62,31 +65,38 @@ export function CuentaSidebar() {
 
   return (
     <View style={estilos.cuenta}>
-      <View
-        accessibilityElementsHidden={fotoVigente === null}
-        importantForAccessibility={fotoVigente === null ? 'no' : 'auto'}
-        style={estilos.avatar}
+      <Pressable
+        accessibilityLabel="Abrir mi perfil"
+        accessibilityRole="link"
+        onPress={() => navegacion.navigate('/perfil')}
+        style={({ pressed }) => [estilos.perfil, pressed && estilos.presionado]}
       >
-        {fotoVigente ? (
-          <Image
-            accessibilityLabel={nombre ? `Foto de perfil de ${nombre}` : 'Foto de perfil'}
-            onError={() => setUrlFallida(fotoVigente)}
-            source={{ uri: fotoVigente }}
-            style={estilos.foto}
-          />
-        ) : (
-          <Text style={estilos.iniciales}>{obtenerIniciales(nombre)}</Text>
-        )}
-      </View>
+        <View
+          accessibilityElementsHidden={fotoVigente === null}
+          importantForAccessibility={fotoVigente === null ? 'no' : 'auto'}
+          style={estilos.avatar}
+        >
+          {fotoVigente ? (
+            <Image
+              accessibilityLabel={nombre ? `Foto de perfil de ${nombre}` : 'Foto de perfil'}
+              onError={() => setUrlFallida(fotoVigente)}
+              source={{ uri: fotoVigente }}
+              style={estilos.foto}
+            />
+          ) : (
+            <Text style={estilos.iniciales}>{obtenerIniciales(nombre)}</Text>
+          )}
+        </View>
 
-      <View style={estilos.texto}>
-        <Text numberOfLines={1} style={estilos.nombre}>
-          {nombre || 'Tu cuenta'}
-        </Text>
-        <Text numberOfLines={1} style={estilos.detalle}>
-          {detalle}
-        </Text>
-      </View>
+        <View style={estilos.texto}>
+          <Text numberOfLines={1} style={estilos.nombre}>
+            {nombre || 'Tu cuenta'}
+          </Text>
+          <Text numberOfLines={1} style={estilos.detalle}>
+            {detalle}
+          </Text>
+        </View>
+      </Pressable>
 
       <Pressable
         accessibilityLabel="Cerrar sesión"
@@ -117,7 +127,17 @@ const estilos = StyleSheet.create({
   cuenta: {
     alignItems: 'center',
     flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  perfil: {
+    alignItems: 'center',
+    borderRadius: radii.md,
+    flex: 1,
+    flexDirection: 'row',
     gap: spacing.smPlus,
+    minWidth: 0,
+    paddingHorizontal: spacing.xxs,
+    paddingVertical: spacing.xxs,
   },
   avatar: {
     alignItems: 'center',

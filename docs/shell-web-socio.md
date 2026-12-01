@@ -55,25 +55,29 @@ Diferencias deliberadas con el panel:
   en 76 px.
 - `useRouter().navigate(...)` en lugar de `push(...)`: una navegación persistente no debe apilar
   una copia de la misma pantalla cada vez que se toca el enlace activo.
+- **Perfil no es una fila de `GRUPOS`.** Su acceso vive en el pie (`CuentaSidebar`): el bloque de
+  la cuenta —foto, nombre y plan— abre `/perfil` y el botón de salir, hermano y no anidado,
+  cierra la sesión. Así el mismo destino no aparece dos veces en la misma columna.
 
 ## Íconos del rail
 
-No se agregaron binarios nuevos. Las nueve filas reutilizan archivos que ya existen en `assets/`:
+No se agregaron binarios nuevos. Las ocho filas reutilizan archivos que ya existen en `assets/`:
 
 | Destino        | Ícono                                      |
 | -------------- | ------------------------------------------ |
 | Inicio         | `assets/icons/tab-inicio.png`              |
 | Clases         | `assets/icons/tab-clases.png`              |
 | Progreso       | `assets/icons/tab-progreso.png`            |
-| Perfil         | `assets/icons/tab-perfil.png`              |
 | Reservas       | `assets/icons/inicio/reserved-classes.png` |
 | Membresía      | `assets/icons/perfil/credencial.png`       |
 | Asistencias    | `assets/icons/inicio/attendance.png`       |
 | Notificaciones | `assets/icons/inicio/notifications.png`    |
 | Pase QR        | `assets/icons/inicio/qr.png`               |
 
-Los cuatro primeros son los mismos PNG de la tab bar, así el ícono de una pestaña no cambia de
-forma entre el móvil y el rail. Los cinco restantes ya estaban en `assets/` para esos destinos:
+Los tres primeros son los mismos PNG de la tab bar, así el ícono de una pestaña no cambia de
+forma entre el móvil y el rail. `assets/icons/tab-perfil.png` queda en el paquete porque la tab
+bar de móvil sigue usando esa pestaña; la barra web ya no lo dibuja. Los cinco restantes ya
+estaban en `assets/` para esos destinos:
 `attendance`, `notifications` y `qr` los usa el inicio y el encabezado, `credencial` la usa el
 perfil para la membresía, y `reserved-classes` estaba en el paquete de íconos sin uso y pasa a
 representar Reservas. Todos son glifos de un color con transparencia: se dibujan en una caja de
