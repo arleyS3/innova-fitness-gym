@@ -7,11 +7,15 @@ import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
+import { mensajeCuposAbiertos, validarCuposExtra } from '../domain/abrirCupos';
 import type { CampoSesion, SesionAgenda } from '../domain/agenda';
 import { sesionesPrevistas, validarSesion } from '../domain/agenda';
+import { puede } from '../domain/capacidades';
+import { useCapacidadesPropias } from '../hooks/useCapacidadesPropias';
 import { useClasesAdministracion } from '../hooks/useClasesAdministracion';
 import { useInstructores } from '../hooks/useInstructores';
 import {
+  useAbrirCupos,
   useActualizarSesion,
   useCancelarSesion,
   useCrearSesiones,
@@ -93,6 +97,9 @@ function agruparPorDia(sesiones: SesionAgenda[]): [string, SesionAgenda[]][] {
  * La serie se calcula en el cliente y se inserta como lote; el servidor valida cupo, fechas y
  * permisos. Sin días elegidos se crea una sola sesión.
  *
+ * «Abrir cupos» suma lugares a una sesión ya programada y solo aparece para las cuentas con la
+ * capacidad `abrir_cupos`: la base la vuelve a exigir en `abrir_cupos_sesion()`.
+ *
  * @returns La pantalla de agenda del panel administrativo.
  */
 export function PantallaAgendaAdministracion() {
@@ -106,9 +113,15 @@ export function PantallaAgendaAdministracion() {
   const crear = useCrearSesiones();
   const cancelarSesion = useCancelarSesion();
   const actualizarSesion = useActualizarSesion();
+  const abrirCupos = useAbrirCupos();
+  const { capacidades } = useCapacidadesPropias();
+  const puedeAbrirCupos = puede(capacidades, 'abrir_cupos');
 
   const [confirmando, setConfirmando] = useState<string | null>(null);
   const [editando, setEditando] = useState<SesionAgenda | null>(null);
+  const [cuposDe, setCuposDe] = useState<SesionAgenda | null>(null);
+  const [cuposExtra, setCuposExtra] = useState('5');
+  const [errorCupos, setErrorCupos] = useState<string | null>(null);
   const [edicion, setEdicion] = useState<{
     cupo: string;
     sala: string;
@@ -124,6 +137,7 @@ export function PantallaAgendaAdministracion() {
 
   const abrir = () => {
     cerrar();
+    cerrarCupos();
     setFormulario(FORMULARIO_VACIO);
   };
 
@@ -132,8 +146,49 @@ export function PantallaAgendaAdministracion() {
     setEdicion(null);
   };
 
+  const cerrarCupos = () => {
+    setCuposDe(null);
+    setErrorCupos(null);
+    abrirCupos.reset();
+  };
+
+  const abrirFormularioCupos = (sesion: SesionAgenda) => {
+    cerrar();
+    cerrarEdicion();
+    setCuposDe(sesion);
+    setCuposExtra('5');
+    setErrorCupos(null);
+    setAviso(null);
+    abrirCupos.reset();
+  };
+
+  const enviarCupos = () => {
+    if (cuposDe === null) {
+      return;
+    }
+
+    const validacion = validarCuposExtra(cuposExtra);
+
+    if (!validacion.valido) {
+      setErrorCupos(validacion.error);
+      return;
+    }
+
+    setErrorCupos(null);
+    abrirCupos.mutate(
+      { sesionId: cuposDe.id, cuposExtra: validacion.cuposExtra },
+      {
+        onSuccess: (cupo) => {
+          setAviso(mensajeCuposAbiertos(validacion.cuposExtra, cupo));
+          setCuposDe(null);
+        },
+      },
+    );
+  };
+
   const abrirEdicionSesion = (sesion: SesionAgenda) => {
     setFormulario(null);
+    cerrarCupos();
     setEditando(sesion);
     setEdicion({
       cupo: String(sesion.cupo),
@@ -267,6 +322,12 @@ export function PantallaAgendaAdministracion() {
         </Text>
       ) : null}
 
+      {abrirCupos.error ? (
+        <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
+          No se pudieron abrir los cupos: {abrirCupos.error.message}
+        </Text>
+      ) : null}
+
       <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
         <View style={estilos.columnaLista}>
           <View style={estilos.filaSecundaria}>
@@ -343,6 +404,16 @@ export function PantallaAgendaAdministracion() {
                         >
                           <Text style={estilos.textoBotonFila}>Editar</Text>
                         </Pressable>
+                        {puedeAbrirCupos ? (
+                          <Pressable
+                            accessibilityLabel={`Abrir cupos de la sesión de ${sesion.claseNombre}`}
+                            accessibilityRole="button"
+                            onPress={() => abrirFormularioCupos(sesion)}
+                            style={estilos.botonFila}
+                          >
+                            <Text style={estilos.textoBotonFila}>Abrir cupos</Text>
+                          </Pressable>
+                        ) : null}
                         <Pressable
                           accessibilityLabel={`Cancelar la sesión de ${sesion.claseNombre}`}
                           accessibilityRole="button"
@@ -424,6 +495,40 @@ export function PantallaAgendaAdministracion() {
                 titulo="Guardar cambios"
               />
               <Boton alPresionar={cerrarEdicion} titulo="Cerrar" variante="secundario" />
+            </View>
+          </View>
+        ) : null}
+
+        {cuposDe ? (
+          <View style={estilos.columnaFormulario}>
+            <Text style={estilos.subtitulo}>Abrir cupos</Text>
+            <Text style={estilos.metaFila}>
+              {cuposDe.claseNombre} · {FORMATO_DIA.format(new Date(cuposDe.inicio))} ·{' '}
+              {FORMATO_HORA.format(new Date(cuposDe.inicio))} · {cuposDe.cupo} cupos
+            </Text>
+
+            <Campo
+              error={errorCupos ?? undefined}
+              etiqueta="Cupos extra"
+              keyboardType="number-pad"
+              onChangeText={setCuposExtra}
+              placeholder="5"
+              value={cuposExtra}
+            />
+
+            <Text style={estilos.metaFila}>
+              Se suman a la sesión sin tocar las reservas ni liberar lugares ya ocupados.
+            </Text>
+
+            <View style={estilos.acciones}>
+              <Boton
+                alPresionar={enviarCupos}
+                cargando={abrirCupos.isPending}
+                etiquetaAccesible="Abrir los cupos extra de la sesión"
+                estilo={estilos.accionPrincipal}
+                titulo="Abrir cupos"
+              />
+              <Boton alPresionar={cerrarCupos} titulo="Cerrar" variante="secundario" />
             </View>
           </View>
         ) : null}
