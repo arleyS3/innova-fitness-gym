@@ -203,7 +203,7 @@ export function puede(capacidades: readonly string[], capacidad: Capacidad): boo
 
 /** Módulo del panel. */
 export type ModuloPanel =
-  'hoy' | 'membresias' | 'socios' | 'agenda' | 'clases' | 'equipo' | 'permisos' | 'reportes';
+  'hoy' | 'membresias' | 'agenda' | 'clases' | 'equipo' | 'permisos' | 'reportes';
 
 /** Definición de un módulo del panel y las capacidades que lo habilitan. */
 export type DefinicionModulo = {
@@ -230,7 +230,6 @@ export const MODULOS: readonly DefinicionModulo[] = [
     ],
   },
   { id: 'membresias', etiqueta: 'Membresías', capacidades: ['cobrar_membresia'] },
-  { id: 'socios', etiqueta: 'Socios', capacidades: ['cobrar_membresia'] },
   { id: 'clases', etiqueta: 'Clases', capacidades: ['ver_catalogo', 'editar_catalogo'] },
   {
     id: 'agenda',
@@ -264,6 +263,7 @@ export function etiquetaDeModulo(modulo: ModuloPanel): string {
 
 /** Rutas del panel que ya existen como pantalla. */
 export type RutaModulo =
+  | '/administracion/hoy'
   | '/administracion/clases'
   | '/administracion/agenda'
   | '/administracion/membresias'
@@ -284,10 +284,12 @@ export type ModuloNavegable = {
 /**
  * Rutas de los módulos que ya tienen pantalla.
  *
- * Los módulos sin ruta existen acá y en el diseño, pero todavía no se ofrecen en la barra
- * lateral: ofrecer un enlace a una pantalla que no existe es peor que no mostrarlo.
+ * Cada módulo declarado arriba tiene su archivo en `src/app/administracion`: un módulo sin
+ * ruta no se ofrece en la barra lateral, porque un enlace a una pantalla que no existe es peor
+ * que no mostrarlo. Por eso el mapa está completo.
  */
 const RUTAS_POR_MODULO: Partial<Record<ModuloPanel, RutaModulo>> = {
+  hoy: '/administracion/hoy',
   clases: '/administracion/clases',
   agenda: '/administracion/agenda',
   membresias: '/administracion/membresias',
