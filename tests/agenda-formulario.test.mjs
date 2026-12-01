@@ -1,0 +1,265 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+/**
+ * La agenda del panel usa el design system y nombra un solo acto de descarte.
+ *
+ * Los días de «Repetir» eran chips dibujados a mano con su propio `Pressable` y `estilos.dia`,
+ * más chicos que la píldora del sistema. Pasarlos a `FiltroTemporal` sólo es correcto si
+ * conservan lo que hacían: la repetición es multi-selección, cada día queda atado a su valor en
+ * `formulario.dias` y la vista previa se sigue calculando con `sesionesPrevistas`.
+ *
+ * «Cancelar» aparecía cuatro veces con dos significados distintos: descartar un borrador que
+ * nunca se guardó y borrar una sesión programada. Sólo el borrador pasa a ícono; el borrado de
+ * una sesión deja sin lugar a quien reservó, así que `DESIGN.md` exige que siga con texto y con su
+ * diálogo de confirmación. Los tres paneles que descartan cambios sin guardar se llaman igual.
+ *
+ * Los campos de fecha y de hora ya no se tipean como texto: el alta pide la fecha con
+ * `CampoFecha`, la molécula que dibuja el selector del navegador en la web y el formato
+ * `DD/MM/AAAA` en el móvil, y pide la hora con la misma molécula y `tipo="hora"`.
+ * El control vive en la molécula: la pantalla no arma un `<input>` suelto por su cuenta.
+ */
+const urlPantalla = new URL(
+  '../src/features/administracion/screens/PantallaAgendaAdministracion.tsx',
+  import.meta.url,
+);
+
+/** Fuente de la pantalla con los espacios colapsados, para comparar sin depender del formato. */
+const fuente = readFileSync(urlPantalla, 'utf8').replace(/\s+/g, ' ');
+
+/**
+ * Devuelve el tramo de fuente entre dos marcas.
+ *
+ * @param inicial - Texto que abre el tramo.
+ * @param final - Texto que lo cierra; se busca después de la marca inicial y se incluye.
+ * @returns El tramo recortado.
+ */
+function tramoEntre(inicial, final) {
+  const desde = fuente.indexOf(inicial);
+
+  assert.ok(desde > -1, `no se encontró la marca inicial «${inicial}»`);
+
+  const hasta = fuente.indexOf(final, desde);
+
+  assert.ok(hasta > desde, `no se encontró la marca final «${final}»`);
+
+  return fuente.slice(desde, hasta + final.length);
+}
+
+/** Tramo que dibuja los chips de día del campo «Repetir». */
+function tramoDeDias() {
+  return tramoEntre(
+    '<Text style={estilos.etiquetaCampo}>Repetir</Text>',
+    '{formulario.dias.length > 0 ?',
+  );
+}
+
+/** Tramo de las acciones de una fila de sesión: editar, abrir cupos y cancelar. */
+function tramoDeAccionesFila() {
+  const desde = fuente.indexOf('style={estilos.accionesFila}');
+
+  assert.ok(desde > -1, 'la fila de sesión ya no dibuja una caja de acciones');
+
+  const hasta = fuente.indexOf('Cancelar</Text>', desde);
+
+  assert.ok(hasta > desde, 'la fila de sesión ya no dibuja «Cancelar» como texto');
+
+  return fuente.slice(desde, hasta + 'Cancelar</Text>'.length);
+}
+
+test('los días de «Repetir» se dibujan con el átomo FiltroTemporal', () => {
+  const tramo = tramoDeDias();
+
+  assert.match(tramo, /<FiltroTemporal/, 'los días no usan el átomo de filtro temporal');
+  assert.equal(
+    tramo.includes('<Pressable'),
+    false,
+    'los días todavía dibujan un Pressable propio en vez del átomo',
+  );
+});
+
+test('la repetición sigue siendo multi-selección atada a los días elegidos', () => {
+  const tramo = tramoDeDias();
+
+  assert.match(
+    tramo,
+    /seleccionado=\{formulario\.dias\.includes\(dia\.valor\)\}/,
+    'los días no reflejan el arreglo de días elegidos',
+  );
+  assert.match(
+    tramo,
+    /alPresionar=\{\(\) => alternarDia\(dia\.valor\)\}/,
+    'tocar un día ya no alterna ese día en la repetición',
+  );
+  assert.match(tramo, /etiqueta=\{dia\.etiqueta\}/, 'el chip perdió la inicial de su día');
+
+  // Un `FiltroTemporal` por día: la repetición es de varios días, no de uno solo.
+  assert.match(tramo, /\{DIAS\.map\(/, 'los días ya no se recorren con un átomo por día');
+
+  assert.match(fuente, /const alternarDia = \(dia: number\)/, 'desapareció la alternancia de días');
+  assert.match(fuente, /sesionesPrevistas\(/, 'la vista previa dejó de calcular las sesiones');
+});
+
+test('cada día de «Repetir» se anuncia con su nombre completo', () => {
+  const tramo = tramoDeDias();
+  const nombreAccesible = tramo.match(/etiquetaAccesible=\{`([^`]*)`\}/)?.[1] ?? '';
+
+  // Un lector de pantalla lee «L»: el nombre accesible tiene que decir el día.
+  assert.equal(
+    nombreAccesible,
+    'Repetir el ${dia.nombre}',
+    'el nombre accesible del día no se arma con el nombre completo del día',
+  );
+  assert.equal(
+    nombreAccesible.includes('dia.etiqueta'),
+    false,
+    'el día volvió a anunciarse con su inicial visible («Repetir el L»)',
+  );
+
+  // Los siete días llevan su nombre completo y no una sola letra.
+  const dias = tramoEntre('const DIAS = [', '];');
+  const nombres = [...dias.matchAll(/nombre: '([^']+)'/g)].map(([, nombre]) => nombre);
+
+  assert.deepEqual(
+    nombres,
+    ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
+    'la repetición no tiene los siete días con su nombre completo',
+  );
+  // La píldora sigue mostrando la inicial, aunque el nombre accesible sea el día entero.
+  assert.match(dias, /etiqueta: 'L'/, 'la píldora del lunes perdió su inicial');
+});
+
+test('el esquema propio de los chips ya no existe', () => {
+  assert.doesNotMatch(
+    fuente,
+    /estilos\.dia\b/,
+    'la pantalla todavía aplica el estilo de chip dibujado a mano',
+  );
+});
+
+test('el botón del alta descarta el borrador con el ícono de cerrar', () => {
+  const tramo = tramoEntre('etiquetaAccesible="Programar la sesión"', '</View>');
+
+  assert.match(tramo, /<BotonIcono/, 'el botón del alta no usa el átomo de icono');
+  assert.match(tramo, /icono="cerrar"/, 'el botón del alta no usa el ícono de cerrar');
+  assert.match(
+    tramo,
+    /etiqueta="Descartar el formulario"/,
+    'el ícono no dice qué descarta para un lector de pantalla',
+  );
+  assert.match(tramo, /pista="Descartar"/, 'el tooltip de la web no muestra el nombre corto');
+
+  const pista = tramo.match(/pista="([^"]*)"/)?.[1] ?? '';
+
+  assert.ok(pista.length > 0 && pista.length <= 13, `la pista «${pista}» no es de una línea corta`);
+  assert.match(tramo, /alPresionar=\{cerrar\}/, 'el ícono ya no cierra el formulario vacío');
+  assert.equal(
+    tramo.includes('titulo="Cancelar"'),
+    false,
+    'el alta todavía dibuja un «Cancelar» de texto',
+  );
+  assert.equal(
+    fuente.includes('titulo="Cerrar"'),
+    false,
+    'algún panel todavía llama «Cerrar» al acto de descartar',
+  );
+});
+
+test('los paneles de edición y de cupos dicen «Descartar»', () => {
+  const edicion = tramoEntre('etiquetaAccesible="Guardar los cambios de la sesión"', '</View>');
+  const cupos = tramoEntre('etiquetaAccesible="Abrir los cupos extra de la sesión"', '</View>');
+
+  assert.match(
+    edicion,
+    /alPresionar=\{cerrarEdicion\} titulo="Descartar"/,
+    'la edición no descarta',
+  );
+  assert.match(cupos, /alPresionar=\{cerrarCupos\} titulo="Descartar"/, 'los cupos no descartan');
+});
+
+test('el «Cancelar» de la fila sigue con texto y sigue pidiendo confirmación', () => {
+  const tramo = tramoDeAccionesFila();
+
+  assert.match(tramo, />Cancelar</, 'el «Cancelar» de la fila dejó de tener texto');
+  assert.match(tramo, /estilos\.botonFila/, 'el «Cancelar» de la fila perdió su caja de botón');
+  assert.match(
+    tramo,
+    /accessibilityLabel=\{`Cancelar la sesión de \$\{sesion\.claseNombre\}`\}/,
+    'el «Cancelar» de la fila perdió el nombre accesible que dice qué sesión borra',
+  );
+  assert.match(tramo, /onPress=\{\(\) => setSesionACancelar\(sesion\)\}/, 'ya no abre el borrado');
+
+  // Sólo editar y abrir cupos son íconos: el borrado de una sesión conserva su texto.
+  assert.equal(
+    (tramo.match(/<BotonIcono/g) ?? []).length,
+    2,
+    'la fila de sesión convirtió el borrado en un ícono',
+  );
+
+  assert.match(fuente, /titulo="¿Cancelar la sesión\?"/, 'desapareció el diálogo de borrado');
+  assert.match(fuente, /visible=\{sesionACancelar !== null\}/, 'el diálogo dejó de abrirse');
+});
+
+test('el alta pide sus dos fechas con el control de fecha del sistema', () => {
+  for (const [etiqueta, campo] of [
+    ['Fecha', 'fecha'],
+    ['Hasta', 'hasta'],
+  ]) {
+    const indice = fuente.indexOf(`etiqueta="${etiqueta}"`);
+
+    assert.ok(indice > -1, `el campo «${etiqueta}» desapareció o cambió de nombre`);
+
+    // El campo entero, del nombre del componente al cierre de su etiqueta JSX.
+    const inicio = fuente.lastIndexOf('<CampoFecha', indice);
+    const tramo = fuente.slice(inicio, fuente.indexOf('/>', indice) + 2);
+
+    assert.match(tramo, /<CampoFecha/, `el campo «${etiqueta}» no es el control de fecha`);
+    assert.match(
+      tramo,
+      new RegExp(`valor=\\{formulario\\.${campo}\\}`),
+      `el campo «${etiqueta}» dejó de mostrar el valor del borrador`,
+    );
+    assert.match(
+      tramo,
+      new RegExp(`error=\\{errores\\.${campo}\\}`),
+      `el campo «${etiqueta}» perdió su error visible`,
+    );
+    assert.match(
+      tramo,
+      new RegExp(`alCambiar=\\{[^}]*actualizar\\('${campo}'`),
+      `el campo «${etiqueta}» ya no escribe en el formulario`,
+    );
+  }
+
+  // La hora también tiene control del sistema: es el mismo `CampoFecha` con `tipo="hora"`, así
+  // que no queda un campo de texto libre que pida `HH:MM` a mano.
+  const indiceHora = fuente.indexOf('etiqueta="Hora (HH:MM)"');
+
+  assert.ok(indiceHora > -1, 'la hora desapareció o cambió de nombre');
+
+  const inicioHora = fuente.lastIndexOf('<CampoFecha', indiceHora);
+  const tramoHora = fuente.slice(inicioHora, fuente.indexOf('/>', indiceHora) + 2);
+
+  assert.match(tramoHora, /<CampoFecha/, 'la hora no usa el control del sistema');
+  assert.match(tramoHora, /tipo="hora"/, 'la hora no pide el tipo hora');
+  assert.match(tramoHora, /alCambiar=/, 'la hora dejó de escribirse en el formulario');
+  assert.match(
+    tramoHora,
+    /valor=\{formulario\.hora\}/,
+    'la hora dejó de mostrar el valor del borrador',
+  );
+  assert.match(tramoHora, /error=\{errores\.hora\}/, 'la hora perdió su error visible');
+  assert.equal(tramoHora.includes('placeholder='), false, 'la hora todavía pide un ejemplo a mano');
+
+  assert.equal(
+    /<input|type="date"|tipo="fecha"/.test(fuente),
+    false,
+    'la pantalla metió un control de fecha suelto fuera del design system',
+  );
+  assert.match(
+    fuente,
+    /import \{ Campo \} from '\.\.\/components\/Campo';/,
+    'la pantalla dejó de usar el campo de texto del sistema',
+  );
+});

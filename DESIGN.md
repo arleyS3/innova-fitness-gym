@@ -84,7 +84,7 @@ La biblioteca de Figma establece estos patrones:
 - **Filtros temporales:** estados normal y seleccionado; permitir una sola selección por grupo.
 - **Select:** estados predeterminado y deshabilitado.
 - **Checkbox:** estados sin marcar y marcado.
-- **Selector de fechas:** reutilizar el componente de la biblioteca cuando el flujo permita filtrar por fecha.
+- **Selector de fechas:** reutilizar el componente de la biblioteca cuando el flujo permita filtrar por fecha. Cuando lo que se pide es el valor (no filtrar), se usa `CampoFecha`: un `<input type="date">` o `type="time">` del navegador en la web, y el formato local escrito a mano en el móvil. Su aspecto sale de la hoja inyectada (`src/theme/focoWeb.ts`, clase `campo-nativo`), no de estilos inline: la caja la dibuja el contenedor, con la superficie, el borde y el radio de los demás campos, y el foco reusa el anillo del sistema. Los segmentos del valor y el botón que abre el calendario sí se pintan con los tokens; el panel desplegable del calendario y el de las horas los dibuja el navegador y **no** son estilizables: sólo se documenta que existen.
 - **Tarjeta de clase:** agrupar nombre y nivel, fecha y horario, cupos disponibles y acción de reserva. No ocultar datos esenciales detrás de iconos.
 - **Acción de fila:** `BotonIcono` (`src/components/atoms/BotonIcono.tsx`) dibuja una acción repetida de lista o tabla como icono de 44 × 44 y, en web, muestra el nombre corto de la acción en un tooltip de una línea al pasar el cursor o al enfocar con el teclado; el detalle de la fila queda en la etiqueta accesible. En móvil no hay cursor: el nombre vive en la etiqueta accesible.
 - **Acciones que conservan texto:** las destructivas o ambiguas no se reducen a un icono; ahí el texto (o el texto con el icono) sigue visible.
@@ -106,14 +106,14 @@ en `features/<feature>/components/`.
 | Capa       | Ubicación                   | Qué vive ahí                                                | Ejemplos                                                     |
 | ---------- | --------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ |
 | Átomos     | `src/components/atoms/`     | Piezas sin lógica de negocio, con variantes y estados       | `Boton`, `Etiqueta`, `CajaIcono`, `FiltroTemporal`           |
-| Moléculas  | `src/components/molecules/` | Combinaciones de átomos con una responsabilidad de interfaz | `CampoConEtiqueta`, `SelectorFecha`                          |
+| Moléculas  | `src/components/molecules/` | Combinaciones de átomos con una responsabilidad de interfaz | `CampoConEtiqueta`, `CampoFecha`, `SelectorFecha`            |
 | Organismos | `src/components/organisms/` | Bloques de pantalla reutilizables entre rutas               | `EncabezadoPrincipal`, `EncabezadoConectado`, `ModalDialogo` |
 | Feature    | `features/*/components/`    | Componentes con datos y reglas de esa característica        | `TarjetaSesionClase`, `TarjetaReserva`, `PillTendencia`      |
 
 ### Inventario de piezas compartidas
 
 - **Átomos**: `Boton` (primario/secundario, carga y deshabilitado), `BotonIcono` (acción de fila con icono y tooltip en web), `Etiqueta` (píldoras de estado y metadatos con cinco tonos), `CajaIcono` (ícono en caja redondeada), `FiltroTemporal` (píldora seleccionable de una sola opción).
-- **Moléculas**: `CampoConEtiqueta` (campo con etiqueta visible y error), `SelectorFecha` (selector del sistema con formato del gimnasio).
+- **Moléculas**: `CampoConEtiqueta` (campo con etiqueta visible y error), `CampoFecha` (la única forma de pedir una fecha o una hora: `tipo="fecha"` por defecto y `tipo="hora"` para pedir `HH:MM`; en la web el navegador abre su calendario con `type="date"` o su lista de horas con `type="time"` porque ahí elegir con el mouse es mejor que tipearlo, y su aspecto vive en la hoja que se inyecta en `src/theme/focoWeb.ts`; en el móvil nativo, donde esos selectores no existen, el campo escribe `DD/MM/AAAA` o `HH:MM` con el separador puesto solo y devuelve el valor al formulario), `SelectorFecha` (navega el periodo visible del calendario —anterior, siguiente—; no pide una fecha).
 - **Organismos**: `EncabezadoPrincipal` (tope de las pestañas), `EncabezadoConectado` (el mismo tope con sesión, avatar y novedades resueltos), `ModalDialogo` (avisos y confirmaciones), `AvisoFlotante` (aviso flotante de resultados: proveedor, hook y capa apilada arriba a la derecha).
 
 ### Cuándo crear y cuándo no

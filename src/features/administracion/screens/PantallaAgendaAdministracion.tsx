@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Boton } from '@/components/atoms/Boton';
 import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
+import { CampoFecha } from '@/components/molecules/CampoFecha';
 import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, radii, spacing, typography } from '@/theme';
@@ -28,15 +30,20 @@ import {
 /** Ancho a partir del cual la agenda muestra la lista y el formulario en dos columnas. */
 const ANCHO_DOS_COLUMNAS = 900;
 
-/** Días de la semana en el orden en que se muestran; el valor es el de `Date.getDay()`. */
+/**
+ * Días de la semana en el orden en que se muestran.
+ *
+ * `etiqueta` es la inicial que dibuja la píldora; `nombre` es el día completo que anuncia el lector
+ * de pantalla, en minúscula para que se lea «Repetir el lunes». El valor es el de `Date.getDay()`.
+ */
 const DIAS = [
-  { valor: 1, etiqueta: 'L' },
-  { valor: 2, etiqueta: 'M' },
-  { valor: 3, etiqueta: 'X' },
-  { valor: 4, etiqueta: 'J' },
-  { valor: 5, etiqueta: 'V' },
-  { valor: 6, etiqueta: 'S' },
-  { valor: 0, etiqueta: 'D' },
+  { valor: 1, etiqueta: 'L', nombre: 'lunes' },
+  { valor: 2, etiqueta: 'M', nombre: 'martes' },
+  { valor: 3, etiqueta: 'X', nombre: 'miércoles' },
+  { valor: 4, etiqueta: 'J', nombre: 'jueves' },
+  { valor: 5, etiqueta: 'V', nombre: 'viernes' },
+  { valor: 6, etiqueta: 'S', nombre: 'sábado' },
+  { valor: 0, etiqueta: 'D', nombre: 'domingo' },
 ];
 
 type Formulario = {
@@ -525,7 +532,7 @@ export function PantallaAgendaAdministracion() {
                   estilo={estilos.accionPrincipal}
                   titulo="Guardar cambios"
                 />
-                <Boton alPresionar={cerrarEdicion} titulo="Cerrar" variante="secundario" />
+                <Boton alPresionar={cerrarEdicion} titulo="Descartar" variante="secundario" />
               </View>
             </View>
           ) : null}
@@ -563,7 +570,7 @@ export function PantallaAgendaAdministracion() {
                   estilo={estilos.accionPrincipal}
                   titulo="Abrir cupos"
                 />
-                <Boton alPresionar={cerrarCupos} titulo="Cerrar" variante="secundario" />
+                <Boton alPresionar={cerrarCupos} titulo="Descartar" variante="secundario" />
               </View>
             </View>
           ) : null}
@@ -643,21 +650,20 @@ export function PantallaAgendaAdministracion() {
 
               <View style={estilos.dosCampos}>
                 <View style={estilos.campoMitad}>
-                  <Campo
+                  <CampoFecha
+                    alCambiar={(fecha) => actualizar('fecha', fecha)}
                     error={errores.fecha}
-                    etiqueta="Fecha (AAAA-MM-DD)"
-                    onChangeText={(texto) => actualizar('fecha', texto)}
-                    placeholder="2026-11-10"
-                    value={formulario.fecha}
+                    etiqueta="Fecha"
+                    valor={formulario.fecha}
                   />
                 </View>
                 <View style={estilos.campoMitad}>
-                  <Campo
+                  <CampoFecha
+                    alCambiar={(hora) => actualizar('hora', hora)}
                     error={errores.hora}
                     etiqueta="Hora (HH:MM)"
-                    onChangeText={(texto) => actualizar('hora', texto)}
-                    placeholder="18:30"
-                    value={formulario.hora}
+                    tipo="hora"
+                    valor={formulario.hora}
                   />
                 </View>
               </View>
@@ -687,33 +693,28 @@ export function PantallaAgendaAdministracion() {
 
               <View style={estilos.grupo}>
                 <Text style={estilos.etiquetaCampo}>Repetir</Text>
-                <View style={estilos.dias}>
-                  {DIAS.map((dia) => {
-                    const activo = formulario.dias.includes(dia.valor);
-
-                    return (
-                      <Pressable
-                        accessibilityLabel={`Repetir el día ${dia.valor}`}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: activo }}
-                        key={dia.valor}
-                        onPress={() => alternarDia(dia.valor)}
-                        style={[estilos.dia, activo && estilos.opcionActiva]}
-                      >
-                        <Text style={[estilos.textoOpcion, activo && estilos.textoOpcionActiva]}>
-                          {dia.etiqueta}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+                {/*
+                  El filtro temporal del sistema elige una sola opción, así que cada día es un
+                  átomo con su propio estado: la repetición es multi-selección. El nombre del grupo
+                  va en el contenedor, como en la pantalla de clases.
+                */}
+                <View accessibilityLabel="Repetir en estos días de la semana" style={estilos.dias}>
+                  {DIAS.map((dia) => (
+                    <FiltroTemporal
+                      alPresionar={() => alternarDia(dia.valor)}
+                      etiqueta={dia.etiqueta}
+                      etiquetaAccesible={`Repetir el ${dia.nombre}`}
+                      key={dia.valor}
+                      seleccionado={formulario.dias.includes(dia.valor)}
+                    />
+                  ))}
                 </View>
                 {formulario.dias.length > 0 ? (
-                  <Campo
+                  <CampoFecha
+                    alCambiar={(hasta) => actualizar('hasta', hasta)}
                     error={errores.hasta}
-                    etiqueta="Hasta (AAAA-MM-DD)"
-                    onChangeText={(texto) => actualizar('hasta', texto)}
-                    placeholder="2026-12-31"
-                    value={formulario.hasta}
+                    etiqueta="Hasta"
+                    valor={formulario.hasta}
                   />
                 ) : (
                   <Text style={estilos.metaFila}>Sin días elegidos se crea una sola sesión.</Text>
@@ -748,7 +749,12 @@ export function PantallaAgendaAdministracion() {
                   estilo={estilos.accionPrincipal}
                   titulo="Programar"
                 />
-                <Boton alPresionar={cerrar} titulo="Cancelar" variante="secundario" />
+                <BotonIcono
+                  alPresionar={cerrar}
+                  etiqueta="Descartar el formulario"
+                  icono="cerrar"
+                  pista="Descartar"
+                />
               </View>
             </View>
           ) : null}
@@ -975,16 +981,8 @@ const estilos = StyleSheet.create({
   },
   dias: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.xs,
-  },
-  dia: {
-    alignItems: 'center',
-    borderColor: colors.border,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    flex: 1,
-    justifyContent: 'center',
-    minHeight: 40,
   },
   previa: {
     backgroundColor: colors.surfaceOverlay,

@@ -7,6 +7,8 @@ type FiltroTemporalProps = {
   seleccionado: boolean;
   alPresionar: () => void;
   deshabilitado?: boolean;
+  /** Nombre que anuncia el lector de pantalla cuando la píldora no se explica sola. */
+  etiquetaAccesible?: string;
 };
 
 /** Opción de filtro temporal de selección única; el padre controla el valor. */
@@ -15,9 +17,11 @@ export function FiltroTemporal({
   seleccionado,
   alPresionar,
   deshabilitado = false,
+  etiquetaAccesible,
 }: FiltroTemporalProps) {
   return (
     <Pressable
+      accessibilityLabel={etiquetaAccesible}
       accessibilityRole="button"
       accessibilityState={{ disabled: deshabilitado, selected: seleccionado }}
       disabled={deshabilitado}
