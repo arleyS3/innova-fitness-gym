@@ -110,7 +110,10 @@ export function PantallaRecuperarContrasena() {
           <View style={estilos.tarjetaFormulario}>
             <View style={estilos.grupoCampo}>
               <Text style={estilos.etiqueta}>Correo electrónico</Text>
-              <View style={[estilos.campo, error && estilos.campoError]}>
+              <View
+                dataSet={{ campoFoco: 'true' }}
+                style={[estilos.campo, error && estilos.campoError]}
+              >
                 <Image accessible={false} source={ICONOS.correo} style={estilos.iconoCorreo} />
                 <TextInput
                   accessibilityLabel="Correo electrónico"

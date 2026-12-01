@@ -83,7 +83,7 @@ export function CamposObjetivoPeso({
       </View>
 
       <Text style={[estilos.etiqueta, estilos.etiquetaPeso]}>PESO ACTUAL (OPCIONAL)</Text>
-      <View style={estilos.control}>
+      <View dataSet={{ campoFoco: 'true' }} style={estilos.control}>
         <TextInput
           accessibilityLabel="Peso actual en kilogramos"
           editable={!deshabilitado}
