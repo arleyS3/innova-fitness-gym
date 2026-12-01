@@ -247,6 +247,11 @@ test('el botón de la fila cierra la edición en vez de reabrirla', () => {
     /enEdicion \? cerrarFormulario\(\) : abrirEdicion\(clase\)/,
     'con la clase en edición la acción tiene que cerrar, no volver a abrir el mismo editor',
   );
+  assert.match(
+    boton,
+    /pista=\{enEdicion \? 'Cerrar' : 'Editar'\}/,
+    'el tooltip tiene que decir la acción en una palabra, sin el nombre de la clase',
+  );
 });
 
 test('resuelve la extensión de la portada por tipo o por nombre', () => {

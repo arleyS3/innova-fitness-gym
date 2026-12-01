@@ -117,6 +117,8 @@ test('si la base no confirma el cupo nuevo, la operación se informa como fallid
 
 const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
 const sinEspacios = (texto) => texto.replace(/\s+/g, ' ');
+/** Devuelve el código de cada `<BotonIcono … />` que dibuja una pantalla. */
+const botonesIcono = (texto) => texto.match(/<BotonIcono[\s\S]{0,400}?\/>/g) ?? [];
 
 const REPOSITORIO_AGENDA = leer('src/features/administracion/data/SupabaseAgendaRepository.ts');
 
@@ -164,8 +166,49 @@ test('la acción de abrir cupos solo se dibuja para quien tiene la capacidad', (
 
   const bloque = texto.match(/puedeAbrirCupos \? \((.{0,600}?)\) : null/);
 
-  assert.ok(bloque, 'el botón «Abrir cupos» no está detrás de la capacidad');
-  assert.match(bloque[1], />Abrir cupos<\/Text>/);
+  assert.ok(bloque, 'la acción «Abrir cupos» no está detrás de la capacidad');
+  assert.match(bloque[1], /^\s*<BotonIcono/, '«Abrir cupos» es un botón de icono, no un texto');
+  assert.match(bloque[1], /icono="cupos"/, '«Abrir cupos» usa el icono de cupos');
+  assert.ok(
+    bloque[1].includes('etiqueta={`Abrir cupos de la sesión de ${sesion.claseNombre}`}'),
+    '«Abrir cupos» conserva el nombre accesible de la fila',
+  );
+  assert.ok(
+    bloque[1].includes('pista="Abrir cupos"'),
+    'el tooltip de «Abrir cupos» dice la acción en una línea, sin el nombre de la clase',
+  );
+});
+
+test('editar una sesión es un botón de icono con su nombre accesible', () => {
+  const texto = sinEspacios(PANTALLA_AGENDA);
+  const editar = botonesIcono(texto).find((boton) => boton.includes('icono="editar"'));
+
+  assert.ok(editar, '«Editar» no se dibuja como BotonIcono con el icono de editar');
+  assert.ok(
+    editar.includes('etiqueta={`Editar la sesión de ${sesion.claseNombre}`}'),
+    'el botón de editar conserva el nombre accesible de la fila',
+  );
+  assert.ok(
+    editar.includes('alPresionar={() => abrirEdicionSesion(sesion)}'),
+    'el botón de editar sigue abriendo el formulario de la sesión',
+  );
+  assert.ok(
+    editar.includes('pista="Editar"'),
+    'el tooltip de editar dice la acción en una palabra, sin el nombre de la clase',
+  );
+  assert.doesNotMatch(texto, />Editar<\/Text>/, '«Editar» ya no se dibuja como texto');
+});
+
+test('las acciones destructivas y de confirmación siguen dibujándose con texto', () => {
+  const texto = sinEspacios(PANTALLA_AGENDA);
+
+  for (const accion of ['Cancelar', 'Confirmar', 'Volver']) {
+    assert.match(
+      texto,
+      new RegExp(`>${accion}</Text>`),
+      `«${accion}» conserva su texto: es una acción destructiva o ambigua`,
+    );
+  }
 });
 
 test('la pantalla valida el monto, muestra la carga y el mensaje del servidor', () => {

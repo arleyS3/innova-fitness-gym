@@ -231,6 +231,7 @@ export function PantallaRolesPermisos() {
                     deshabilitado={elegido.sistema || renombrar.isPending}
                     etiqueta={`Renombrar ${elegido.nombre}`}
                     icono="editar"
+                    pista="Renombrar"
                   />
                   <Pressable
                     accessibilityLabel={`Eliminar ${elegido.nombre}`}
