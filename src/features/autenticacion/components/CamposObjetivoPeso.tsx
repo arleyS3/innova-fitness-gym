@@ -12,8 +12,8 @@ const ETIQUETAS: Record<ObjetivoPeso, string> = {
 };
 
 type CamposObjetivoPesoProps = {
-  /** Objetivo elegido; siempre uno de los tres admitidos. */
-  objetivo: ObjetivoPeso;
+  /** Objetivo elegido; `null` mientras nadie eligió uno. */
+  objetivo: ObjetivoPeso | null;
   alCambiarObjetivo: (objetivo: ObjetivoPeso) => void;
   /** Peso tal como se escribe, sin interpretar. */
   peso: string;
@@ -25,20 +25,21 @@ type CamposObjetivoPesoProps = {
 };
 
 /**
- * Campos de objetivo y peso inicial del alta.
+ * Campos de objetivo, peso inicial y talla del alta.
  *
  * Se comparte entre móvil y web para que las etiquetas, el estado accesible y la regla de
- * obligatoriedad sean idénticas. El peso es opcional: el objetivo sí se elige siempre.
+ * obligatoriedad sean idénticas. Los tres datos son opcionales: el móvil arranca con un objetivo
+ * elegido y la web sin ninguno, y el peso y la talla se pueden dejar en blanco.
  *
  * @param props - Valores controlados y su manejador de cambio.
- * @param props.objetivo - Objetivo elegido.
+ * @param props.objetivo - Objetivo elegido, o `null` si todavía no eligió uno.
  * @param props.alCambiarObjetivo - Cambia el objetivo elegido.
  * @param props.peso - Peso tal como se escribe.
  * @param props.alCambiarPeso - Cambia el texto del peso.
  * @param props.talla - Talla tal como se escribe.
  * @param props.alCambiarTalla - Cambia el texto de la talla.
  * @param props.deshabilitado - Bloquea los controles mientras se envía el alta.
- * @returns El bloque de objetivo y peso.
+ * @returns El bloque de objetivo, peso y talla.
  */
 export function CamposObjetivoPeso({
   objetivo,
@@ -82,7 +83,7 @@ export function CamposObjetivoPeso({
         })}
       </View>
 
-      <Text style={[estilos.etiqueta, estilos.etiquetaPeso]}>PESO ACTUAL (OPCIONAL)</Text>
+      <Text style={[estilos.etiqueta, estilos.etiquetaSeparada]}>PESO ACTUAL (OPCIONAL)</Text>
       <View dataSet={{ campoFoco: 'true' }} style={estilos.control}>
         <TextInput
           accessibilityLabel="Peso actual en kilogramos"
@@ -100,6 +101,23 @@ export function CamposObjetivoPeso({
       <Text style={estilos.ayuda}>
         Es tu primera medición: con ella arranca tu gráfica de progreso.
       </Text>
+
+      <Text style={[estilos.etiqueta, estilos.etiquetaSeparada]}>TALLA (CM)</Text>
+      <View dataSet={{ campoFoco: 'true' }} style={estilos.control}>
+        <TextInput
+          accessibilityLabel="Talla en centímetros"
+          editable={!deshabilitado}
+          inputMode="numeric"
+          keyboardType="number-pad"
+          onChangeText={alCambiarTalla}
+          placeholder="Ej. 168"
+          placeholderTextColor={colors.textMuted}
+          style={estilos.entrada}
+          value={talla}
+        />
+        <Text style={estilos.sufijo}>cm</Text>
+      </View>
+      <Text style={estilos.ayuda}>Opcional, en centímetros. Con ella calculamos tu IMC.</Text>
     </View>
   );
 }
@@ -115,7 +133,7 @@ const estilos = StyleSheet.create({
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
-  etiquetaPeso: {
+  etiquetaSeparada: {
     marginTop: spacing.sm,
   },
   opciones: {

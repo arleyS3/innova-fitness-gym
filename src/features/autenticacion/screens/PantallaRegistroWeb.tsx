@@ -10,8 +10,14 @@ import { obtenerClienteSupabase } from '@/services/supabaseClient';
 import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 
 import { VitrinaAccesoWeb } from '../components/VitrinaAccesoWeb';
+import { CamposObjetivoPeso } from '../components/CamposObjetivoPeso';
 import { SupabaseAutenticacionRepository } from '../data/SupabaseAutenticacionRepository';
-import { esquemaDatosRegistro } from '../domain/credencialesRegistro';
+import {
+  esquemaDatosRegistro,
+  interpretarPesoInicial,
+  interpretarTalla,
+  type ObjetivoPeso,
+} from '../domain/credencialesRegistro';
 import { mensajeErrorRegistro } from '../domain/mensajeErrorRegistro';
 import { claveConsultaUsuarioActual } from '../hooks/useUsuarioActual';
 
@@ -21,8 +27,10 @@ const AVISO_CONFIRMACION = 'Revisá tu correo para confirmar tu cuenta antes de 
  * Alta de socio en el navegador.
  *
  * Misma validación, mismos textos y mismo destino que `PantallaRegistro` del móvil, con la
- * composición de la vitrina editorial (`design/login-web/04-registro.html`). El alta por correo es
- * solo para socios: las cuentas de coach, administración y personal las crea el gimnasio.
+ * composición de la vitrina editorial (`design/login-web/04-registro.html`). Pide los mismos
+ * datos corporales opcionales que el alta móvil —objetivo, peso inicial y talla— para que el
+ * progreso y el IMC funcionen desde el primer día. El alta por correo es solo para socios: las
+ * cuentas de coach, administración y personal las crea el gimnasio.
  *
  * La pantalla móvil no se modifica; esta versión se resuelve únicamente en web.
  *
@@ -38,9 +46,14 @@ export function PantallaRegistroWeb() {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
+  const [objetivo, setObjetivo] = useState<ObjetivoPeso | null>(null);
+  const [peso, setPeso] = useState('');
+  const [talla, setTalla] = useState('');
   const router = useRouter();
   const cache = useQueryClient();
-  // Mismo esquema que valida el envío: si falta algo, la acción queda deshabilitada.
+  // Mismo esquema que valida el envío: si falta algo, la acción queda deshabilitada. Los datos
+  // corporales no entran acá para que un valor opcional inválido no apague el botón sin explicar
+  // por qué: el envío los valida y muestra su mensaje.
   const formularioCompleto = esquemaDatosRegistro.safeParse({
     nombreCompleto: nombre,
     correo,
@@ -57,6 +70,9 @@ export function PantallaRegistroWeb() {
       correo,
       contrasena,
       confirmarContrasena: confirmacion,
+      objetivoPeso: objetivo ?? undefined,
+      pesoKg: interpretarPesoInicial(peso),
+      tallaCm: interpretarTalla(talla),
     });
 
     if (!resultado.success) {
@@ -73,6 +89,11 @@ export function PantallaRegistroWeb() {
         resultado.data.correo,
         resultado.data.contrasena,
         Linking.createURL('auth/email-confirmation'),
+        {
+          objetivoPeso: resultado.data.objetivoPeso,
+          pesoKg: resultado.data.pesoKg,
+          tallaCm: resultado.data.tallaCm,
+        },
       );
 
       if (registro.requiereConfirmacion) {
@@ -201,6 +222,18 @@ export function PantallaRegistroWeb() {
         </View>
       </CampoConEtiqueta>
 
+      <View style={estilos.camposCorporales}>
+        <CamposObjetivoPeso
+          alCambiarObjetivo={setObjetivo}
+          alCambiarPeso={setPeso}
+          alCambiarTalla={setTalla}
+          deshabilitado={cargando}
+          objetivo={objetivo}
+          peso={peso}
+          talla={talla}
+        />
+      </View>
+
       {error ? (
         <Text accessibilityLiveRegion="polite" style={estilos.error}>
           {error}
@@ -257,6 +290,9 @@ const estilos = StyleSheet.create({
   },
   campo: {
     marginTop: spacing.sm,
+  },
+  camposCorporales: {
+    marginTop: spacing.lg,
   },
   control: {
     position: 'relative',
