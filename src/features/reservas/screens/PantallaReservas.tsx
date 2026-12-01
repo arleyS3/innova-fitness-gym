@@ -427,8 +427,9 @@ export function PantallaReservas() {
                         imagenUrl={clasesPorSesion.get(reserva.sesionId)?.imagenUrl ?? null}
                         proxima
                         reserva={reserva}
-                      />
-                      <AvisoCancelacion horas={politicaQuery.data} reserva={reserva} />
+                      >
+                        <AvisoCancelacion horas={politicaQuery.data} reserva={reserva} />
+                      </TarjetaReserva>
                     </View>
                   ))}
                 </View>
