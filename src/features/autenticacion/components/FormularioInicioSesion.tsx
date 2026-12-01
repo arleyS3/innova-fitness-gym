@@ -95,7 +95,7 @@ export function FormularioInicioSesion({
       </View>
 
       <CampoConEtiqueta etiqueta="Correo electrónico" error={errores.correo}>
-        <View style={estilos.campo}>
+        <View dataSet={{ campoFoco: 'true' }} style={estilos.campo}>
           <Image
             accessible={false}
             source={require('../../../../assets/icons/correo.png')}
@@ -122,7 +122,7 @@ export function FormularioInicioSesion({
 
       <View style={estilos.campoContrasena}>
         <CampoConEtiqueta etiqueta="Contraseña" error={errores.contrasena}>
-          <View style={estilos.campo}>
+          <View dataSet={{ campoFoco: 'true' }} style={estilos.campo}>
             <TextInput
               ref={referenciaContrasena}
               accessibilityLabel="Contraseña"

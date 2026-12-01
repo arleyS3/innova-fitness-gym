@@ -130,7 +130,7 @@ export function PantallaRegistro() {
           <Text style={s.etiqueta}>{label}</Text>
           {hint ? <Text style={[s.hint, hintEsError && s.hintError]}>{hint}</Text> : null}
         </View>
-        <View style={s.control}>
+        <View dataSet={{ campoFoco: 'true' }} style={s.control}>
           <TextInput
             accessibilityLabel={label}
             autoCapitalize={secreto || label === 'Correo electrónico' ? 'none' : 'words'}
@@ -333,7 +333,7 @@ const s = StyleSheet.create({
     color: colors.successBright,
   },
   hintError: { color: colors.danger },
-  control: { position: 'relative' },
+  control: { position: 'relative', borderRadius: radii.sm },
   inputIcon: { position: 'absolute', right: 16 },
   iconButton: {
     position: 'absolute',

@@ -24,11 +24,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppProviders } from '@/providers/AppProviders';
+import { aplicarEstiloDeFoco } from '@/theme/focoWeb';
 import { aplicarEstiloDeScroll } from '@/theme/scrollWeb';
 import { colors } from '@/theme';
 
 WebBrowser.maybeCompleteAuthSession();
 aplicarEstiloDeScroll();
+aplicarEstiloDeFoco();
 
 export { ErrorBoundary } from 'expo-router';
 

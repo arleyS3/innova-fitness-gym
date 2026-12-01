@@ -144,8 +144,8 @@ test('calidad.yml corre una vez por pull request y una vez por commit en main', 
 
   assert.equal(
     contenido.match(/^\s*runs-on:/gm)?.length,
-    2,
-    'calidad.yml necesita exactamente dos `runs-on:`, uno por trabajo (`calidad` y `visual`). Si agregaste un trabajo a propósito, actualizá esta prueba.',
+    3,
+    'calidad.yml necesita exactamente tres `runs-on:`, uno por trabajo (`calidad`, `base-de-datos` y `visual`). Si agregaste un trabajo a propósito, actualizá esta prueba.',
   );
 });
 
