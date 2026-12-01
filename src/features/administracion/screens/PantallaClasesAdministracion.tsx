@@ -565,20 +565,6 @@ const estilos = StyleSheet.create({
     fontFamily: typography.label.fontFamily,
     fontSize: typography.label.fontSize,
   },
-  botonFila: {
-    borderColor: colors.divider,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    justifyContent: 'center',
-    minHeight: 36,
-    paddingHorizontal: spacing.smPlus,
-  },
-  botonPresionado: { opacity: 0.8 },
-  botonFilaTexto: {
-    color: colors.textSecondary,
-    fontFamily: typography.button.fontFamily,
-    fontSize: typography.label.fontSize,
-  },
   editor: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.divider,

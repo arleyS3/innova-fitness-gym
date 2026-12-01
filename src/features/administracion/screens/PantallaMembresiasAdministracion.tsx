@@ -656,9 +656,6 @@ const estilos = StyleSheet.create({
   pestanaTextoActivo: {
     color: colors.text,
   },
-  separador: {
-    marginTop: spacing.lg,
-  },
   subtitulo: {
     ...typography.subtitle,
     color: colors.text,
