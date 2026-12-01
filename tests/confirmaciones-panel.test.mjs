@@ -82,6 +82,14 @@ const COACHES = sinEspacios(
 /** Pantalla del equipo: T2. */
 const EQUIPO = sinEspacios(leer('src/features/administracion/screens/PantallaEquipo.tsx'));
 
+/** Pantalla de agenda: T3. */
+const AGENDA = sinEspacios(
+  leer('src/features/administracion/screens/PantallaAgendaAdministracion.tsx'),
+);
+
+/** Pantalla de roles y permisos: T4. */
+const ROLES = sinEspacios(leer('src/features/administracion/screens/PantallaRolesPermisos.tsx'));
+
 /**
  * Recorta el trozo de fuente que va de una marca a otra.
  *
@@ -298,6 +306,246 @@ test('T2: el estado pendiente del equipo se limpia cuando la mutación tiene éx
     bloque,
     /onSuccess: \(\) => \{.*?completar\(\);/,
     'el éxito de la mutación descarta la acción pendiente',
+  );
+});
+
+test('T3: cancelar una sesión de la agenda pasa por el diálogo y no por la fila', () => {
+  exigirModalDialogoImportado(AGENDA);
+
+  assert.equal(contar(AGENDA, /<ModalDialogo\b/g), 1, 'la pantalla dibuja un único diálogo');
+  assert.ok(
+    AGENDA.indexOf('<ModalDialogo') > AGENDA.indexOf('agruparPorDia(sesiones.data ?? []).map('),
+    'el diálogo vive en la raíz de la pantalla, no adentro de la fila',
+  );
+  assert.match(
+    AGENDA,
+    /const \[sesionACancelar, setSesionACancelar\] = useState<SesionAgenda \| null>\(null\);/,
+    'el diálogo guarda la sesión entera: el mensaje nombra clase, día y hora',
+  );
+
+  // La confirmación inline de la fila desaparece: ni estado `confirmando` ni «Confirmar»/«Volver».
+  assert.doesNotMatch(AGENDA, /confirmando/, 'el estado de la confirmación inline ya no existe');
+  assert.doesNotMatch(AGENDA, />Confirmar</, 'la fila ya no dibuja su propio «Confirmar»');
+
+  const botonDeFila = AGENDA.match(
+    /<Pressable accessibilityLabel=\{`Cancelar la sesión de \$\{sesion\.claseNombre\}`\}[\s\S]*?<\/Pressable>/,
+  )?.[0];
+
+  assert.ok(botonDeFila, 'la fila de la sesión conserva su botón de cancelar, con texto');
+  assert.match(
+    botonDeFila,
+    /onPress=\{\(\) => setSesionACancelar\(sesion\)\}/,
+    'el botón de la fila abre el diálogo en vez de mutar',
+  );
+  assert.doesNotMatch(
+    botonDeFila,
+    /cancelarSesion\.mutate/,
+    'la fila no puede cancelar la sesión de un toque',
+  );
+  assert.equal(
+    contar(AGENDA, /cancelarSesion\.mutate\(/g),
+    1,
+    'la cancelación de la sesión se llama una sola vez, desde la acción confirmada',
+  );
+});
+
+test('T3: el diálogo de la agenda espera la mutación, usa el tono de error y cierra sin mutar', () => {
+  const etiqueta = dialogo(AGENDA);
+
+  assert.match(
+    etiqueta,
+    /tono="error"/,
+    'cancelar una sesión con reservas tomadas es irreversible: tono de error',
+  );
+  assert.match(
+    etiqueta,
+    /cargando: cancelarSesion\.isPending/,
+    'la acción primaria muestra la carga mientras la mutación corre',
+  );
+  assert.match(
+    etiqueta,
+    /alPresionar: confirmarCancelacion/,
+    'la acción primaria confirma la cancelación pendiente',
+  );
+  assert.match(etiqueta, /alCerrar=\{cerrarCancelacion\}/, 'cerrar con fondo o atrás no muta');
+  assert.match(etiqueta, /titulo: 'VOLVER', variante: 'secundario'/, 'la salida es secundaria');
+  assert.match(etiqueta, /visible=\{sesionACancelar !== null\}/, 'el diálogo sigue al estado');
+  assert.match(
+    etiqueta,
+    /titulo: 'SÍ, CANCELAR SESIÓN'/,
+    'la acción destructiva conserva su texto',
+  );
+  assert.doesNotMatch(etiqueta, /BotonIcono/, 'la acción destructiva nunca es un ícono suelto');
+
+  // El mensaje nombra la clase, el día y la hora de la sesión elegida.
+  assert.match(etiqueta, /sesionACancelar\.claseNombre/, 'el mensaje nombra la clase');
+  assert.match(
+    etiqueta,
+    /FORMATO_DIA\.format\(new Date\(sesionACancelar\.inicio\)\)/,
+    'el mensaje nombra el día de la sesión',
+  );
+  assert.match(
+    etiqueta,
+    /FORMATO_HORA\.format\(new Date\(sesionACancelar\.inicio\)\)/,
+    'el mensaje nombra la hora de la sesión',
+  );
+});
+
+test('T3: el estado de la cancelación de la agenda se limpia al tener éxito', () => {
+  const bloque = seccion(AGENDA, 'const confirmarCancelacion', 'const cerrar = () => {');
+
+  assert.match(bloque, /cancelarSesion\.mutate\(/, 'confirmar dispara la mutación');
+  assert.match(
+    bloque,
+    /onSuccess: \(\) => \{.*?setSesionACancelar\(null\);/,
+    'el éxito de la mutación descarta la sesión pendiente',
+  );
+  assert.match(
+    bloque,
+    /if \(sesionACancelar === null \|\| cancelarSesion\.isPending\)/,
+    'la acción primaria no se puede repetir mientras corre la mutación',
+  );
+});
+
+test('T3: cerrar el diálogo de la agenda no muta nada', () => {
+  const bloque = seccion(AGENDA, 'const cerrarCancelacion', 'const confirmarCancelacion');
+
+  assert.match(bloque, /setSesionACancelar\(null\)/, 'cerrar limpia la sesión pendiente');
+  assert.doesNotMatch(bloque, /mutate\(/, 'cerrar no dispara ninguna mutación');
+});
+
+test('T3: PRESERVE: la agenda sigue editando, abriendo cupos y programando sesiones', () => {
+  assert.match(
+    AGENDA,
+    /etiqueta=\{`Editar la sesión de \$\{sesion\.claseNombre\}`\}/,
+    'editar la sesión sigue en su BotonIcono',
+  );
+  assert.match(
+    AGENDA,
+    /etiqueta=\{`Abrir cupos de la sesión de \$\{sesion\.claseNombre\}`\}/,
+    'abrir cupos sigue en su BotonIcono',
+  );
+  assert.match(AGENDA, /crear\.mutate\(validacion\.valor/, 'programar sigue creando la sesión');
+  assert.match(AGENDA, /actualizarSesion\.mutate\(/, 'editar sigue guardando la sesión');
+  assert.match(
+    AGENDA,
+    /\{cancelarSesion\.error \? \(/,
+    'el error de la cancelación sigue visible en la pantalla',
+  );
+});
+
+test('T4: eliminar un rol pasa por el diálogo y no se dispara de un toque', () => {
+  exigirModalDialogoImportado(ROLES);
+
+  assert.equal(contar(ROLES, /<ModalDialogo\b/g), 1, 'la pantalla dibuja un único diálogo');
+  assert.ok(
+    ROLES.indexOf('<ModalDialogo') > ROLES.indexOf('roles.map((rol) => {'),
+    'el diálogo vive en la raíz de la pantalla, no adentro de la fila',
+  );
+  assert.match(
+    ROLES,
+    /const \[rolAEliminar, setRolAEliminar\] = useState<RolPanel \| null>\(null\);/,
+    'el diálogo guarda el rol entero: el mensaje lo nombra y cuenta sus personas',
+  );
+
+  const botonDeEliminar = ROLES.match(
+    /<Pressable accessibilityLabel=\{`Eliminar \$\{elegido\.nombre\}`\}[\s\S]*?<\/Pressable>/,
+  )?.[0];
+
+  assert.ok(botonDeEliminar, 'el detalle del rol conserva su botón de eliminar, con texto');
+  assert.match(
+    botonDeEliminar,
+    /<Text style=\{estilos\.botonSecundarioTexto\}>Eliminar<\/Text>/,
+    '«Eliminar» conserva su texto: es la acción destructiva de la fila y ahora abre el diálogo',
+  );
+  assert.match(
+    botonDeEliminar,
+    /onPress=\{abrirEliminar\}/,
+    'el botón del detalle abre el diálogo en vez de mutar',
+  );
+  assert.doesNotMatch(
+    botonDeEliminar,
+    /eliminar\.mutate/,
+    'el botón no puede borrar el rol de un toque',
+  );
+  assert.equal(
+    contar(ROLES, /eliminar\.mutate\(/g),
+    1,
+    'la eliminación del rol se llama una sola vez, desde la acción confirmada',
+  );
+});
+
+test('T4: el diálogo de roles espera la mutación, usa el tono de error y cierra sin mutar', () => {
+  const etiqueta = dialogo(ROLES);
+
+  assert.match(etiqueta, /tono="error"/, 'borrar un rol es irreversible: tono de error');
+  assert.match(
+    etiqueta,
+    /cargando: eliminar\.isPending/,
+    'la acción primaria muestra la carga mientras la mutación corre',
+  );
+  assert.match(
+    etiqueta,
+    /alPresionar: confirmarEliminacion/,
+    'la acción primaria confirma la eliminación pendiente',
+  );
+  assert.match(etiqueta, /alCerrar=\{cerrarEliminacion\}/, 'cerrar con fondo o atrás no muta');
+  assert.match(etiqueta, /titulo: 'VOLVER', variante: 'secundario'/, 'la salida es secundaria');
+  assert.match(etiqueta, /visible=\{rolAEliminar !== null\}/, 'el diálogo sigue al estado');
+  assert.match(etiqueta, /titulo: 'ELIMINAR ROL'/, 'la acción destructiva conserva su texto');
+  assert.doesNotMatch(etiqueta, /BotonIcono/, 'la acción destructiva nunca es un ícono suelto');
+
+  // El mensaje nombra el rol elegido y cuántas personas lo tienen asignado.
+  assert.match(etiqueta, /rolAEliminar\.nombre/, 'el mensaje nombra el rol');
+  assert.match(etiqueta, /rolAEliminar\.personas/, 'el mensaje cuenta las personas asignadas');
+});
+
+test('T4: el estado de la eliminación del rol se limpia al tener éxito', () => {
+  const bloque = seccion(ROLES, 'const confirmarEliminacion', 'const abrirRenombrar');
+
+  assert.match(bloque, /eliminar\.mutate\(/, 'confirmar dispara la mutación');
+  assert.match(
+    bloque,
+    /onSuccess: \(\) => \{.*?setRolAEliminar\(null\);/,
+    'el éxito de la mutación descarta el rol pendiente',
+  );
+  assert.match(
+    bloque,
+    /if \(rolAEliminar === null \|\| eliminar\.isPending\)/,
+    'la acción primaria no se puede repetir mientras corre la mutación',
+  );
+});
+
+test('T4: cerrar el diálogo de roles no muta nada', () => {
+  const bloque = seccion(ROLES, 'const cerrarEliminacion', 'const confirmarEliminacion');
+
+  assert.match(bloque, /setRolAEliminar\(null\)/, 'cerrar limpia el rol pendiente');
+  assert.doesNotMatch(bloque, /mutate\(/, 'cerrar no dispara ninguna mutación');
+});
+
+test('T4: S3: el error de la eliminación del rol se ve en la pantalla', () => {
+  assert.match(
+    ROLES,
+    /const errorVisible = error\?\.message \?\? alternar\.error\?\.message \?\? eliminar\.error\?\.message \?\? null;/,
+    'el bloque de error de la pantalla muestra el rechazo del servidor al borrar',
+  );
+  assert.match(
+    ROLES,
+    /<Text style=\{estilos\.textoError\}>\{errorVisible\}<\/Text>/,
+    'el bloque de error de la pantalla sigue mostrando su mensaje y su reintento',
+  );
+  assert.match(ROLES, /onPress=\{\(\) => void recargar\(\)\}/, 'el reintento del bloque sigue ahí');
+});
+
+test('T4: PRESERVE: roles sigue creando, renombrando y alternando capacidades', () => {
+  assert.match(ROLES, /onPress=\{abrirAlta\}/, 'el alta sigue abriendo su modal');
+  assert.match(ROLES, /crear\.mutate\(validacion\.valor/, 'el alta sigue creando el rol');
+  assert.match(ROLES, /renombrar\.mutate\(/, 'renombrar sigue guardando el nombre');
+  assert.match(ROLES, /alternar\.mutate\(\{/, 'los interruptores siguen cambiando capacidades');
+  assert.match(
+    ROLES,
+    /disabled=\{\s*!puedeEliminarRol\(\{/,
+    'el botón de eliminar sigue bloqueado para roles de sistema o con personas',
   );
 });
 

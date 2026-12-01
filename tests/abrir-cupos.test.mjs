@@ -199,16 +199,29 @@ test('editar una sesión es un botón de icono con su nombre accesible', () => {
   assert.doesNotMatch(texto, />Editar<\/Text>/, '«Editar» ya no se dibuja como texto');
 });
 
-test('las acciones destructivas y de confirmación siguen dibujándose con texto', () => {
-  const texto = sinEspacios(PANTALLA_AGENDA);
+test('las acciones destructivas siguen con texto: «Cancelar» en la fila y las dos acciones del diálogo', () => {
+  const agenda = sinEspacios(PANTALLA_AGENDA);
 
-  for (const accion of ['Cancelar', 'Confirmar', 'Volver']) {
-    assert.match(
-      texto,
-      new RegExp(`>${accion}</Text>`),
-      `«${accion}» conserva su texto: es una acción destructiva o ambigua`,
-    );
-  }
+  assert.match(
+    agenda,
+    />Cancelar<\/Text>/,
+    '«Cancelar» conserva su texto: es la acción destructiva que sigue en la fila',
+  );
+  assert.match(
+    agenda,
+    /titulo: 'SÍ, CANCELAR SESIÓN'/,
+    'confirmar conserva su texto: ahora es la acción primaria del diálogo, ya no un botón inline en la fila',
+  );
+  assert.match(
+    agenda,
+    /titulo: 'VOLVER', variante: 'secundario'/,
+    '«Volver» conserva su texto: es la salida secundaria del diálogo, no un botón de la fila',
+  );
+  assert.doesNotMatch(
+    agenda,
+    />Confirmar</,
+    'la fila ya no dibuja «Confirmar»: la confirmación de cancelar sesión pasó al diálogo',
+  );
 });
 
 test('la pantalla valida el monto, muestra la carga y el mensaje del servidor', () => {
