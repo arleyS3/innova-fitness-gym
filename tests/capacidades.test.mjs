@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   CAPACIDADES,
+  MODULOS,
   ROLES_SISTEMA,
   capacidadesDeRoles,
   esRolSistema,
@@ -17,7 +18,6 @@ test('la administración tiene todas las capacidades y ve todos los módulos', (
   assert.deepEqual(modulosVisibles(capacidades), [
     'hoy',
     'membresias',
-    'socios',
     'clases',
     'agenda',
     'equipo',
@@ -26,16 +26,32 @@ test('la administración tiene todas las capacidades y ve todos los módulos', (
   ]);
 });
 
-test('recepción ve mostrador, membresías, socios y catálogo de lectura, pero no equipo', () => {
+test('socios no es un módulo: Membresías es la única pantalla de socios', () => {
+  assert.equal(
+    modulosVisibles(capacidadesDeRoles(['admin'])).includes('socios'),
+    false,
+    'socios era un módulo fantasma con la misma capacidad que Membresías',
+  );
+  assert.equal(
+    MODULOS.some((modulo) => modulo.id === 'socios'),
+    false,
+  );
+});
+
+test('ningún módulo repite las capacidades de otro', () => {
+  const firmas = MODULOS.map((modulo) => [...modulo.capacidades].sort().join(','));
+
+  assert.equal(
+    new Set(firmas).size,
+    firmas.length,
+    'dos módulos con las mismas capacidades abren siempre a la vez y uno de los dos sobra',
+  );
+});
+
+test('recepción ve mostrador, membresías y catálogo de lectura, pero no equipo', () => {
   const capacidades = capacidadesDeRoles(['staff']);
 
-  assert.deepEqual(modulosVisibles(capacidades), [
-    'hoy',
-    'membresias',
-    'socios',
-    'clases',
-    'agenda',
-  ]);
+  assert.deepEqual(modulosVisibles(capacidades), ['hoy', 'membresias', 'clases', 'agenda']);
   assert.equal(puede(capacidades, 'cobrar_membresia'), true);
   assert.equal(puede(capacidades, 'editar_catalogo'), false);
   assert.equal(puede(capacidades, 'gestionar_equipo'), false);

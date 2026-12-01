@@ -1,5 +1,7 @@
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
 
+import type { CobroExportable } from '../domain/cobrosExportables';
+
 /** Resumen de ingresos de un mes. */
 export type ResumenIngresos = {
   /** Cantidad de cobros confirmados. */
@@ -87,5 +89,67 @@ export async function ingresosPorPlan(mes?: string): Promise<IngresoPorPlan[]> {
     plan: fila.plan,
     cobros: fila.cobros ?? 0,
     monto: numero(fila.monto),
+  }));
+}
+
+/** Fila cruda de `detalle_cobros_mes`. */
+type FilaCobro = {
+  socio: string | null;
+  plan: string | null;
+  monto: string | number | null;
+  metodo: string | null;
+  fecha: string | null;
+  estado: string | null;
+};
+
+/**
+ * Fallo de la lectura del detalle de cobros.
+ *
+ * Conserva el código de PostgREST además del mensaje: quien exporta necesita saber si la función
+ * todavía no existe en el proyecto y el texto crudo del servidor no se lo dice.
+ */
+export class ErrorDetalleCobros extends Error {
+  /** Código que devolvió PostgREST, si lo hubo. */
+  readonly codigo: string | null;
+
+  /**
+   * Crea el fallo con el mensaje y el código del servidor.
+   *
+   * @param mensaje - Texto que devolvió PostgREST.
+   * @param codigo - Código de PostgREST; `null` si la respuesta no lo traía.
+   */
+  constructor(mensaje: string, codigo: string | null) {
+    super(mensaje);
+    this.name = 'ErrorDetalleCobros';
+    this.codigo = codigo;
+  }
+}
+
+/**
+ * Trae el detalle de cobros del mes pedido para exportarlo.
+ *
+ * Lo resuelve `detalle_cobros_mes()`, que exige `exportar_reportes`. A diferencia del resumen,
+ * el detalle incluye todos los estados de pago: la columna `estado` viaja en el archivo para que
+ * un cobro anulado o pendiente se vea.
+ *
+ * @param mes - Primer día del mes, en ISO corto; sin valor usa el mes en curso.
+ * @returns Una fila por cobro, del más reciente al más antiguo.
+ */
+export async function detalleCobrosMes(mes?: string): Promise<CobroExportable[]> {
+  const { data, error } = await obtenerClienteSupabase().rpc('detalle_cobros_mes', {
+    p_mes: mes ?? null,
+  });
+
+  if (error) {
+    throw new ErrorDetalleCobros(error.message, error.code ?? null);
+  }
+
+  return ((data ?? []) as FilaCobro[]).map((fila) => ({
+    socio: fila.socio ?? 'Sin nombre',
+    plan: fila.plan ?? 'Sin plan',
+    monto: numero(fila.monto),
+    metodo: fila.metodo ?? '',
+    fecha: fila.fecha ?? '',
+    estado: fila.estado ?? '',
   }));
 }

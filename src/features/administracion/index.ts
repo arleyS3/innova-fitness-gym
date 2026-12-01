@@ -1,11 +1,16 @@
 export { PantallaAgendaAdministracion } from './screens/PantallaAgendaAdministracion';
 export { PantallaEquipo } from './screens/PantallaEquipo';
+export { PantallaHoy } from './screens/PantallaHoy';
 export { PantallaClasesAdministracion } from './screens/PantallaClasesAdministracion';
 export { PantallaCoachesAdministracion } from './screens/PantallaCoachesAdministracion';
 export { PantallaMembresiasAdministracion } from './screens/PantallaMembresiasAdministracion';
 export { PantallaReportes } from './screens/PantallaReportes';
 export { PantallaRolesPermisos } from './screens/PantallaRolesPermisos';
-export { useCrearSesiones, useSesionesAgenda } from './hooks/useAgendaAdministracion';
+export {
+  useAbrirCupos,
+  useCrearSesiones,
+  useSesionesAgenda,
+} from './hooks/useAgendaAdministracion';
 export { useClasesAdministracion, useGuardarClase } from './hooks/useClasesAdministracion';
 export { useCoachesAdministracion, useCrearCoach } from './hooks/useCoachesAdministracion';
 export { useGuardarPlan, usePlanesAdministracion } from './hooks/usePlanesAdministracion';
@@ -27,7 +32,9 @@ export {
   useQuitarRol,
 } from './hooks/useEquipo';
 export { claveReportes, useReportes } from './hooks/useReportes';
+export { useExportarCobros } from './hooks/useExportarCobros';
 export { useRolAdministracion } from './hooks/useRolAdministracion';
+export { claveHoy, useHoy } from './hooks/useHoy';
 export { useRolesPersonales } from './hooks/useRolesPersonales';
 export { calcularDestinoInicial } from './domain/destinoInicial';
 export { useCobrarMembresia, useSociosMembresia } from './hooks/useSociosMembresia';

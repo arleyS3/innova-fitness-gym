@@ -3,16 +3,16 @@ import test from 'node:test';
 
 import { calcularDestinoInicial } from '../src/features/administracion/domain/destinoInicial.ts';
 
-test('la administración entra al panel desde web', () => {
-  assert.equal(calcularDestinoInicial('web', ['admin']), '/administracion/clases');
+test('la administración entra a Hoy desde web', () => {
+  assert.equal(calcularDestinoInicial('web', ['admin']), '/administracion/hoy');
 });
 
-test('recepción entra al panel desde web', () => {
-  assert.equal(calcularDestinoInicial('web', ['staff']), '/administracion/clases');
+test('recepción entra a Hoy desde web', () => {
+  assert.equal(calcularDestinoInicial('web', ['staff']), '/administracion/hoy');
 });
 
-test('una cuenta con los dos roles de personal entra al panel desde web', () => {
-  assert.equal(calcularDestinoInicial('web', ['admin', 'staff']), '/administracion/clases');
+test('una cuenta con los dos roles de personal entra a Hoy desde web', () => {
+  assert.equal(calcularDestinoInicial('web', ['admin', 'staff']), '/administracion/hoy');
 });
 
 test('un coach entra a su clase desde web', () => {
