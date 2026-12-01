@@ -35,6 +35,7 @@ export default function LayoutSocio() {
       <Stack.Screen name="membresia" options={{ title: 'Membresía' }} />
       <Stack.Screen name="acceso-qr" options={{ headerShown: false }} />
       <Stack.Screen name="notificaciones" options={{ title: 'Notificaciones' }} />
+      <Stack.Screen name="configuracion-cuenta" options={{ title: 'Configuración de cuenta' }} />
       <Stack.Screen name="reserva-confirmada" options={{ headerShown: false }} />
     </Stack>
   );
