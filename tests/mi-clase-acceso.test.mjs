@@ -14,14 +14,15 @@ test('una cuenta con coach y otro rol conserva el acceso', () => {
   assert.deepEqual(resolverAccesoMiClase('ios', ['coach', 'admin']), { tipo: 'permitido' });
 });
 
-test('la administración no abre mi clase y vuelve a su panel', () => {
+test('la administración no abre mi clase y vuelve al panel, que aterriza en Hoy', () => {
+  // El panel entra por su mesa de trabajo del día: Hoy es el primer módulo que se abre.
   assert.deepEqual(resolverAccesoMiClase('web', ['admin']), {
     tipo: 'redirigir',
-    destino: '/administracion/clases',
+    destino: '/administracion/hoy',
   });
   assert.deepEqual(resolverAccesoMiClase('web', ['staff']), {
     tipo: 'redirigir',
-    destino: '/administracion/clases',
+    destino: '/administracion/hoy',
   });
 });
 

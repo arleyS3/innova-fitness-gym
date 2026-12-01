@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   capacidadesDeRoles,
@@ -8,17 +11,19 @@ import {
   modulosDelPanelConCapacidades,
 } from '../src/features/administracion/domain/capacidades.ts';
 
-test('la administración ve los módulos del catálogo', () => {
+const RAIZ_APP = fileURLToPath(new URL('../src/app', import.meta.url));
+
+test('la administración ve los módulos del catálogo, empezando por Hoy', () => {
   assert.deepEqual(
     modulosDelPanel(['admin']).map((modulo) => modulo.etiqueta),
-    ['Membresías', 'Clases', 'Agenda', 'Equipo', 'Roles y permisos', 'Reportes'],
+    ['Hoy', 'Membresías', 'Clases', 'Agenda', 'Equipo', 'Roles y permisos', 'Reportes'],
   );
 });
 
-test('recepción ve el catálogo y la agenda, pero no los permisos', () => {
+test('recepción ve el mostrador y el catálogo, pero no los permisos', () => {
   assert.deepEqual(
     modulosDelPanel(['staff']).map((modulo) => modulo.etiqueta),
-    ['Membresías', 'Clases', 'Agenda'],
+    ['Hoy', 'Membresías', 'Clases', 'Agenda'],
   );
 });
 
@@ -43,10 +48,11 @@ test('un rol nuevo con las capacidades de recepción ve los mismos módulos', ()
   );
 });
 
-test('los módulos sin ruta todavía no se ofrecen en la barra', () => {
+test('la barra lateral ofrece exactamente las rutas que existen', () => {
   const rutas = modulosDelPanel(['admin']).map((modulo) => modulo.ruta);
 
   assert.deepEqual(rutas, [
+    '/administracion/hoy',
     '/administracion/membresias',
     '/administracion/clases',
     '/administracion/agenda',
@@ -54,9 +60,17 @@ test('los módulos sin ruta todavía no se ofrecen en la barra', () => {
     '/administracion/permisos',
     '/administracion/reportes',
   ]);
+
+  for (const ruta of rutas) {
+    assert.ok(
+      existsSync(path.join(RAIZ_APP, `${ruta}.tsx`)),
+      `la barra lateral no puede ofrecer ${ruta} sin una ruta que la resuelva`,
+    );
+  }
 });
 
 test('cada ruta del panel se asocia a su módulo', () => {
+  assert.equal(moduloDeRuta('/administracion/hoy'), 'hoy');
   assert.equal(moduloDeRuta('/administracion/equipo'), 'equipo');
   assert.equal(moduloDeRuta('/administracion/permisos'), 'permisos');
   assert.equal(moduloDeRuta('/administracion/reportes'), 'reportes');
@@ -66,4 +80,5 @@ test('cada ruta del panel se asocia a su módulo', () => {
 test('una ruta ajena al panel no tiene módulo', () => {
   assert.equal(moduloDeRuta('/perfil'), null);
   assert.equal(moduloDeRuta('/administracion'), null);
+  assert.equal(moduloDeRuta('/administracion/socios'), null);
 });
