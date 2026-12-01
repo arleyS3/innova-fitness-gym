@@ -30,4 +30,7 @@ export interface ProgresoRepository {
 
   /** Registra una medición de peso del titular, con la fecha del momento. */
   registrarPeso(pesoKg: number): Promise<void>;
+
+  /** Define o actualiza el peso objetivo del titular, en kilogramos. */
+  guardarMetaPeso(pesoKg: number): Promise<void>;
 }

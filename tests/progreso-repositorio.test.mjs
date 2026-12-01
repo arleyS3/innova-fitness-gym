@@ -287,3 +287,62 @@ test('registrar peso sin sesión no escribe nada', async () => {
   );
   assert.equal(escribio, false);
 });
+
+/** Cliente falso que sólo registra los upsert de la meta de peso. */
+function crearClienteDeMetas({ usuario = { id: 'usuario-1' }, error = null } = {}) {
+  const escrituras = [];
+
+  return {
+    escrituras,
+    auth: { getUser: async () => ({ data: { user: usuario } }) },
+    from: (tabla) => ({
+      upsert: async (fila, opciones) => {
+        escrituras.push({ tabla, fila, opciones });
+
+        return { error };
+      },
+    }),
+  };
+}
+
+test('guardar la meta reusa la fila del titular con upsert y sin fecha del cliente', async () => {
+  const cliente = crearClienteDeMetas();
+
+  await new SupabaseProgresoRepository(cliente).guardarMetaPeso(68.44);
+
+  assert.equal(cliente.escrituras.length, 1);
+  assert.equal(cliente.escrituras[0].tabla, 'metas_peso');
+  assert.deepEqual(cliente.escrituras[0].fila, {
+    user_id: 'usuario-1',
+    peso_objetivo_kg: 68.4,
+  });
+  assert.equal(
+    cliente.escrituras[0].opciones.onConflict,
+    'user_id',
+    'la meta es una sola fila por titular: se reusa en lugar de acumular',
+  );
+  assert.deepEqual(
+    Object.keys(cliente.escrituras[0].fila).sort(),
+    ['peso_objetivo_kg', 'user_id'],
+    '`updated_at` lo pone el default del servidor, no el dispositivo',
+  );
+});
+
+test('definir la meta sin sesión no escribe nada', async () => {
+  const cliente = crearClienteDeMetas({ usuario: null });
+
+  await assert.rejects(
+    () => new SupabaseProgresoRepository(cliente).guardarMetaPeso(70),
+    ProgresoSinSesionError,
+  );
+  assert.equal(cliente.escrituras.length, 0);
+});
+
+test('propaga el error de Supabase al guardar la meta', async () => {
+  const cliente = crearClienteDeMetas({ error: { message: 'permiso denegado' } });
+
+  await assert.rejects(
+    () => new SupabaseProgresoRepository(cliente).guardarMetaPeso(70),
+    /permiso denegado/,
+  );
+});

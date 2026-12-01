@@ -232,4 +232,35 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
       throw new Error(error.message);
     }
   }
+
+  /**
+   * Define o actualiza el peso objetivo del titular en una sola fila.
+   *
+   * `metas_peso` tiene `user_id` como clave, así que el upsert reusa la fila de la persona en
+   * lugar de acumular metas viejas. `updated_at` no se envía: lo completa el default del
+   * servidor, igual que `medido_en` en las mediciones. La política RLS de la tabla impide
+   * escribir la meta de otra persona.
+   *
+   * @param pesoKg - Peso objetivo en kilogramos, ya validado por el dominio.
+   */
+  async guardarMetaPeso(pesoKg: number): Promise<void> {
+    const { data: authData } = await this.cliente.auth.getUser();
+    const usuarioId = authData.user?.id;
+
+    if (!usuarioId) {
+      throw new ProgresoSinSesionError();
+    }
+
+    const { error } = await this.cliente.from('metas_peso').upsert(
+      {
+        user_id: usuarioId,
+        peso_objetivo_kg: Math.round(pesoKg * 10) / 10,
+      },
+      { onConflict: 'user_id' },
+    );
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  }
 }
