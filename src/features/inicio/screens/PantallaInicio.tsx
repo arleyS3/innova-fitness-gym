@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import {
   Image,
   Pressable,
@@ -6,10 +6,11 @@ import {
   StyleSheet,
   Text,
   View,
+  type PressableProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, type Href } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Etiqueta } from '@/components/atoms/Etiqueta';
@@ -41,6 +42,24 @@ import { useResumenInicio } from '../hooks/useResumenInicio';
 
 /** El frame `28:986` deja 47 px entre el encabezado y la tarjeta de membresía. */
 const ESPACIO_SUPERIOR_HERO = 47;
+
+/**
+ * Props que el `Pressable` acepta en la web.
+ *
+ * react-native-web convierte `href` en un `<a>` real, pero los tipos de React Native todavía no
+ * declaran esa prop.
+ */
+type PropsPressableWeb = PressableProps & { children?: ReactNode; href?: Href };
+
+/**
+ * El `Pressable` con la prop web, sin cambiar el componente que se dibuja.
+ *
+ * El botón de avisos de la barra superior navega con esta prop. Envolverlo en un `Link asChild`
+ * clonaba el `Pressable` y descartaba su estilo de función, así que en web el botón perdía su caja
+ * de 44×44 y quedaba del tamaño del ícono. Con el `href` en el `Pressable`, el enlace es un `<a>`
+ * que conserva el estilo, el borde y el estado presionado del botón.
+ */
+const PressableWeb = Pressable as unknown as ComponentType<PropsPressableWeb>;
 
 /**
  * Inicio del socio según el frame `28:986`.
@@ -78,26 +97,25 @@ export function PantallaInicio() {
       <View style={estilos.pantalla}>
         <BarraSuperiorSocio
           acciones={
-            <Link asChild href="/notificaciones">
-              <Pressable
-                accessibilityLabel={
-                  hayAvisosSinLeer ? 'Notificaciones, tenés avisos sin leer' : 'Notificaciones'
-                }
-                accessibilityRole="link"
-                style={({ pressed }) => [
-                  estilosEscritorio.accionBarra,
-                  pressed && estilos.presionado,
-                ]}
-              >
-                <Image
-                  accessible={false}
-                  resizeMode="contain"
-                  source={require('../../../../assets/icons/inicio/notifications.png')}
-                  style={[estilosEscritorio.iconoBarra, { tintColor: colors.textSecondary }]}
-                />
-                {hayAvisosSinLeer ? <View style={estilosEscritorio.puntoAviso} /> : null}
-              </Pressable>
-            </Link>
+            <PressableWeb
+              accessibilityLabel={
+                hayAvisosSinLeer ? 'Notificaciones, tenés avisos sin leer' : 'Notificaciones'
+              }
+              accessibilityRole="link"
+              href="/notificaciones"
+              style={({ pressed }) => [
+                estilosEscritorio.accionBarra,
+                pressed && estilos.presionado,
+              ]}
+            >
+              <Image
+                accessible={false}
+                resizeMode="contain"
+                source={require('../../../../assets/icons/inicio/notifications.png')}
+                style={[estilosEscritorio.iconoBarra, { tintColor: colors.textSecondary }]}
+              />
+              {hayAvisosSinLeer ? <View style={estilosEscritorio.puntoAviso} /> : null}
+            </PressableWeb>
           }
           subtitulo="Tu resumen del gimnasio"
           titulo="Inicio"
