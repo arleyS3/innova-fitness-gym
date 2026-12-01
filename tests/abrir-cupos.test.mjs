@@ -63,10 +63,7 @@ test('rechaza lo que no es un número entero', () => {
 });
 
 test('la confirmación dice cuántos lugares se sumaron y con cuántos queda la sesión', () => {
-  assert.equal(
-    mensajeCuposAbiertos(1, 13),
-    'Se sumó 1 cupo extra: la sesión queda con 13 lugares',
-  );
+  assert.equal(mensajeCuposAbiertos(1, 13), 'Se sumó 1 cupo extra: la sesión queda con 13 lugares');
   assert.equal(
     mensajeCuposAbiertos(5, 15),
     'Se sumaron 5 cupos extra: la sesión queda con 15 lugares',
@@ -85,10 +82,7 @@ test('abre cupos con la función de la base y devuelve el cupo resultante', asyn
 
   const cupo = await abrirCuposSesion(cliente, 'sesion-1', 5);
 
-  assert.deepEqual(llamada, [
-    'abrir_cupos_sesion',
-    { p_sesion_id: 'sesion-1', p_cupos_extra: 5 },
-  ]);
+  assert.deepEqual(llamada, ['abrir_cupos_sesion', { p_sesion_id: 'sesion-1', p_cupos_extra: 5 }]);
   assert.equal(cupo, 15);
 });
 
@@ -141,7 +135,9 @@ const PANTALLA_AGENDA = leer(
 
 test('editar una sesión sigue abriendo el formulario con su cupo actual', () => {
   const texto = sinEspacios(PANTALLA_AGENDA);
-  const edicion = texto.match(/const abrirEdicionSesion = \(sesion: SesionAgenda\) => \{(.{0,300}?)\};/);
+  const edicion = texto.match(
+    /const abrirEdicionSesion = \(sesion: SesionAgenda\) => \{(.{0,300}?)\};/,
+  );
 
   assert.ok(edicion, 'no se encontró abrirEdicionSesion en la pantalla de agenda');
   assert.match(edicion[1], /setEditando\(sesion\)/);

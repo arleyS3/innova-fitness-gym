@@ -52,14 +52,8 @@ const rutaDominioHoy = '../src/features/administracion/domain/hoy.ts';
 const rutaCapacidades = '../src/features/administracion/domain/capacidades.ts';
 
 const { cargarTableroHoy } = await import(rutaRepositorioHoy);
-const {
-  cifrasDeHoy,
-  clasesDeHoy,
-  claveFechaLima,
-  colaDeHoy,
-  fechaDeHoy,
-  inicioDelDiaLima,
-} = await import(rutaDominioHoy);
+const { cifrasDeHoy, clasesDeHoy, claveFechaLima, colaDeHoy, fechaDeHoy, inicioDelDiaLima } =
+  await import(rutaDominioHoy);
 const { moduloDeRuta, modulosDelPanel } = await import(rutaCapacidades);
 
 /**
