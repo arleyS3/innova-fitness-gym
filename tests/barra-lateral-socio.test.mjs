@@ -4,15 +4,22 @@ import test from 'node:test';
 
 /**
  * La barra lateral del socio en web deja el acceso a Perfil en el pie —el bloque de cuenta— y
- * no lo repite como fila de navegación. La barra y el pie tienen JSX, React Native y el alias
- * `@/`, así que Node no los puede ejecutar fuera del empaquetador; por eso la prueba lee sus
- * fuentes y comprueba el contrato sobre ellas, igual que las otras pruebas de pantalla del repo.
+ * no lo repite como fila de navegación. El pie tiene dos piezas: el adaptador del socio
+ * (`CuentaSidebar`), que resuelve la sesión y la ruta, y la pieza visual compartida
+ * (`PieDeCuenta`), que dibuja el bloque y el botón de salir. Las tres tienen JSX, React Native y
+ * el alias `@/`, así que Node no las puede ejecutar fuera del empaquetador; por eso la prueba
+ * lee sus fuentes y comprueba el contrato sobre ellas, igual que las otras pruebas de pantalla
+ * del repo.
  */
 const FUENTE_BARRA = readFileSync(
   new URL('../src/components/organisms/BarraLateralSocio.tsx', import.meta.url),
   'utf8',
 );
 const FUENTE_PIE = readFileSync(
+  new URL('../src/components/organisms/PieDeCuenta.tsx', import.meta.url),
+  'utf8',
+);
+const FUENTE_ADAPTADOR = readFileSync(
   new URL('../src/features/perfil/components/CuentaSidebar.tsx', import.meta.url),
   'utf8',
 );
@@ -22,6 +29,9 @@ const BARRA = FUENTE_BARRA.replace(/\s+/g, ' ');
 
 /** La fuente del pie como una sola línea, para buscar sentencias completas. */
 const PIE = FUENTE_PIE.replace(/\s+/g, ' ');
+
+/** La fuente del adaptador del socio como una sola línea. */
+const ADAPTADOR = FUENTE_ADAPTADOR.replace(/\s+/g, ' ');
 
 /**
  * Devuelve el catálogo `GRUPOS` de la barra: la lista de destinos que se dibujan como filas.
@@ -81,6 +91,24 @@ function bloquesPressable(fuente) {
   assert.equal(pila.length, 0, 'todos los `Pressable` cierran en el archivo');
 
   return bloques.sort((uno, otro) => uno.inicio - otro.inicio);
+}
+
+/**
+ * Devuelve el bloque de contenido que comparten los dos caminos del pie: el presionable y el
+ * que no lo es. Es donde viven el avatar, el nombre y el detalle de la cuenta.
+ *
+ * @returns El bloque normalizado.
+ */
+function bloqueContenidoCuenta() {
+  const inicio = FUENTE_PIE.indexOf('const contenidoCuenta = (');
+
+  assert.notEqual(inicio, -1, 'el pie declara el contenido compartido de la cuenta');
+
+  const fin = FUENTE_PIE.indexOf('\n  );', inicio);
+
+  assert.notEqual(fin, -1, 'el contenido compartido de la cuenta cierra con `);`');
+
+  return FUENTE_PIE.slice(inicio, fin).replace(/\s+/g, ' ');
 }
 
 /**
@@ -154,11 +182,26 @@ test('el resto de la navegación sigue igual', () => {
 
 test('el pie abre Perfil al tocar el bloque de la cuenta', () => {
   const perfil = bloqueConEtiqueta(FUENTE_PIE, 'Abrir mi perfil');
+  const contenido = bloqueContenidoCuenta();
 
-  assert.match(perfil.texto, /navigate\('\/perfil'\)/, 'el bloque navega a la ruta del perfil');
-  assert.match(perfil.texto, /estilos\.avatar/, 'el bloque incluye la foto de la cuenta');
-  assert.match(perfil.texto, /estilos\.nombre/, 'el bloque incluye el nombre de la cuenta');
-  assert.match(perfil.texto, /estilos\.detalle/, 'el bloque incluye el plan de la cuenta');
+  assert.match(
+    perfil.texto,
+    /onPress=\{alAbrirPerfil\}/,
+    'el bloque de la cuenta llama al callback que recibe por prop',
+  );
+  assert.match(
+    perfil.texto,
+    /\{contenidoCuenta\}/,
+    'el bloque de la cuenta dibuja el contenido compartido',
+  );
+  assert.match(
+    ADAPTADOR,
+    /alAbrirPerfil=\{\(\) => navegacion\.navigate\('\/perfil'\)\}/,
+    'el adaptador del socio conecta ese callback con la ruta del perfil',
+  );
+  assert.match(contenido, /estilos\.avatar/, 'el bloque incluye la foto de la cuenta');
+  assert.match(contenido, /estilos\.nombre/, 'el bloque incluye el nombre de la cuenta');
+  assert.match(contenido, /estilos\.detalle/, 'el bloque incluye el plan de la cuenta');
 });
 
 test('salir es una acción separada del bloque que abre el perfil', () => {
@@ -174,10 +217,15 @@ test('salir es una acción separada del bloque que abre el perfil', () => {
     salir.inicio >= perfil.fin,
     'el botón de salir se declara después de cerrar el bloque que navega',
   );
-  assert.match(salir.texto, /cerrarSesion\.mutate\(\)/, 'salir cierra la sesión');
-  assert.doesNotMatch(salir.texto, /navigate/, 'salir no navega al perfil');
+  assert.match(salir.texto, /onPress=\{alSalir\}/, 'salir llama al callback de cierre que recibe');
+  assert.doesNotMatch(salir.texto, /navigate|alAbrirPerfil/, 'salir no abre el perfil');
+  assert.match(
+    ADAPTADOR,
+    /alSalir=\{\(\) => cerrarSesion\.mutate\(\)\}/,
+    'el adaptador del socio conecta salir con el cierre de sesión',
+  );
   assert.doesNotMatch(
-    PIE,
+    ADAPTADOR,
     /navigate\('\/perfil'\)[\s\S]*cerrarSesion\.mutate\(\)[\s\S]*navigate/,
     'la navegación al perfil no envuelve al cierre de sesión',
   );
@@ -199,7 +247,12 @@ test('las dos acciones del pie dicen qué hacen en su nombre accesible', () => {
   );
   assert.match(
     PIE,
-    /accessibilityState=\{\{ disabled: cerrarSesion\.isPending \}\}/,
+    /accessibilityState=\{\{ disabled: saliendo \}\}/,
     'salir conserva su estado deshabilitado mientras cierra sesión',
+  );
+  assert.match(
+    ADAPTADOR,
+    /saliendo=\{cerrarSesion\.isPending\}/,
+    'el adaptador del socio pasa el estado de cierre en curso',
   );
 });
