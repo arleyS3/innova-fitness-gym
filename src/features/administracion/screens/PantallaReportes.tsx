@@ -1,9 +1,14 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
+import { Boton } from '@/components/atoms/Boton';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
+import { puede } from '../domain/capacidades';
+import { useCapacidadesPropias } from '../hooks/useCapacidadesPropias';
+import type { ExportacionCobros } from '../hooks/useExportarCobros';
+import { useExportarCobros } from '../hooks/useExportarCobros';
 import { useReportes } from '../hooks/useReportes';
 
 /** Formato de moneda en soles. */
@@ -34,11 +39,44 @@ function etiquetaDeMes(fecha: Date): { iso: string; nombre: string } {
 }
 
 /**
+ * Entrega el CSV a la persona que exporta.
+ *
+ * En web descarga un archivo real con un `Blob` y su URL temporal; el BOM hace que Excel abra el
+ * texto como UTF-8 y no rompa las tildes. En nativo abre la hoja de compartir con el mismo texto:
+ * no hay carpeta de descargas, pero tampoco se rompe.
+ *
+ * @param exportacion - Contenido y nombre del archivo a entregar.
+ */
+async function entregarCsv(exportacion: ExportacionCobros): Promise<void> {
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    const blob = new Blob([`\uFEFF${exportacion.contenido}`], {
+      type: 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+
+    enlace.href = url;
+    enlace.download = exportacion.archivo;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    URL.revokeObjectURL(url);
+
+    return;
+  }
+
+  await Share.share({ message: exportacion.contenido, title: exportacion.archivo });
+}
+
+/**
  * Reportes de ingresos del gimnasio.
  *
  * Muestra el mes elegido con sus cobros, monto, ticket promedio y socios vigentes, más el
  * desglose por plan. La cuenta la hace el servidor: la pantalla no suma pagos por su cuenta ni
  * trae filas de más.
+ *
+ * Encima del resumen, y solo para la cuenta con `exportar_reportes`, ofrece descargar el detalle
+ * de cobros del mes en CSV. La base vuelve a exigir la capacidad en cada lectura.
  *
  * @returns La pantalla de reportes.
  */
@@ -48,7 +86,38 @@ export function PantallaReportes() {
   );
   const [mesElegido, setMesElegido] = useState(meses[0].iso);
   const { resumen, porPlan, cargando, error, recargar } = useReportes(mesElegido);
+  const { capacidades } = useCapacidadesPropias();
+  const exportacion = useExportarCobros();
+  const [exportando, setExportando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [errorExportacion, setErrorExportacion] = useState<string | null>(null);
   const mes = meses.find((candidato) => candidato.iso === mesElegido) ?? meses[0];
+  const puedeExportar = puede(capacidades, 'exportar_reportes');
+
+  async function exportar() {
+    setAviso(null);
+    setErrorExportacion(null);
+    setExportando(true);
+
+    try {
+      const resultado = await exportacion.mutateAsync(mesElegido);
+
+      await entregarCsv(resultado);
+      setAviso(
+        resultado.filas === 0
+          ? `Se descargó ${resultado.archivo} con el encabezado: el mes no tiene cobros.`
+          : `Se exportaron ${resultado.filas} ${
+              resultado.filas === 1 ? 'cobro' : 'cobros'
+            } de ${mes.nombre.toLowerCase()}.`,
+      );
+    } catch (fallo) {
+      setErrorExportacion(
+        fallo instanceof Error ? fallo.message : 'No se pudo exportar el detalle de cobros.',
+      );
+    } finally {
+      setExportando(false);
+    }
+  }
 
   return (
     <ScrollView contentContainerStyle={estilos.pagina} style={estilos.pantalla}>
@@ -62,26 +131,51 @@ export function PantallaReportes() {
         </Text>
       </View>
 
-      <View style={estilos.meses}>
-        {meses.map((candidato) => {
-          const activo = candidato.iso === mesElegido;
+      <View style={estilos.filaMes}>
+        <View style={estilos.meses}>
+          {meses.map((candidato) => {
+            const activo = candidato.iso === mesElegido;
 
-          return (
-            <Pressable
-              accessibilityLabel={`Ver ${candidato.nombre}`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: activo }}
-              key={candidato.iso}
-              onPress={() => setMesElegido(candidato.iso)}
-              style={[estilos.mes, activo && estilos.mesActivo]}
-            >
-              <Text style={[estilos.mesTexto, activo && estilos.mesTextoActivo]}>
-                {candidato.nombre}
-              </Text>
-            </Pressable>
-          );
-        })}
+            return (
+              <Pressable
+                accessibilityLabel={`Ver ${candidato.nombre}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: activo }}
+                key={candidato.iso}
+                onPress={() => setMesElegido(candidato.iso)}
+                style={[estilos.mes, activo && estilos.mesActivo]}
+              >
+                <Text style={[estilos.mesTexto, activo && estilos.mesTextoActivo]}>
+                  {candidato.nombre}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {puedeExportar ? (
+          <Boton
+            cargando={exportando}
+            estilo={estilos.botonExportar}
+            etiquetaAccesible={`Exportar los cobros de ${mes.nombre}`}
+            alPresionar={() => void exportar()}
+            titulo="Exportar"
+            variante="secundario"
+          />
+        ) : null}
       </View>
+
+      {aviso ? (
+        <Text accessibilityLiveRegion="polite" style={estilos.aviso}>
+          {aviso}
+        </Text>
+      ) : null}
+
+      {errorExportacion ? (
+        <View style={estilos.bloqueError}>
+          <Text style={estilos.textoError}>{errorExportacion}</Text>
+        </View>
+      ) : null}
 
       {error ? (
         <View style={estilos.bloqueError}>
@@ -160,7 +254,20 @@ const estilos = StyleSheet.create({
     fontFamily: typography.body.fontFamily,
     fontSize: typography.body.fontSize,
   },
-  meses: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  meses: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, gap: spacing.sm },
+  filaMes: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    justifyContent: 'space-between',
+  },
+  botonExportar: { height: 40, paddingHorizontal: spacing.md },
+  aviso: {
+    color: colors.supportBlue,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
+  },
   mes: {
     borderColor: colors.divider,
     borderRadius: radii.pill,
