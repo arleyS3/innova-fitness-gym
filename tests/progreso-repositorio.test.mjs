@@ -249,7 +249,7 @@ test('descarta un objetivo desconocido en la base', async () => {
   assert.equal(progreso.objetivoPeso, null);
 });
 
-test('registrar peso inserta la medición del titular con la fecha del momento', async () => {
+test('registrar peso inserta la medición del titular sin fecha del cliente', async () => {
   const insertados = [];
   const cliente = {
     auth: { getUser: async () => ({ data: { user: { id: 'usuario-1' } } }) },
@@ -267,7 +267,11 @@ test('registrar peso inserta la medición del titular con la fecha del momento',
   assert.equal(insertados[0].tabla, 'mediciones_peso');
   assert.equal(insertados[0].fila.user_id, 'usuario-1');
   assert.equal(insertados[0].fila.peso_kg, 72.5);
-  assert.ok(Date.parse(insertados[0].fila.medido_en));
+  assert.deepEqual(
+    Object.keys(insertados[0].fila).sort(),
+    ['peso_kg', 'user_id'],
+    'la fecha la pone el default now() del servidor',
+  );
 });
 
 test('registrar peso sin sesión no escribe nada', async () => {
