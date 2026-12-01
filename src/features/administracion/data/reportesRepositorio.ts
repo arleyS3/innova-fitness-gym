@@ -103,6 +103,29 @@ type FilaCobro = {
 };
 
 /**
+ * Fallo de la lectura del detalle de cobros.
+ *
+ * Conserva el código de PostgREST además del mensaje: quien exporta necesita saber si la función
+ * todavía no existe en el proyecto y el texto crudo del servidor no se lo dice.
+ */
+export class ErrorDetalleCobros extends Error {
+  /** Código que devolvió PostgREST, si lo hubo. */
+  readonly codigo: string | null;
+
+  /**
+   * Crea el fallo con el mensaje y el código del servidor.
+   *
+   * @param mensaje - Texto que devolvió PostgREST.
+   * @param codigo - Código de PostgREST; `null` si la respuesta no lo traía.
+   */
+  constructor(mensaje: string, codigo: string | null) {
+    super(mensaje);
+    this.name = 'ErrorDetalleCobros';
+    this.codigo = codigo;
+  }
+}
+
+/**
  * Trae el detalle de cobros del mes pedido para exportarlo.
  *
  * Lo resuelve `detalle_cobros_mes()`, que exige `exportar_reportes`. A diferencia del resumen,
@@ -118,7 +141,7 @@ export async function detalleCobrosMes(mes?: string): Promise<CobroExportable[]>
   });
 
   if (error) {
-    throw new Error(error.message);
+    throw new ErrorDetalleCobros(error.message, error.code ?? null);
   }
 
   return ((data ?? []) as FilaCobro[]).map((fila) => ({

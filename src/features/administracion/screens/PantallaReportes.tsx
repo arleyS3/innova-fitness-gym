@@ -8,7 +8,7 @@ import { colors, radii, spacing, typography } from '@/theme';
 import { puede } from '../domain/capacidades';
 import { useCapacidadesPropias } from '../hooks/useCapacidadesPropias';
 import type { ExportacionCobros } from '../hooks/useExportarCobros';
-import { useExportarCobros } from '../hooks/useExportarCobros';
+import { mensajeErrorExportacion, useExportarCobros } from '../hooks/useExportarCobros';
 import { useReportes } from '../hooks/useReportes';
 
 /** Formato de moneda en soles. */
@@ -111,9 +111,7 @@ export function PantallaReportes() {
             } de ${mes.nombre.toLowerCase()}.`,
       );
     } catch (fallo) {
-      setErrorExportacion(
-        fallo instanceof Error ? fallo.message : 'No se pudo exportar el detalle de cobros.',
-      );
+      setErrorExportacion(mensajeErrorExportacion(fallo));
     } finally {
       setExportando(false);
     }
@@ -154,14 +152,21 @@ export function PantallaReportes() {
         </View>
 
         {puedeExportar ? (
-          <Boton
-            cargando={exportando}
-            estilo={estilos.botonExportar}
-            etiquetaAccesible={`Exportar los cobros de ${mes.nombre}`}
-            alPresionar={() => void exportar()}
-            titulo="Exportar"
-            variante="secundario"
-          />
+          <View style={estilos.accionesExportar}>
+            <Boton
+              cargando={exportando}
+              estilo={estilos.botonExportar}
+              etiquetaAccesible={`Exportar los cobros de ${mes.nombre}`}
+              alPresionar={() => void exportar()}
+              titulo="Exportar"
+              variante="secundario"
+            />
+            {errorExportacion ? (
+              <Text accessibilityLiveRegion="polite" style={estilos.errorExportacion}>
+                {errorExportacion}
+              </Text>
+            ) : null}
+          </View>
         ) : null}
       </View>
 
@@ -169,12 +174,6 @@ export function PantallaReportes() {
         <Text accessibilityLiveRegion="polite" style={estilos.aviso}>
           {aviso}
         </Text>
-      ) : null}
-
-      {errorExportacion ? (
-        <View style={estilos.bloqueError}>
-          <Text style={estilos.textoError}>{errorExportacion}</Text>
-        </View>
       ) : null}
 
       {error ? (
@@ -263,6 +262,14 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
   },
   botonExportar: { height: 40, paddingHorizontal: spacing.md },
+  accionesExportar: { alignItems: 'flex-end', flexShrink: 1, gap: spacing.xxs },
+  errorExportacion: {
+    color: colors.danger,
+    flexShrink: 1,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
+    textAlign: 'right',
+  },
   aviso: {
     color: colors.supportBlue,
     fontFamily: typography.label.fontFamily,
