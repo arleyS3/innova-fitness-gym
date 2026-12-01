@@ -175,11 +175,34 @@ test('la hoja estiliza el control de fecha y el de hora', () => {
   const indicador = bloqueDe(fuenteFoco, '::-webkit-calendar-picker-indicator');
 
   assert.match(indicador, /cursor: pointer;/, 'el indicador del calendario no se anuncia táctil');
-  assert.match(indicador, /opacity: [\d.]+;/, 'el indicador quedó con el contraste del navegador');
+  // El campo declara color-scheme: dark, así que el navegador dibuja el indicador claro. Invertirlo
+  // lo devuelve negro sobre la superficie oscura: el ícono se ve, pero no se distingue.
+  assert.doesNotMatch(
+    indicador,
+    /filter:/,
+    'el indicador del calendario se invierte: con color-scheme dark el navegador ya lo dibuja ' +
+      'claro, así que el filtro lo deja negro sobre el fondo oscuro y lo hace desaparecer',
+  );
   assert.match(
     indicador,
-    /filter: invert\(1\);/,
-    'el ícono oscuro del navegador no se aclara sobre el fondo oscuro del campo',
+    /opacity: [\d.]+;/,
+    'el indicador quedó sin opacidad propia y compite con el texto del campo',
+  );
+
+  const opacidad = Number(indicador.match(/opacity: ([\d.]+);/)[1]);
+
+  assert.ok(
+    opacidad >= 0.7 && opacidad <= 0.9,
+    `el indicador se pinta con opacidad ${opacidad}: fuera de 0.7-0.9 se pierde sobre el fondo ` +
+      'oscuro o compite con el texto del campo',
+  );
+
+  const alPasar = bloqueDe(fuenteFoco, '::-webkit-calendar-picker-indicator:hover');
+
+  assert.match(
+    alPasar,
+    /opacity: 1;/,
+    'al pasar el cursor el indicador no se vuelve opaco: queda siempre atenuado',
   );
 });
 

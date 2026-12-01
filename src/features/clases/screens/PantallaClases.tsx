@@ -271,10 +271,16 @@ const estilos = StyleSheet.create({
   tarjetaTableta: {
     flexBasis: '48%',
     flexGrow: 1,
+    maxWidth: 520,
   },
+  // Columnas por ancho real, como en la rejilla de Reservas: con 320 px entran tres columnas en
+  // los 1080 px de la caja de contenido a 1440 px y sólo dos a 1200 px, donde el panel mide 904.
+  // Los 520 px de tope evitan que una o dos sesiones estiren la tarjeta a todo el panel.
   tarjetaEscritorio: {
-    flexBasis: '31%',
+    flexBasis: 320,
     flexGrow: 1,
+    maxWidth: 520,
+    minWidth: 320,
   },
   estado: {
     alignItems: 'center',
