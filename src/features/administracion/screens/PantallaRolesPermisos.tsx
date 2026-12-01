@@ -14,10 +14,12 @@ import {
 
 import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { CAPACIDADES, MODULOS, modulosVisibles, type AreaCapacidad } from '../domain/capacidades';
 import { puedeEliminarRol, validarRol } from '../domain/validacionRol';
+import type { RolPanel } from '../data/rolesPanelRepositorio';
 import {
   useAlternarCapacidad,
   useCapacidadesDelRol,
@@ -63,6 +65,7 @@ export function PantallaRolesPermisos() {
   const renombrarAbierto = renombrarEnRuta === ruta;
   const [nombreRenombrado, setNombreRenombrado] = useState('');
   const [errorRenombrar, setErrorRenombrar] = useState<string | null>(null);
+  const [rolAEliminar, setRolAEliminar] = useState<RolPanel | null>(null);
 
   const elegido = useMemo(
     () => roles.find((rol) => rol.id === rolElegido) ?? roles[0] ?? null,
@@ -74,7 +77,7 @@ export function PantallaRolesPermisos() {
   const renombrar = useRenombrarRol();
   const eliminar = useEliminarRol();
 
-  const errorVisible = error?.message ?? alternar.error?.message ?? null;
+  const errorVisible = error?.message ?? alternar.error?.message ?? eliminar.error?.message ?? null;
 
   const abrirAlta = () => {
     setNombreNuevo('');
@@ -100,7 +103,7 @@ export function PantallaRolesPermisos() {
     });
   };
 
-  const eliminarElegido = () => {
+  const abrirEliminar = () => {
     if (!elegido) {
       return;
     }
@@ -110,7 +113,24 @@ export function PantallaRolesPermisos() {
       return;
     }
 
-    eliminar.mutate(elegido.id, { onSuccess: () => setRolElegido(null) });
+    setRolAEliminar(elegido);
+  };
+
+  const cerrarEliminacion = () => {
+    setRolAEliminar(null);
+  };
+
+  const confirmarEliminacion = () => {
+    if (rolAEliminar === null || eliminar.isPending) {
+      return;
+    }
+
+    eliminar.mutate(rolAEliminar.id, {
+      onSuccess: () => {
+        setRolAEliminar(null);
+        setRolElegido(null);
+      },
+    });
   };
 
   const abrirRenombrar = () => {
@@ -242,7 +262,7 @@ export function PantallaRolesPermisos() {
                         personas: elegido.personas,
                       }).permitido || eliminar.isPending
                     }
-                    onPress={eliminarElegido}
+                    onPress={abrirEliminar}
                     style={({ pressed }) => [
                       estilos.botonSecundario,
                       (!puedeEliminarRol({
@@ -514,6 +534,26 @@ export function PantallaRolesPermisos() {
           </View>
         </View>
       </Modal>
+
+      <ModalDialogo
+        acciones={[
+          {
+            alPresionar: confirmarEliminacion,
+            cargando: eliminar.isPending,
+            titulo: 'ELIMINAR ROL',
+          },
+          { alPresionar: cerrarEliminacion, titulo: 'VOLVER', variante: 'secundario' },
+        ]}
+        alCerrar={cerrarEliminacion}
+        mensaje={
+          rolAEliminar
+            ? `${rolAEliminar.nombre} · ${rolAEliminar.personas} ${rolAEliminar.personas === 1 ? 'persona asignada' : 'personas asignadas'}. Se borra el rol con toda su matriz de permisos y no se puede deshacer.`
+            : null
+        }
+        titulo="¿Eliminar este rol?"
+        tono="error"
+        visible={rolAEliminar !== null}
+      />
 
       <Text style={estilos.notaCapacidades}>
         La matriz tiene {CAPACIDADES.length} capacidades declaradas en el dominio.
