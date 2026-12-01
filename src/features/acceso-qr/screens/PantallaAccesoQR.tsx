@@ -1,6 +1,7 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { useUsuarioActual } from '@/features/autenticacion';
 import { useMembresiaActual } from '@/features/membresia';
 import QRCode from 'react-native-qrcode-svg';
@@ -28,31 +29,31 @@ const RECURSOS = {
 const TAMANO_CODIGO = 264;
 
 type PropiedadesCodigoPase = {
+  cargando: boolean;
   token?: string;
-  mensajeError?: string;
+  mensajeError: string;
   alReintentar: () => void;
 };
 
 /**
  * Dibuja el código QR vigente o el estado que lo reemplaza mientras tanto.
  *
- * El hueco del código conserva su alto para que la tarjeta no salte entre estados.
+ * El hueco del código conserva su alto para que la tarjeta no salte entre estados: el esqueleto
+ * del pendiente mide lo mismo que el QR, y el error ocupa la misma caja cuadrada.
  */
-function CodigoPase({ token, mensajeError, alReintentar }: PropiedadesCodigoPase) {
-  if (!token) {
-    if (!mensajeError) {
-      return (
-        <View
-          accessibilityLabel="Generando el código de acceso"
-          accessibilityLiveRegion="polite"
-          accessibilityState={{ busy: true }}
-          style={estilos.estadoCodigo}
-        >
-          <View accessible={false} style={estilos.hueso} />
-        </View>
-      );
-    }
+function CodigoPase({ cargando, token, mensajeError, alReintentar }: PropiedadesCodigoPase) {
+  if (cargando) {
+    return (
+      <Esqueleto
+        altoFila={TAMANO_CODIGO}
+        etiqueta="Generando el código de acceso"
+        estilo={estilos.esqueletoCodigo}
+        filas={1}
+      />
+    );
+  }
 
+  if (!token) {
     return (
       <View style={estilos.estadoCodigo}>
         <Text accessibilityLiveRegion="polite" style={estilos.mensajeError}>
@@ -105,11 +106,10 @@ export function PantallaAccesoQR() {
 
   // Un pase vencido nunca se muestra: si la renovación falla, se muestra el motivo.
   const token = paseQuery.isError ? undefined : paseQuery.data?.token;
+  // El pendiente lo cubre el esqueleto del código; sin token la razón es que no se emitió.
   const mensajeError = paseQuery.isError
     ? (paseQuery.error?.message ?? MENSAJE_PASE_NO_EMITIDO)
-    : paseQuery.isPending
-      ? undefined
-      : MENSAJE_PASE_NO_EMITIDO;
+    : MENSAJE_PASE_NO_EMITIDO;
 
   return (
     <View style={estilos.pantalla}>
@@ -157,6 +157,7 @@ export function PantallaAccesoQR() {
                 alReintentar={() => {
                   void paseQuery.refetch();
                 }}
+                cargando={paseQuery.isPending}
                 mensajeError={mensajeError}
                 token={token}
               />
@@ -278,13 +279,9 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     width: '100%',
   },
-  // Hueso de carga: conserva el hueco del código con la superficie del tema, sin brillo.
-  hueso: {
-    backgroundColor: colors.background,
-    borderRadius: radii.sm,
-    flex: 1,
-    opacity: 0.08,
-    width: '100%',
+  // El esqueleto ocupa exactamente el cuadrado del código: sin el relleno vertical del átomo.
+  esqueletoCodigo: {
+    paddingVertical: 0,
   },
   mensajeError: {
     ...typography.body,

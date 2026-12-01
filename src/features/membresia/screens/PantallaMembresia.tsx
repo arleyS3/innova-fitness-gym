@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -28,6 +28,15 @@ import { useMembresiaActual } from '../hooks/useMembresiaActual';
 import { usePlanesMembresia } from '../hooks/usePlanesMembresia';
 
 type PestanaMembresia = 'mi-plan' | 'planes' | 'pagos';
+
+/**
+ * Altos de los esqueletos, en píxeles, tomados de las tarjetas que los reemplazan.
+ *
+ * `TarjetaPlan` con cuatro beneficios mide 16 + 24 + 46 + 4 + 33 + 125 + 16 + 4 + 52 + 16;
+ * `TarjetaPago` mide su relleno de 16 arriba y abajo más la cabecera de 42.
+ */
+const ALTO_TARJETA_PLAN = 336;
+const ALTO_TARJETA_PAGO = 74;
 
 /** Pantalla de membresía, catálogo de planes e historial de pagos de Innova Fitness. */
 export function PantallaMembresia() {
@@ -177,14 +186,13 @@ export function PantallaMembresia() {
             </View>
 
             {planesQuery.isPending ? (
-              <View
-                accessibilityLiveRegion="polite"
-                accessibilityState={{ busy: true }}
-                style={estilos.cargando}
-              >
-                <ActivityIndicator color={colors.action} size="large" />
-                <Text style={estilos.textoCargando}>Cargando planes…</Text>
-              </View>
+              // Las tarjetas del catálogo se apilan con la separación de `TarjetaPlan`.
+              <Esqueleto
+                altoFila={ALTO_TARJETA_PLAN}
+                etiqueta="Cargando planes"
+                estilo={estilos.esqueletoTarjetas}
+                filas={3}
+              />
             ) : planesQuery.isError ? (
               <View style={estilos.tarjetaError}>
                 <Text style={estilos.iconoVacio}>⚠️</Text>
@@ -235,14 +243,7 @@ export function PantallaMembresia() {
             </View>
 
             {pagosQuery.isPending ? (
-              <View
-                accessibilityLiveRegion="polite"
-                accessibilityState={{ busy: true }}
-                style={estilos.cargando}
-              >
-                <ActivityIndicator color={colors.action} size="large" />
-                <Text style={estilos.textoCargando}>Cargando historial…</Text>
-              </View>
+              <Esqueleto altoFila={ALTO_TARJETA_PAGO} etiqueta="Cargando historial" filas={3} />
             ) : pagosQuery.isError ? (
               <View style={estilos.tarjetaError}>
                 <Text style={estilos.iconoVacio}>⚠️</Text>
@@ -351,6 +352,10 @@ const estilos = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
   },
+  // `TarjetaPlan` separa sus tarjetas con `marginBottom`, no con el gap del esqueleto.
+  esqueletoTarjetas: {
+    gap: spacing.md,
+  },
   filaFiltros: {
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
@@ -400,11 +405,6 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     marginTop: spacing.sm,
     padding: spacing.xl,
-  },
-  textoCargando: {
-    color: colors.textSecondary,
-    fontFamily: fontFamily.plusJakartaSans.medium,
-    fontSize: 13,
   },
   tituloCatalogo: {
     color: colors.text,

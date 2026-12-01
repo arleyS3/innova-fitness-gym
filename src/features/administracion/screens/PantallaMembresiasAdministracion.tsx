@@ -1,13 +1,5 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
@@ -270,7 +262,8 @@ export function PantallaMembresiasAdministracion() {
               </View>
 
               {planes.isPending ? (
-                <Esqueleto altoFila={48} etiqueta="Cargando planes" filas={4} />
+                // El alto es el `minHeight` de `estilos.fila`: la lista no crece al llegar.
+                <Esqueleto altoFila={64} etiqueta="Cargando planes" filas={4} />
               ) : null}
 
               {planes.error ? (
@@ -327,7 +320,8 @@ export function PantallaMembresiasAdministracion() {
               </View>
 
               {socios.cargando ? (
-                <ActivityIndicator accessibilityLabel="Cargando socios" color={colors.text} />
+                // Misma fila de 64 px que los planes de la otra pestaña.
+                <Esqueleto altoFila={64} etiqueta="Cargando socios" filas={4} />
               ) : null}
 
               <View style={estilos.buscadorFila}>
