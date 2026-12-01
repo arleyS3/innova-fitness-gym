@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { SupabasePlanRepository } from '../src/features/administracion/data/SupabasePlanRepository.ts';
@@ -203,4 +204,72 @@ test('actualiza un plan existente por identificador', async () => {
 
   assert.equal(actualizado.activo, false);
   assert.deepEqual(filtro, ['id', 'plan-1']);
+});
+
+const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
+const sinEspacios = (texto) => texto.replace(/\s+/g, ' ');
+
+const PANTALLA_MEMBRESIAS = leer(
+  'src/features/administracion/screens/PantallaMembresiasAdministracion.tsx',
+);
+
+/** Bloque de una función de la pantalla, desde su declaración hasta la llave que la cierra. */
+const bloque = (codigo, nombre) =>
+  codigo.match(
+    new RegExp(`const ${nombre} = (?:async )?\\(\\) => \\{([\\s\\S]*?)\\n {2}\\};`),
+  )?.[1] ?? '';
+
+/** Llamada a `avisar` que menciona el texto dado, ya sin espacios repetidos. */
+const avisoCon = (codigo, texto) =>
+  [...codigo.matchAll(/avisar\(\{[\s\S]*?\}\)/g)]
+    .map((llamada) => sinEspacios(llamada[0]))
+    .find((llamada) => llamada.includes(texto)) ?? '';
+
+const ENVIAR_PLAN = bloque(PANTALLA_MEMBRESIAS, 'enviarPlan');
+
+test('guardar un plan avisa el resultado con su nombre y según sea alta o edición', () => {
+  const aviso = avisoCon(ENVIAR_PLAN, 'Plan creado');
+
+  assert.ok(aviso, 'guardar un plan no avisa el resultado');
+  assert.match(aviso, /tono: 'exito'/, 'el resultado de guardar es un éxito');
+  assert.match(aviso, /'Plan actualizado'/, 'editar avisa «Plan actualizado», no «Plan creado»');
+  assert.match(aviso, /detalle: plan\.nombre/, 'el aviso nombra el plan guardado');
+});
+
+test('un error al guardar el plan avisa qué falló y el mensaje del servidor', () => {
+  const aviso = avisoCon(ENVIAR_PLAN, 'No se pudo guardar el plan');
+
+  assert.ok(aviso, 'guardar un plan no avisa el error');
+  assert.match(aviso, /tono: 'error'/);
+  assert.match(aviso, /detalle: error\.message/, 'el detalle conserva el mensaje de la mutación');
+});
+
+test('la pantalla de membresías avisa con el proveedor compartido y no repite el éxito inline', () => {
+  const pantalla = sinEspacios(PANTALLA_MEMBRESIAS);
+
+  assert.match(
+    pantalla,
+    /import \{ useAvisos \} from '@\/components\/organisms\/AvisoFlotante'/,
+    'el aviso flotante se toma del organismo compartido',
+  );
+  assert.match(pantalla, /const \{ avisar \} = useAvisos\(\)/);
+  assert.ok(
+    !PANTALLA_MEMBRESIAS.includes('setAviso('),
+    'el estado `aviso` ya no guarda el resultado de la acción',
+  );
+  assert.ok(
+    !PANTALLA_MEMBRESIAS.includes('style={estilos.aviso}'),
+    'ya no queda un texto de éxito inline en la pantalla de membresías',
+  );
+  assert.ok(!/^ {2}aviso: \{/m.test(PANTALLA_MEMBRESIAS), 'estilos.aviso quedó sin uso');
+  assert.ok(
+    !pantalla.includes('No se pudo guardar el plan: ') &&
+      !pantalla.includes('No se pudo registrar el cobro: '),
+    'el error de la mutación se avisa flotante, no se repite inline',
+  );
+  assert.match(
+    pantalla,
+    /Elegí un plan para cobrar/,
+    'la validación del cobro sigue inline, junto al formulario',
+  );
 });

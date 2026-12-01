@@ -14,6 +14,7 @@ import {
 
 import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, radii, spacing, typography } from '@/theme';
 
@@ -55,6 +56,7 @@ export function PantallaRolesPermisos() {
   const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
   const ruta = usePathname();
   const { roles, capacidades, cargando, error, recargar } = useRolesPanel();
+  const { avisar } = useAvisos();
   const [rolElegido, setRolElegido] = useState<string | null>(null);
   const [altaEnRuta, setAltaEnRuta] = useState<string | null>(null);
   const altaAbierta = altaEnRuta === ruta;
@@ -77,7 +79,35 @@ export function PantallaRolesPermisos() {
   const renombrar = useRenombrarRol();
   const eliminar = useEliminarRol();
 
-  const errorVisible = error?.message ?? alternar.error?.message ?? eliminar.error?.message ?? null;
+  const errorVisible = error?.message ?? null;
+
+  /**
+   * Enciende o apaga una capacidad y avisa solo el fallo.
+   *
+   * Alternar es una microacción repetida: el propio interruptor muestra el resultado, así que el
+   * éxito no lleva aviso. El rechazo sí, porque el interruptor vuelve a su estado anterior y hay
+   * que explicar por qué.
+   *
+   * @param capacidadId - Capacidad que se cambia.
+   * @param activo - Estado nuevo que pide el interruptor.
+   */
+  const cambiarCapacidad = (capacidadId: string, activo: boolean) => {
+    if (!elegido) {
+      return;
+    }
+
+    alternar.mutate(
+      { rol: elegido.id, capacidad: capacidadId, activo },
+      {
+        onError: (fallo) =>
+          avisar({
+            tono: 'error',
+            mensaje: 'No se pudo cambiar la capacidad',
+            detalle: fallo.message,
+          }),
+      },
+    );
+  };
 
   const abrirAlta = () => {
     setNombreNuevo('');
@@ -96,10 +126,18 @@ export function PantallaRolesPermisos() {
 
     crear.mutate(validacion.valor, {
       onSuccess: () => {
+        avisar({ tono: 'exito', mensaje: 'Rol creado', detalle: validacion.valor.nombre });
         setAltaEnRuta(null);
         setRolElegido(validacion.valor.id);
       },
-      onError: (fallo) => setErrorAlta(fallo.message),
+      onError: (fallo) => {
+        avisar({
+          tono: 'error',
+          mensaje: 'No se pudo crear el rol',
+          detalle: fallo.message,
+        });
+        setAltaEnRuta(null);
+      },
     });
   };
 
@@ -125,10 +163,21 @@ export function PantallaRolesPermisos() {
       return;
     }
 
-    eliminar.mutate(rolAEliminar.id, {
+    const rol = rolAEliminar;
+
+    eliminar.mutate(rol.id, {
       onSuccess: () => {
+        avisar({ tono: 'exito', mensaje: 'Rol eliminado', detalle: rol.nombre });
         setRolAEliminar(null);
         setRolElegido(null);
+      },
+      onError: (fallo) => {
+        avisar({
+          tono: 'error',
+          mensaje: 'No se pudo eliminar el rol',
+          detalle: fallo.message,
+        });
+        setRolAEliminar(null);
       },
     });
   };
@@ -158,8 +207,18 @@ export function PantallaRolesPermisos() {
     renombrar.mutate(
       { rol: elegido.id, nombre: validacion.valor.nombre },
       {
-        onSuccess: () => setRenombrarEnRuta(null),
-        onError: (fallo) => setErrorRenombrar(fallo.message),
+        onSuccess: () => {
+          avisar({ tono: 'exito', mensaje: 'Rol renombrado', detalle: validacion.valor.nombre });
+          setRenombrarEnRuta(null);
+        },
+        onError: (fallo) => {
+          avisar({
+            tono: 'error',
+            mensaje: 'No se pudo renombrar el rol',
+            detalle: fallo.message,
+          });
+          setRenombrarEnRuta(null);
+        },
       },
     );
   };
@@ -314,13 +373,7 @@ export function PantallaRolesPermisos() {
                             <Switch
                               accessibilityLabel={`${capacidad.nombre} para ${elegido.nombre}`}
                               disabled={bloqueada || alternar.isPending}
-                              onValueChange={(valor) =>
-                                alternar.mutate({
-                                  rol: elegido.id,
-                                  capacidad: capacidad.id,
-                                  activo: valor,
-                                })
-                              }
+                              onValueChange={(valor) => cambiarCapacidad(capacidad.id, valor)}
                               thumbColor={colors.text}
                               trackColor={{ false: colors.surfaceOverlay, true: colors.selection }}
                               value={encendida}

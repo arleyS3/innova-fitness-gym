@@ -428,9 +428,9 @@ test('T3: PRESERVE: la agenda sigue editando, abriendo cupos y programando sesio
   assert.match(AGENDA, /crear\.mutate\(validacion\.valor/, 'programar sigue creando la sesión');
   assert.match(AGENDA, /actualizarSesion\.mutate\(/, 'editar sigue guardando la sesión');
   assert.match(
-    AGENDA,
-    /\{cancelarSesion\.error \? \(/,
-    'el error de la cancelación sigue visible en la pantalla',
+    seccion(AGENDA, 'const confirmarCancelacion', 'const cerrar = () => {'),
+    /mensaje: 'No se pudo cancelar la sesión', detalle: error\.message/,
+    'el error de la cancelación sigue visible, ahora en el aviso del panel',
   );
 });
 
@@ -526,8 +526,13 @@ test('T4: cerrar el diálogo de roles no muta nada', () => {
 test('T4: S3: el error de la eliminación del rol se ve en la pantalla', () => {
   assert.match(
     ROLES,
-    /const errorVisible = error\?\.message \?\? alternar\.error\?\.message \?\? eliminar\.error\?\.message \?\? null;/,
-    'el bloque de error de la pantalla muestra el rechazo del servidor al borrar',
+    /const errorVisible = error\?\.message \?\? null;/,
+    'el bloque de error de la pantalla muestra el error de carga y no repite el de la mutación',
+  );
+  assert.match(
+    seccion(ROLES, 'const confirmarEliminacion', 'const abrirRenombrar'),
+    /mensaje: 'No se pudo eliminar el rol', detalle: fallo\.message/,
+    'el rechazo del servidor al borrar se avisa en el aviso del panel',
   );
   assert.match(
     ROLES,
@@ -541,7 +546,7 @@ test('T4: PRESERVE: roles sigue creando, renombrando y alternando capacidades', 
   assert.match(ROLES, /onPress=\{abrirAlta\}/, 'el alta sigue abriendo su modal');
   assert.match(ROLES, /crear\.mutate\(validacion\.valor/, 'el alta sigue creando el rol');
   assert.match(ROLES, /renombrar\.mutate\(/, 'renombrar sigue guardando el nombre');
-  assert.match(ROLES, /alternar\.mutate\(\{/, 'los interruptores siguen cambiando capacidades');
+  assert.match(ROLES, /alternar\.mutate\(/, 'los interruptores siguen cambiando capacidades');
   assert.match(
     ROLES,
     /disabled=\{\s*!puedeEliminarRol\(\{/,
