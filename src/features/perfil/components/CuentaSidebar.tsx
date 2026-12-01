@@ -1,9 +1,15 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
 import { useMembresiaActual } from '@/features/membresia';
 import { colors, radii, spacing, typography } from '@/theme';
+
+import { useAvatarPerfil } from '../hooks/useAvatarPerfil';
+
+/** Diámetro del avatar del pie, compartido por el círculo y la foto para evitar saltos. */
+const DIAMETRO_AVATAR = 36;
 
 /**
  * Iniciales del nombre visible para el avatar del pie de la barra.
@@ -31,12 +37,18 @@ function obtenerIniciales(nombre: string): string {
  * Perfil (`PantallaPerfil`), sin agregar acciones nuevas. En el rail de tableta no se
  * renderiza, porque ahí la barra sólo conserva los íconos de navegación.
  *
+ * El avatar muestra la foto de perfil cuando la consulta ya devolvió su URL firmada y cae a
+ * las iniciales mientras carga, cuando la cuenta no tiene foto, cuando la carga de la imagen
+ * falla o cuando no hay sesión.
+ *
  * @returns La cuenta con su nombre, plan y botón de salida.
  */
 export function CuentaSidebar() {
   const usuarioQuery = useUsuarioActual();
   const membresiaQuery = useMembresiaActual();
   const cerrarSesion = useCerrarSesion();
+  const avatarQuery = useAvatarPerfil(usuarioQuery.data?.identificador);
+  const [urlFallida, setUrlFallida] = useState<string | null>(null);
 
   const nombre = usuarioQuery.data?.nombreVisible?.trim() ?? '';
   const membresia = membresiaQuery.data ?? null;
@@ -44,10 +56,27 @@ export function CuentaSidebar() {
     ? `${membresia.condiciones.nombre} · ${membresia.diasRestantes} días`
     : 'Sin membresía activa';
 
+  // Sólo se descarta la URL que falló: si la firma se renueva, la foto vuelve sola.
+  const avatarUrl = avatarQuery.data ?? null;
+  const fotoVigente = avatarUrl !== null && avatarUrl !== urlFallida ? avatarUrl : null;
+
   return (
     <View style={estilos.cuenta}>
-      <View accessibilityElementsHidden importantForAccessibility="no" style={estilos.avatar}>
-        <Text style={estilos.iniciales}>{obtenerIniciales(nombre)}</Text>
+      <View
+        accessibilityElementsHidden={fotoVigente === null}
+        importantForAccessibility={fotoVigente === null ? 'no' : 'auto'}
+        style={estilos.avatar}
+      >
+        {fotoVigente ? (
+          <Image
+            accessibilityLabel={nombre ? `Foto de perfil de ${nombre}` : 'Foto de perfil'}
+            onError={() => setUrlFallida(fotoVigente)}
+            source={{ uri: fotoVigente }}
+            style={estilos.foto}
+          />
+        ) : (
+          <Text style={estilos.iniciales}>{obtenerIniciales(nombre)}</Text>
+        )}
       </View>
 
       <View style={estilos.texto}>
@@ -94,9 +123,16 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surfaceElevated,
     borderRadius: radii.pill,
-    height: 36,
+    flexShrink: 0,
+    height: DIAMETRO_AVATAR,
     justifyContent: 'center',
-    width: 36,
+    overflow: 'hidden',
+    width: DIAMETRO_AVATAR,
+  },
+  foto: {
+    borderRadius: radii.pill,
+    height: DIAMETRO_AVATAR,
+    width: DIAMETRO_AVATAR,
   },
   iniciales: {
     ...typography.label,
