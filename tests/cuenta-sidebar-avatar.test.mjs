@@ -4,12 +4,18 @@ import test from 'node:test';
 
 /**
  * El pie del sidebar del socio dibuja la foto de perfil cuando existe y cae a iniciales cuando
- * no. Es un componente con JSX, alias `@/` y React Native, que Node no puede ejecutar fuera del
- * empaquetador; por eso la prueba lee la fuente y comprueba el contrato sobre ella, igual que las
- * otras pruebas de pantalla del repo.
+ * no. Después del refactor hay dos piezas: el adaptador del socio (`CuentaSidebar`), que resuelve
+ * la consulta, y la pieza visual compartida (`PieDeCuenta`), que dibuja foto, iniciales y salida.
+ * Ambas tienen JSX, alias `@/` y React Native, que Node no puede ejecutar fuera del empaquetador;
+ * por eso la prueba lee las fuentes y comprueba el contrato sobre ellas, igual que las otras
+ * pruebas de pantalla del repo.
  */
-const FUENTE = readFileSync(
+const FUENTE_ADAPTADOR = readFileSync(
   new URL('../src/features/perfil/components/CuentaSidebar.tsx', import.meta.url),
+  'utf8',
+);
+const FUENTE_PIE = readFileSync(
+  new URL('../src/components/organisms/PieDeCuenta.tsx', import.meta.url),
   'utf8',
 );
 
@@ -21,18 +27,21 @@ const FUENTE = readFileSync(
  */
 const sinEspacios = (texto) => texto.replace(/\s+/g, ' ');
 
-/** La fuente como una sola línea, para buscar sentencias completas. */
-const COMPACTA = sinEspacios(FUENTE);
+/** El adaptador del socio como una sola línea, para buscar sentencias completas. */
+const ADAPTADOR = sinEspacios(FUENTE_ADAPTADOR);
+
+/** El pie compartido como una sola línea, para buscar sentencias completas. */
+const PIE = sinEspacios(FUENTE_PIE);
 
 /**
- * Devuelve las declaraciones de un estilo con nombre dentro del `StyleSheet.create`.
+ * Devuelve las declaraciones de un estilo con nombre dentro del `StyleSheet.create` del pie.
  *
  * @param nombre - Nombre del estilo.
  * @returns Las declaraciones del estilo, normalizadas.
  */
 function estiloDe(nombre) {
-  const coincidencia = FUENTE.match(new RegExp(`\\n  ${nombre}: \\{([\\s\\S]*?)\\n  \\},`));
-  assert.ok(coincidencia, `el archivo declara el estilo ${nombre}`);
+  const coincidencia = FUENTE_PIE.match(new RegExp(`\\n  ${nombre}: \\{([\\s\\S]*?)\\n  \\},`));
+  assert.ok(coincidencia, `el pie declara el estilo ${nombre}`);
 
   return sinEspacios(coincidencia[1]);
 }
@@ -43,35 +52,45 @@ function estiloDe(nombre) {
  * @returns El bloque normalizado.
  */
 function bloqueAvatar() {
-  const inicio = FUENTE.indexOf('style={estilos.avatar}');
+  const inicio = FUENTE_PIE.indexOf('style={estilos.avatar}');
   assert.notEqual(inicio, -1, 'el avatar se dibuja con el estilo `avatar`');
 
-  const cierre = FUENTE.indexOf('</View>', inicio);
+  const cierre = FUENTE_PIE.indexOf('</View>', inicio);
   assert.notEqual(cierre, -1, 'el bloque del avatar cierra con `</View>`');
 
-  return sinEspacios(FUENTE.slice(inicio, cierre));
+  return sinEspacios(FUENTE_PIE.slice(inicio, cierre));
 }
 
 test('el pie reutiliza la consulta de la foto en lugar de reimplementarla', () => {
   assert.match(
-    COMPACTA,
+    ADAPTADOR,
     /import \{ useAvatarPerfil \} from '\.\.\/hooks\/useAvatarPerfil';/,
     'importa el hook `useAvatarPerfil` de la feature de perfil',
   );
   assert.match(
-    COMPACTA,
+    ADAPTADOR,
     /useAvatarPerfil\(/,
     'invoca `useAvatarPerfil` en vez de consultar Storage por su cuenta',
   );
+  assert.match(
+    ADAPTADOR,
+    /urlAvatar=\{avatarQuery\.data \?\? null\}/,
+    'pasa la URL firmada del hook al pie compartido',
+  );
   assert.doesNotMatch(
-    COMPACTA,
+    ADAPTADOR,
     /getPublicUrl/,
     'no pide una URL pública: el bucket de avatares es privado',
   );
   assert.doesNotMatch(
-    COMPACTA,
+    ADAPTADOR,
     /createSignedUrl/,
     'no firma la URL por su cuenta: eso ya lo hace `useAvatarPerfil`',
+  );
+  assert.doesNotMatch(
+    PIE,
+    /getPublicUrl|createSignedUrl|useAvatarPerfil/,
+    'la pieza compartida recibe la URL por prop y no consulta Storage',
   );
 });
 
@@ -83,7 +102,7 @@ test('la foto se dibuja sólo cuando hay URL firmada', () => {
     /fotoVigente \? \( <Image /,
     'el avatar elige la foto con la condición `fotoVigente`',
   );
-  assert.match(bloque, /source=\{\{ uri: fotoVigente \}\}/, 'la foto usa la URL firmada del hook');
+  assert.match(bloque, /source=\{\{ uri: fotoVigente \}\}/, 'la foto usa la URL firmada recibida');
 });
 
 test('sin foto se conservan las iniciales de siempre', () => {
@@ -95,20 +114,20 @@ test('sin foto se conservan las iniciales de siempre', () => {
     'el respaldo dibuja las iniciales con el estilo que ya existía',
   );
   assert.match(
-    COMPACTA,
+    PIE,
     /function obtenerIniciales\(nombre: string\): string \{/,
-    'el helper de iniciales sigue en el archivo',
+    'el helper de iniciales vive en el pie compartido',
   );
 });
 
 test('un error de carga vuelve a las iniciales', () => {
   assert.match(
-    COMPACTA,
+    PIE,
     /onError=\{\(\) => setUrlFallida\(fotoVigente\)\}/,
     'la imagen recuerda la URL que falló con `onError`',
   );
   assert.match(
-    COMPACTA,
+    PIE,
     /const fotoVigente = avatarUrl !== null && avatarUrl !== urlFallida \? avatarUrl : null;/,
     'la foto se oculta cuando la URL que falló es la misma que se quiere mostrar',
   );
@@ -142,7 +161,7 @@ test('el círculo mide lo mismo con foto y sin foto', () => {
   assert.match(avatar, /overflow: 'hidden',/, 'el círculo recorta la foto para no desbordar');
   assert.match(avatar, /flexShrink: 0,/, 'el avatar no se encoge cuando el sidebar es angosto');
   assert.match(
-    FUENTE,
+    FUENTE_PIE,
     /const DIAMETRO_AVATAR = 36;/,
     'la constante del diámetro se declara una sola vez',
   );

@@ -206,8 +206,10 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
   }
 
   /**
-   * Registra el peso declarado por el titular en la fecha del momento.
+   * Registra el peso declarado por el titular en la fecha que marca el servidor.
    *
+   * `medido_en` no se envía: la tabla lo completa con su `default now()`, así una fecha
+   * adelantada o atrasada del dispositivo no reordena la serie de peso.
    * La base valida el rango (30-400 kg) y la política RLS de `mediciones_peso` impide escribir
    * mediciones de otra persona.
    *
@@ -224,7 +226,6 @@ export class SupabaseProgresoRepository implements ProgresoRepository {
     const { error } = await this.cliente.from('mediciones_peso').insert({
       user_id: usuarioId,
       peso_kg: Math.round(pesoKg * 10) / 10,
-      medido_en: new Date().toISOString(),
     });
 
     if (error) {

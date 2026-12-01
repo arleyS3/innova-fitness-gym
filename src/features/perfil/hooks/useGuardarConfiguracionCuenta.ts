@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { claveConsultaProgresoPersonal } from '@/features/progreso/hooks/useProgresoPersonal';
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
 
 import { guardarDatosPersonales } from '../data/datosPersonales';
@@ -53,6 +54,9 @@ export function useGuardarConfiguracionCuenta(usuarioId?: string) {
       // Las preferencias cambian la lista de avisos y el nombre visible cambia en Perfil.
       void clienteConsultas.invalidateQueries({ queryKey: ['perfil'] });
       void clienteConsultas.invalidateQueries({ queryKey: CLAVE_AVISOS });
+      // La talla alimenta el IMC y el objetivo la tendencia de Progreso: mismo prefijo que usa la
+      // consulta, así se vuelven a pedir sus métricas sin esperar el `staleTime` de cinco minutos.
+      void clienteConsultas.invalidateQueries({ queryKey: claveConsultaProgresoPersonal });
     },
   });
 }
