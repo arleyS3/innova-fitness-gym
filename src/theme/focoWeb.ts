@@ -85,14 +85,15 @@ input[type='time'] {
 }
 
 /*
- * El botón que abre el calendario o la lista de horas es un ícono que dibuja el navegador: color no
- * llega a su trazo, así que se aclara con un filtro y se deja translúcido para que acompañe al
- * texto en vez de competir con él. Al pasar el cursor se vuelve opaco.
+ * El botón que abre el calendario o la lista de horas es un ícono que dibuja el navegador. Con
+ * color-scheme: dark —que ya declara .campo-nativo— el navegador entrega ese indicador claro, así
+ * que acá no se invierte: un filter: invert(1) lo devolvería negro sobre esta superficie oscura y
+ * lo haría desaparecer. Basta con dejarlo translúcido para que acompañe al texto en vez de competir
+ * con él; al pasar el cursor se vuelve opaco.
  */
 input[type='date']::-webkit-calendar-picker-indicator,
 input[type='time']::-webkit-calendar-picker-indicator {
   cursor: pointer;
-  filter: invert(1);
   opacity: 0.75;
 }
 
