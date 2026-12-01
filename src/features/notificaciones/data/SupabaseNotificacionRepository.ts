@@ -1,5 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { obtenerPreferenciasAviso } from '../../perfil/data/preferenciasAviso.ts';
+import {
+  filtrarAvisosSilenciados,
+  PREFERENCIAS_AVISO_POR_DEFECTO,
+  type PreferenciaAviso,
+} from '../../perfil/domain/preferenciasAviso.ts';
 import type { Notificacion } from '../domain/Notificacion';
 import type { NotificacionRepository } from '../domain/NotificacionRepository';
 
@@ -38,7 +44,7 @@ export class SupabaseNotificacionRepository implements NotificacionRepository {
       throw error;
     }
 
-    return ((data ?? []) as FilaNotificacion[]).map((fila) => ({
+    const notificaciones = ((data ?? []) as FilaNotificacion[]).map((fila) => ({
       id: fila.id,
       userId: fila.user_id,
       titulo: fila.titulo,
@@ -47,6 +53,29 @@ export class SupabaseNotificacionRepository implements NotificacionRepository {
       leida: Boolean(fila.leida),
       createdAt: fila.created_at,
     }));
+
+    return filtrarAvisosSilenciados(
+      notificaciones,
+      await this.preferenciasDeAviso(authData.user.id),
+    );
+  }
+
+  /**
+   * Lee las preferencias de aviso con las que se filtra la lista.
+   *
+   * Si la lectura falla se devuelven todas encendidas: es preferible mostrar un aviso que la
+   * cuenta no quería antes que vaciarle la lista por un error de red. Límite conocido del MVP:
+   * la base sigue generando el aviso, la cuenta deja de verlo; push, SMS y correo no entran acá.
+   *
+   * @param usuarioId - Identificador de la cuenta titular.
+   * @returns Las preferencias guardadas, o todas activas si no se pudieron leer.
+   */
+  private async preferenciasDeAviso(usuarioId: string): Promise<readonly PreferenciaAviso[]> {
+    try {
+      return await obtenerPreferenciasAviso(this.cliente, usuarioId);
+    } catch {
+      return PREFERENCIAS_AVISO_POR_DEFECTO;
+    }
   }
 
   async marcarComoLeida(id: string): Promise<void> {
