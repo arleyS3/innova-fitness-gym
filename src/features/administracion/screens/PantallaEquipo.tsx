@@ -14,6 +14,7 @@ import {
 import { usePathname } from 'expo-router';
 
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, radii, spacing, typography } from '@/theme';
 
@@ -66,9 +67,9 @@ export function PantallaEquipo() {
   const quitar = useQuitarRol();
   const ficha = useGuardarFicha();
   const alta = useCrearCuentaEquipo();
+  const { avisar } = useAvisos();
   const [userId, setUserId] = useState<string | null>(null);
   const [borradores, setBorradores] = useState<Record<string, BorradorFicha>>({});
-  const [aviso, setAviso] = useState<string | null>(null);
 
   const persona = useMemo(
     () => personas.find((candidata) => candidata.userId === userId) ?? personas[0] ?? null,
@@ -102,8 +103,9 @@ export function PantallaEquipo() {
   const [errorAlta, setErrorAlta] = useState<string | null>(null);
 
   const esCoach = Boolean(persona?.roles.includes('coach'));
-  const errorVisible =
-    error?.message ?? asignar.error?.message ?? quitar.error?.message ?? ficha.error?.message;
+  // El bloque inline queda para el error de lectura del equipo: el resultado y el rechazo de cada
+  // mutación se avisan arriba a la derecha, así no se repite el mismo mensaje en dos lugares.
+  const errorVisible = error?.message ?? null;
   const cambiando = asignar.isPending || quitar.isPending;
 
   const correoSugerido = `${nombreNuevo
@@ -132,10 +134,12 @@ export function PantallaEquipo() {
     }
 
     setErrorAlta(null);
+    const correo = (correoEditado ? correoNuevo : correoSugerido).trim();
+
     alta.mutate(
       {
         nombre: nombreNuevo,
-        email: (correoEditado ? correoNuevo : correoSugerido).trim(),
+        email: correo,
         password: claveNueva,
         roles: rolesNuevos,
         especialidad: rolesNuevos.includes('coach') ? especialidadNueva : undefined,
@@ -143,26 +147,38 @@ export function PantallaEquipo() {
       },
       {
         onSuccess: () => {
-          setAviso(`Cuenta creada: ${(correoEditado ? correoNuevo : correoSugerido).trim()}`);
+          avisar({ tono: 'exito', mensaje: 'Cuenta creada', detalle: correo });
           setAltaEnRuta(null);
         },
-        onError: (fallo: Error) => setErrorAlta(fallo.message),
+        onError: (fallo: Error) => {
+          avisar({
+            tono: 'error',
+            mensaje: 'No se pudo crear la cuenta',
+            detalle: fallo.message,
+          });
+          setAltaEnRuta(null);
+        },
       },
     );
   };
 
   // Quitar un rol pierde capacidades de un tercero y se confirma en el diálogo del sistema;
-  // asignarlo no es destructivo y sigue saliendo directo desde el chip.
+  // asignarlo no es destructivo y sigue saliendo directo desde el chip. El diálogo se cierra al
+  // terminar, también cuando falla, así el pendiente no tapa el aviso del resultado.
   const quitarRol = useConfirmacionPanel<RolPorQuitar>((pendiente, completar) => {
     quitar.mutate(
       { userId: pendiente.userId, rol: pendiente.rol },
       {
         onSuccess: () => {
-          setAviso(`Rol ${pendiente.nombreRol} quitado`);
+          avisar({
+            tono: 'exito',
+            mensaje: 'Rol quitado',
+            detalle: `${pendiente.nombreRol} · ${pendiente.nombrePersona}`,
+          });
           completar();
         },
         onError: (fallo) => {
-          setAviso(fallo.message);
+          avisar({ tono: 'error', mensaje: 'No se pudo quitar el rol', detalle: fallo.message });
           completar();
         },
       },
@@ -174,8 +190,6 @@ export function PantallaEquipo() {
       return;
     }
 
-    setAviso(null);
-
     if (activo) {
       quitarRol.pedir({
         userId: persona.userId,
@@ -186,11 +200,21 @@ export function PantallaEquipo() {
       return;
     }
 
+    const nombreRol = roles.find((catalogo) => catalogo.id === rol)?.nombre ?? rol;
+
     asignar.mutate(
       { userId: persona.userId, rol },
       {
-        onSuccess: () => setAviso(`Rol ${rol} asignado`),
-        onError: (fallo) => setAviso(fallo.message),
+        onSuccess: () => {
+          avisar({
+            tono: 'exito',
+            mensaje: 'Rol asignado',
+            detalle: `${nombreRol} · ${persona.nombre}`,
+          });
+        },
+        onError: (fallo) => {
+          avisar({ tono: 'error', mensaje: 'No se pudo asignar el rol', detalle: fallo.message });
+        },
       },
     );
   };
@@ -200,12 +224,15 @@ export function PantallaEquipo() {
       return;
     }
 
-    setAviso(null);
     ficha.mutate(
       { userId: persona.userId, ficha: borrador },
       {
-        onSuccess: () => setAviso('Ficha guardada'),
-        onError: (fallo) => setAviso(fallo.message),
+        onSuccess: () => {
+          avisar({ tono: 'exito', mensaje: 'Ficha actualizada', detalle: persona.nombre });
+        },
+        onError: (fallo) => {
+          avisar({ tono: 'error', mensaje: 'No se pudo guardar la ficha', detalle: fallo.message });
+        },
       },
     );
   };
@@ -388,12 +415,6 @@ export function PantallaEquipo() {
                   edita la propia persona desde la app.
                 </Text>
               )}
-
-              {aviso ? (
-                <Text accessibilityLiveRegion="polite" style={estilos.aviso}>
-                  {aviso}
-                </Text>
-              ) : null}
             </>
           ) : (
             <Text style={estilos.vacio}>Elegí una persona para ver sus roles.</Text>
@@ -850,12 +871,6 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
     justifyContent: 'flex-end',
-    marginTop: spacing.md,
-  },
-  aviso: {
-    color: colors.supportBlue,
-    fontFamily: typography.label.fontFamily,
-    fontSize: typography.label.fontSize,
     marginTop: spacing.md,
   },
   vacio: {

@@ -614,19 +614,29 @@ test('completar descarta la acción cuando la mutación termina', async () => {
   assert.equal(dibujar().pendiente, null, 'al terminar, el estado pendiente se limpia');
 });
 
-test('S3: si la mutación falla, el mensaje del servidor se ve en la pantalla', () => {
-  // Coaches: el error de la ficha se anuncia con su propio texto, no se disfraza de aviso verde.
+test('S3: si la mutación falla, el mensaje del servidor se ve en el aviso del panel', () => {
+  // Coaches: el rechazo del servidor se avisa arriba a la derecha, con su mensaje como detalle.
   assert.match(
     COACHES,
-    /No se pudo cambiar el estado del coach: \{actualizarFicha\.error\.message\}/,
-    'el rechazo del servidor se ve con su mensaje',
+    /mensaje: 'No se pudo cambiar el estado del coach', detalle: fallo\.message,? \}\);/,
+    'el rechazo del servidor se anuncia con su mensaje como detalle del aviso',
+  );
+  assert.doesNotMatch(
+    COACHES,
+    /actualizarFicha\.error/,
+    'el mismo error no se repite inline debajo de la cabecera',
   );
 
-  // Equipo: el bloque de error de la pantalla ya incluye el rechazo de quitar el rol.
+  // Equipo: el bloque de error de la pantalla queda para la lectura y no repite las mutaciones.
   assert.match(
     EQUIPO,
-    /const errorVisible = error\?\.message \?\? asignar\.error\?\.message \?\? quitar\.error\?\.message/,
-    'el bloque de error del equipo muestra el mensaje del servidor',
+    /const errorVisible = error\?\.message \?\? null;/,
+    'el bloque de error del equipo muestra el error de lectura y no el de las mutaciones',
+  );
+  assert.match(
+    EQUIPO,
+    /mensaje: 'No se pudo quitar el rol', detalle: fallo\.message,? \}\);/,
+    'el rechazo al quitar el rol se ve en el aviso del panel',
   );
 });
 
@@ -657,6 +667,6 @@ test('PRESERVE: el equipo conserva el alta, la ficha y la asignación de roles',
   assert.match(EQUIPO, /onPress=\{abrirAlta\}/, 'el alta sigue abriendo su modal');
   assert.match(EQUIPO, /alta\.mutate\(/, 'el alta sigue creando la cuenta');
   assert.match(EQUIPO, /ficha\.mutate\(/, 'la ficha del coach se sigue guardando');
-  assert.match(EQUIPO, /Rol \$\{rol\} asignado/, 'asignar un rol sigue avisando sin diálogo');
+  assert.match(EQUIPO, /mensaje: 'Rol asignado'/, 'asignar un rol sigue avisando sin diálogo');
   assert.match(EQUIPO, /disabled=\{cambiando\}/, 'los chips se siguen bloqueando mientras mutan');
 });
