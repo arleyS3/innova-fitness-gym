@@ -1,7 +1,9 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
+import Svg, { Path } from 'react-native-svg';
 
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
+import { ICONOS_MODULO } from '@/features/administracion/components/iconosModulo';
 import { modulosDelPanelConCapacidades } from '@/features/administracion/domain/capacidades';
 import { useCapacidadesPropias } from '@/features/administracion/hooks/useCapacidadesPropias';
 import { colors, radii, spacing, typography } from '@/theme';
@@ -70,6 +72,25 @@ export function BarraLateralAdministracion() {
               onPress={() => navegacion.push(enlace.ruta)}
               style={[estilos.enlace, activo && estilos.enlaceActivo]}
             >
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+                style={estilos.cajaIcono}
+              >
+                <Svg
+                  fill="none"
+                  height={20}
+                  stroke={activo ? colors.selection : colors.textMuted}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.6}
+                  viewBox="0 0 24 24"
+                  width={20}
+                >
+                  <Path d={ICONOS_MODULO[enlace.id]} />
+                </Svg>
+              </View>
+
               <Text style={[estilos.textoEnlace, activo && estilos.textoEnlaceActivo]}>
                 {enlace.etiqueta}
               </Text>
@@ -151,8 +172,13 @@ const estilos = StyleSheet.create({
     textTransform: 'uppercase',
   },
   enlace: {
+    alignItems: 'center',
+    // El borde se reserva siempre para que la fila no se desplace al quedar activa.
+    borderLeftColor: 'transparent',
+    borderLeftWidth: 2,
     borderRadius: radii.md,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: spacing.smPlus,
     marginBottom: spacing.xxs,
     minHeight: 44,
     paddingHorizontal: spacing.smPlus,
@@ -160,7 +186,12 @@ const estilos = StyleSheet.create({
   enlaceActivo: {
     backgroundColor: colors.surfaceRaised,
     borderLeftColor: colors.selection,
-    borderLeftWidth: 2,
+  },
+  cajaIcono: {
+    alignItems: 'center',
+    height: 20,
+    justifyContent: 'center',
+    width: 20,
   },
   textoEnlace: {
     ...typography.body,
