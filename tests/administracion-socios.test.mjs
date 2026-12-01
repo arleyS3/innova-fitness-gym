@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { QueryClient } from '@tanstack/react-query';
 
 import { SupabaseSocioRepository } from '../src/features/administracion/data/SupabaseSocioRepository.ts';
 
@@ -220,4 +225,167 @@ test('la fila de socio ya no repite «Cobrar» como texto y conserva su estado',
   assert.ok(!texto.includes('textoCobrar'), 'estilos.textoCobrar ya no se usa');
   assert.ok(!texto.includes('estilos.cobrar,'), 'estilos.cobrar ya no se usa');
   assert.match(texto, /\{socio\.estado\}/, 'el estado de la membresía sigue junto a la acción');
+});
+
+/**
+ * La pantalla de membresías lee la lista paginada, así que el cobro tiene que invalidar esa clave
+ * y no todo `administracion`. Los ganchos resuelven `@/` como el empaquetador y cambian React
+ * Query por un doble que anota cada invalidación: la prueba ejecuta el hook real y mira qué pidió
+ * refrescar, y después comprueba con el cliente de consultas real qué consultas alcanzan esas
+ * claves.
+ */
+const raizFuentes = fileURLToPath(new URL('../src', import.meta.url));
+
+/** Cliente de Supabase falso: la prueba no habla con la red. */
+const urlClienteSupabase = `data:text/javascript,${encodeURIComponent(`
+export function obtenerClienteSupabase() {
+  return { rpc: async () => ({ data: [], error: null }) };
+}
+`)}`;
+
+/** Doble de React Query: no monta componentes y anota las claves que se invalidan. */
+const urlReactQuery = `data:text/javascript,${encodeURIComponent(`
+const estado = { invalidaciones: [] };
+
+export function invalidacionesDePrueba() {
+  return estado.invalidaciones;
+}
+
+export function reiniciarInvalidaciones() {
+  estado.invalidaciones.length = 0;
+}
+
+export function useQueryClient() {
+  return {
+    invalidateQueries: async ({ queryKey }) => {
+      estado.invalidaciones.push(queryKey);
+    },
+  };
+}
+
+export function useQuery(opciones) {
+  return opciones;
+}
+
+export function useInfiniteQuery(opciones) {
+  return opciones;
+}
+
+export function useMutation(opciones) {
+  return opciones;
+}
+`)}`;
+
+const dobles = new Map([
+  ['@/services/supabaseClient', urlClienteSupabase],
+  ['@tanstack/react-query', urlReactQuery],
+]);
+
+/**
+ * Busca el archivo real de un especificador, probando las extensiones del proyecto.
+ *
+ * @param {string} base - Ruta absoluta sin extensión.
+ * @returns {string | null} La ruta del archivo, o `null` si no existe.
+ */
+function archivoDeModulo(base) {
+  const candidatos = [base, `${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts')];
+
+  return candidatos.find((candidato) => existsSync(candidato)) ?? null;
+}
+
+registerHooks({
+  resolve(especificador, contexto, siguiente) {
+    const doble = dobles.get(especificador);
+
+    if (doble) {
+      return { shortCircuit: true, url: doble };
+    }
+
+    const base = especificador.startsWith('@/')
+      ? path.join(raizFuentes, especificador.slice(2))
+      : especificador.startsWith('.') && contexto.parentURL?.startsWith('file:')
+        ? path.resolve(path.dirname(fileURLToPath(contexto.parentURL)), especificador)
+        : null;
+    const archivo = base ? archivoDeModulo(base) : null;
+
+    return archivo
+      ? siguiente(pathToFileURL(archivo).href, contexto)
+      : siguiente(especificador, contexto);
+  },
+});
+
+const { useCobrarMembresia, claveSociosMembresia } =
+  await import('../src/features/administracion/hooks/useSociosMembresia.ts');
+const { claveSociosPaginados } =
+  await import('../src/features/administracion/hooks/useSociosPaginados.ts');
+const { clavePlanesAdministracion } =
+  await import('../src/features/administracion/hooks/usePlanesAdministracion.ts');
+const { invalidacionesDePrueba, reiniciarInvalidaciones } = await import(urlReactQuery);
+
+/**
+ * Corre las claves que el hook pidió invalidar sobre un cliente de consultas real y devuelve, por
+ * consulta sembrada, si la invalidación la alcanzó.
+ *
+ * @param {unknown[][]} invalidaciones - Claves que el hook pidió invalidar.
+ * @param {unknown[][]} consultas - Claves de las consultas sembradas en la caché.
+ * @returns {Promise<Map<string, boolean>>} Si cada consulta sembrada quedó invalidada.
+ */
+async function consultasAlcanzadas(invalidaciones, consultas) {
+  const cliente = new QueryClient();
+
+  for (const clave of consultas) {
+    cliente.setQueryData(clave, []);
+  }
+
+  for (const queryKey of invalidaciones) {
+    await cliente.invalidateQueries({ queryKey });
+  }
+
+  return new Map(
+    cliente
+      .getQueryCache()
+      .getAll()
+      .map((consulta) => [JSON.stringify(consulta.queryKey), consulta.state.isInvalidated]),
+  );
+}
+
+test('un cobro refresca la lista de socios que lee la pantalla y no los planes', async () => {
+  reiniciarInvalidaciones();
+
+  await useCobrarMembresia().onSuccess();
+
+  const alcanzadas = await consultasAlcanzadas(invalidacionesDePrueba(), [
+    [...claveSociosPaginados, ''],
+    [...claveSociosPaginados, 'ramírez'],
+    claveSociosMembresia,
+    clavePlanesAdministracion,
+    ['administracion', 'roles'],
+  ]);
+  const alcanzada = (clave) => alcanzadas.get(JSON.stringify(clave));
+
+  assert.equal(
+    alcanzada([...claveSociosPaginados, '']),
+    true,
+    'después de un cobro, la primera página de socios se vuelve a pedir',
+  );
+  assert.equal(
+    alcanzada([...claveSociosPaginados, 'ramírez']),
+    true,
+    'la lista paginada con una búsqueda escrita también se vuelve a pedir',
+  );
+  assert.equal(
+    alcanzada(claveSociosMembresia),
+    true,
+    'la lista sin paginar que ya usaba el panel sigue refrescándose',
+  );
+  assert.equal(
+    alcanzada(clavePlanesAdministracion),
+    false,
+    'un cobro no vuelve a pedir los planes',
+  );
+  assert.equal(
+    alcanzada(['administracion', 'roles']),
+    false,
+    'un cobro no vuelve a pedir los roles ni el resto del panel',
+  );
 });
