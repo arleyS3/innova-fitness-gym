@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, radii, spacing, typography } from '@/theme';
 
@@ -56,24 +57,22 @@ export function PantallaCoachesAdministracion() {
   const coaches = useCoachesAdministracion();
   const crear = useCrearCoach();
   const actualizarFicha = useActualizarCoach();
+  const { avisar } = useAvisos();
   const [editando, setEditando] = useState<string | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [errores, setErrores] = useState<Partial<Record<CampoCoach, string>>>({});
-  const [aviso, setAviso] = useState<string | null>(null);
 
   const abrirAlta = () => {
     setEditando(null);
     setFormulario(FORMULARIO_VACIO);
     setErrores({});
-    setAviso(null);
   };
 
   // Activar o desactivar es reversible, pero cambia quién dicta clases: se confirma en el diálogo
   // del sistema y recién ahí corre la mutación. El diálogo se cierra al terminar, así el estado
-  // pendiente no queda mintiendo sobre una acción que ya corrió.
+  // pendiente no queda mintiendo sobre una acción que ya corrió, y el resultado se avisa arriba a
+  // la derecha.
   const confirmacion = useConfirmacionPanel<Coach>((coach, completar) => {
-    setAviso(null);
-
     actualizarFicha.mutate(
       {
         userId: coach.userId,
@@ -85,14 +84,21 @@ export function PantallaCoachesAdministracion() {
       },
       {
         onSuccess: () => {
-          setAviso(
-            coach.activo
-              ? `${coach.nombre} ya no dicta clases`
-              : `${coach.nombre} vuelve a dictar clases`,
-          );
+          avisar({
+            tono: 'exito',
+            mensaje: coach.activo ? 'Coach desactivado' : 'Coach activado',
+            detalle: coach.nombre,
+          });
           completar();
         },
-        onError: () => completar(),
+        onError: (fallo) => {
+          avisar({
+            tono: 'error',
+            mensaje: 'No se pudo cambiar el estado del coach',
+            detalle: fallo.message,
+          });
+          completar();
+        },
       },
     );
   });
@@ -108,7 +114,6 @@ export function PantallaCoachesAdministracion() {
       activo: coach.activo,
     });
     setErrores({});
-    setAviso(null);
   };
 
   const cerrar = () => {
@@ -140,8 +145,15 @@ export function PantallaCoachesAdministracion() {
         { userId: editando, ficha: ficha.valor },
         {
           onSuccess: () => {
-            setAviso(`Ficha de ${formulario.nombre} actualizada`);
+            avisar({ tono: 'exito', mensaje: 'Ficha actualizada', detalle: formulario.nombre });
             cerrar();
+          },
+          onError: (fallo) => {
+            avisar({
+              tono: 'error',
+              mensaje: 'No se pudo guardar la ficha',
+              detalle: fallo.message,
+            });
           },
         },
       );
@@ -158,8 +170,11 @@ export function PantallaCoachesAdministracion() {
 
     crear.mutate(validacion.valor, {
       onSuccess: () => {
-        setAviso(`${validacion.valor.nombre} ya tiene cuenta de coach`);
+        avisar({ tono: 'exito', mensaje: 'Coach creado', detalle: validacion.valor.nombre });
         cerrar();
+      },
+      onError: (fallo) => {
+        avisar({ tono: 'error', mensaje: 'No se pudo crear el coach', detalle: fallo.message });
       },
     });
   };
@@ -192,24 +207,6 @@ export function PantallaCoachesAdministracion() {
           titulo="Nuevo coach"
         />
       </View>
-
-      {aviso ? (
-        <Text accessibilityLiveRegion="polite" style={estilos.aviso}>
-          {aviso}
-        </Text>
-      ) : null}
-
-      {crear.error ? (
-        <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
-          No se pudo crear el coach: {crear.error.message}
-        </Text>
-      ) : null}
-
-      {actualizarFicha.error ? (
-        <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
-          No se pudo cambiar el estado del coach: {actualizarFicha.error.message}
-        </Text>
-      ) : null}
 
       <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
         <View style={estilos.columnaLista}>
@@ -428,10 +425,6 @@ const estilos = StyleSheet.create({
     ...typography.body,
     color: colors.textMuted,
     maxWidth: 520,
-  },
-  aviso: {
-    ...typography.body,
-    color: colors.successBright,
   },
   errorGeneral: {
     ...typography.body,
