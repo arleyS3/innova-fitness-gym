@@ -18,17 +18,17 @@ vuelve al inicio. Esa guarda decide qué se muestra, no qué se permite: ocultar
 es la frontera de seguridad, porque el servidor vuelve a comprobar el permiso en cada operación
 que lo exige.
 
-| Rol     | Módulos en la barra lateral                          |
-| ------- | ---------------------------------------------------- |
-| `admin` | Membresías, Clases, Agenda, Equipo, Roles y permisos |
-| `staff` | Membresías, Clases, Agenda                           |
-| `coach` | Ninguno: en web entra a `/mi-clase`                  |
-| `socio` | No usa el panel: vive en la app del socio            |
+| Rol     | Módulos en la barra lateral                                          |
+| ------- | -------------------------------------------------------------------- |
+| `admin` | Hoy, Membresías, Clases, Agenda, Equipo, Roles y permisos y Reportes |
+| `staff` | Hoy, Membresías, Clases y Agenda                                     |
+| `coach` | Ninguno: en web entra a `/mi-clase`                                  |
+| `socio` | No usa el panel: vive en la app del socio                            |
 
-La barra lateral solo ofrece módulos que ya tienen pantalla. `Hoy`, `Socios` y `Reportes`
-existen en el modelo de módulos, pero todavía no tienen ruta, así que no se muestran aunque una
-capacidad los encienda. La vista previa de **Roles y permisos** sí los lista todos, para que se
-entienda qué abriría cada capacidad.
+La barra lateral solo ofrece los módulos que tienen pantalla y una capacidad que los abra: `hoy`,
+`membresias`, `clases`, `agenda`, `equipo`, `permisos` y `reportes`. El módulo `socios` ya no
+existe en el modelo: la pestaña de socios de Membresías es la única pantalla de socios. La vista
+previa de **Roles y permisos** los lista todos, para que se entienda qué abriría cada capacidad.
 
 ## Capacidades
 
@@ -110,27 +110,48 @@ pantalla móvil no se modifica.
 
 Después de entrar, la ruta inicial decide el destino:
 
-| Plataforma | Cuenta            | Destino                  |
-| ---------- | ----------------- | ------------------------ |
-| Web        | `admin` o `staff` | `/administracion/clases` |
-| Web        | `coach`           | `/mi-clase`              |
-| Web        | socio             | Pestañas del socio       |
-| Móvil      | `admin` o `staff` | `/recepcion` (escaneo)   |
-| Móvil      | `coach`           | `/mi-clase`              |
-| Móvil      | socio             | Pestañas del socio       |
+| Plataforma | Cuenta            | Destino                |
+| ---------- | ----------------- | ---------------------- |
+| Web        | `admin` o `staff` | `/administracion/hoy`  |
+| Web        | `coach`           | `/mi-clase`            |
+| Web        | socio             | Pestañas del socio     |
+| Móvil      | `admin` o `staff` | `/recepcion` (escaneo) |
+| Móvil      | `coach`           | `/mi-clase`            |
+| Móvil      | socio             | Pestañas del socio     |
 
 ## Rutas
 
-| Ruta                         | Pantalla                             |
-| ---------------------------- | ------------------------------------ |
-| `/administracion/clases`     | Catálogo de clases                   |
-| `/administracion/agenda`     | Sesiones programadas y repetición    |
-| `/administracion/membresias` | Planes, socios y cobro de membresías |
-| `/administracion/equipo`     | Personas del gimnasio y sus roles    |
-| `/administracion/permisos`   | Roles y matriz de capacidades        |
+| Ruta                         | Pantalla                               |
+| ---------------------------- | -------------------------------------- |
+| `/administracion/hoy`        | Mesa de trabajo: cola del día y clases |
+| `/administracion/clases`     | Catálogo de clases                     |
+| `/administracion/agenda`     | Sesiones programadas y repetición      |
+| `/administracion/membresias` | Planes, socios y cobro de membresías   |
+| `/administracion/equipo`     | Personas del gimnasio y sus roles      |
+| `/administracion/permisos`   | Roles y matriz de capacidades          |
+| `/administracion/reportes`   | Ingresos del mes y exportación         |
 
 La ruta anterior `/administracion/coaches` sigue en el código, pero la barra lateral ya no la
 ofrece: el equipo se administra en `/administracion/equipo`.
+
+## Hoy
+
+`/administracion/hoy` es la mesa de trabajo del día y el destino del personal después de entrar.
+Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de la zona del equipo.
+
+- La **banda de cifras** resume el día: cuántas clases hay (y cuántas están por empezar), cuántas
+  están en curso, cuántas membresías piden mostrador y cuántas vencen en los próximos siete días.
+- **«Cola de hoy»** lista las membresías vencidas, con la acción `Cobrar`, y las que vencen dentro
+  de los siete días, con `Renovar`. Cada fila lleva el nombre, el plan y el motivo («venció hace 3
+  días», «vence en 2 días»), y su botón abre Membresías. Lo vencido va primero, de lo más reciente a
+  lo más antiguo, y después lo que vence antes.
+- **«Clases de hoy»** lista las sesiones del día con hora, clase, sala (o «Sin sala») y cupo; la que
+  ya terminó muestra «Terminada» y la que está ocurriendo, «En curso». El pie enlaza a la Agenda.
+- La pantalla **no agrega lecturas nuevas**: usa la agenda del panel desde el comienzo del día de
+  Lima y la lista de socios del mostrador (`listar_socios_membresia()`), y calcula el resto con las
+  reglas del dominio. Los inscritos por sesión no se muestran porque el panel todavía no los lee.
+- Si la cuenta no tiene `cobrar_membresia`, la cola no se puede leer: el bloque de la cola avisa por
+  qué está vacío y las clases del día se siguen mostrando.
 
 ## Clases
 
@@ -160,6 +181,11 @@ ofrece: el equipo se administra en `/administracion/equipo`.
   es `/mi-clase`, y administración puede concederle la capacidad a recepción desde Roles y
   permisos.
   Se bloquea si la sesión ya tiene reservas: primero hay que avisar a los socios.
+- **«Abrir cupos»** aparece en la fila de cada sesión para las cuentas con `abrir_cupos`. Suma
+  lugares a una sesión ya programada con `public.abrir_cupos_sesion(id, cupos)`: el campo «Cupos
+  extra» acepta entre 1 y 60, la suma se hace sobre `sesiones_clase.cupo` y no toca las reservas ni
+  libera lugares ya ocupados. Sin la capacidad, la función responde «Permiso para abrir cupos
+  requerido».
 - «Nueva sesión» pide clase, instructor, sala, fecha, hora, duración y cupo.
 - La **repetición** genera una sesión por cada día elegido entre la fecha inicial y el corte,
   ambas inclusive, con un tope de 60 sesiones. Sin días elegidos se crea una sola.
@@ -220,11 +246,11 @@ El equipo son personas con roles, no un catálogo de coaches.
   guarda especialidad, teléfono y si sigue dictando clases. Quitar el rol no borra la ficha: los
   datos de la persona viven en su cuenta y los edita ella desde la app, así que
   `public.coaches` sobrevive a la baja del rol.
-- **Crear una cuenta del equipo se hace desde **Equipo › + Nueva cuenta**: el formulario pide nombre, correo (armado desde el nombre), contraseña temporal generada y roles, y la Edge Function `crear-cuenta` hace cuenta, perfil, roles y ficha en una operación. Está probado en local con `scripts/smoke-alta-cuenta.mjs` (11 comprobaciones) y **desplegado al proyecto hospedado el 25 de noviembre de 2026 por MCP** (versión 1, `verify_jwt` activo). Las migraciones de capacidades, roles y equipo también están aplicadas allí; el respaldo previo quedó en las tablas `respaldo_panel_roles`, `respaldo_panel_coaches`, `respaldo_panel_clases` y `respaldo_panel_planes`, que se pueden borrar cuando la verificación cierre.
-  todavía no forma parte del panel, así que el módulo no tiene botón de alta. Las cuentas se
-  crean en Supabase → **Authentication** → **Users** y después se les asignan roles acá. La
-  matriz describe `gestionar_equipo` como «crea cuentas y asigna roles» porque eso es lo que la
-  capacidad habilitará; hoy solo la segunda parte está disponible.
+- **Crear una cuenta del equipo se hace desde Equipo › «+ Nueva cuenta»**: el formulario pide
+  nombre, correo (armado desde el nombre y editable), contraseña temporal generada y roles; con rol
+  de coach suma especialidad y teléfono. La Edge Function `crear-cuenta` comprueba el permiso con el
+  token de quien llama y crea la cuenta de Auth, el perfil, los roles y la ficha en una operación.
+  Está probado en local con `scripts/smoke-alta-cuenta.mjs` (11 comprobaciones) y **desplegado al proyecto hospedado el 25 de noviembre de 2026 por MCP** (versión 1, `verify_jwt` activo). Las migraciones de capacidades, roles y equipo también están aplicadas allí; el respaldo previo quedó en las tablas `respaldo_panel_roles`, `respaldo_panel_coaches`, `respaldo_panel_clases` y `respaldo_panel_planes`, que se pueden borrar cuando la verificación cierre.
 
 ## Roles y permisos
 
@@ -259,16 +285,19 @@ en [Panel de gestión: pruebas manuales](./panel-gestion-pruebas.md).
 ## Límites actuales
 
 - La repetición no excluye feriados: si el gimnasio cierra un día, hay que cancelar esa sesión a mano.
-- No hay alta de cuentas desde el panel: crear una cuenta necesita una Edge Function desplegada.
-- `Hoy`, `Socios` y `Reportes` no tienen pantalla todavía. `abrir_cupos`, `ver_ingresos` y
-  `exportar_reportes` se pueden encender en la matriz, pero aún no cambian nada visible.
+- Las cifras de Hoy alcanzan lo que el panel ya lee —la agenda del día y la lista de socios del
+  mostrador—: los inscritos por sesión y los ingresos del día todavía no se muestran.
 - Recepción no puede elegir instructor en la agenda porque el selector depende de
   `listar_coaches()`, que exige `gestionar_equipo`.
 - El rol `admin` es de sistema: sus capacidades se ven en la matriz pero no se editan desde el panel.
-- La barra lateral replica la semilla de capacidades en el cliente y no se redibuja al apagar un
-  interruptor: la vista previa de Roles y permisos y las guardas de la base sí responden a la matriz.
+- La barra lateral no guarda una copia de la semilla: pregunta a la base por las capacidades de la
+  sesión (`mis_capacidades()`). Guardar un cambio en Roles y permisos refresca los roles del panel,
+  pero esa consulta queda en caché 30 s y nadie la invalida, así que la barra lateral puede seguir
+  mostrando el juego anterior hasta que se refresque, por ejemplo al recargar. La vista previa de
+  Roles y permisos y las guardas de la base responden en el acto.
 - La ficha del coach se edita desde el panel, pero la contraseña y el correo se administran en Supabase.
-- No hay edición de datos del socio desde el panel: nombres y contactos viven en su perfil.
+- Nadie edita los datos del socio desde el panel: el propio socio los cambia en Configuración de
+  cuenta ([docs/configuracion-cuenta.md](./configuracion-cuenta.md)).
 
 ## Escalabilidad de listas
 
@@ -279,7 +308,7 @@ lo que crece con el gimnasio no es el catálogo.
 | Lista                                          | Crecimiento esperado | Patrón                                                                                                                                                                           |
 | ---------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Socios                                         | cientos o miles      | **Paginación en base** de 50 en 50 (`listar_socios_membresia(p_desde, p_limite, p_busqueda)`) con `contar_socios_membresia()` para el total, y lista virtualizada en la pantalla |
-| Reservas, asistencias, accesos, notificaciones | cientos por mes      | mismo patrón cuando tengan pantalla: página en base y virtualización                                                                                                             |
+| Reservas, asistencias, accesos, notificaciones | cientos por mes      | mismo patrón cuando el volumen lo pida: página en base y virtualización                                                                                                          |
 | Clases, planes, sesiones próximas              | decenas              | tabla simple, sin paginar                                                                                                                                                        |
 | Equipo y roles                                 | decenas              | lista simple, sin paginar                                                                                                                                                        |
 
@@ -300,6 +329,21 @@ así que sus reglas nunca llegaban al navegador.
 vigentes, más el desglose por plan. La cuenta la hace el servidor con `resumen_ingresos()` e
 `ingresos_por_plan()`, que exigen `ver_ingresos`: recepción cobra pero no lee reportes.
 
+- **«Exportar»** aparece junto al selector de mes para las cuentas con `exportar_reportes`.
+  Descarga el detalle de cobros del mes con `public.detalle_cobros_mes(mes)`, una fila por cobro
+  (socio, plan, monto, método, fecha y estado), y arma el archivo en el cliente con separador de
+  punto y coma, coma decimal y fechas en hora de Lima: `cobros-aaaa-mm.csv`. En web se descarga como
+  archivo; en nativo se abre la hoja de compartir. Sin la capacidad, la lectura responde «Permiso
+  para exportar reportes requerido»: la cuenta con solo `ver_ingresos` ve el resumen y no ve el
+  botón.
+- El detalle incluye todos los estados del pago —la columna «Estado» existe para eso—, mientras que
+  el resumen cuenta solo los cobros confirmados.
+- El mes de los reportes es el del gimnasio: `resumen_ingresos()`, `ingresos_por_plan()` y
+  `detalle_cobros_mes()` arman la ventana con los bordes en `America/Lima`
+  (`20261201000004_reporte_ingresos_bordes_lima.sql`), no en la zona de la sesión. Un cobro de las
+  22:33 del último día del mes en Lima entra en ese mes aunque en UTC ya sea el día siguiente;
+  antes de ese ajuste el cierre de mes perdía hasta cinco horas de cobros.
+
 > **Esquema separado en el estado de los pagos.** Las migraciones del repo definen
 > `pagos.estado` con `confirmado`, mientras que el proyecto hospedado tiene `completado` para el
 > mismo caso. El resumen acepta las dos formas para no mostrar cero con cobros reales. Conviene
@@ -310,16 +354,17 @@ vigentes, más el desglose por plan. La cuenta la hace el servidor con `resumen_
 La barra lateral solo ofrece los módulos que el rol habilita, y la ruta también está protegida:
 entrar por URL a un módulo que el rol no tiene redirige a la primera pantalla permitida. Un
 socio que escribe `/administracion/clases` vuelve a su inicio; recepción que escribe
-`/administracion/equipo`, `/administracion/permisos` o `/administracion/reportes` vuelve a
-Membresías. El servidor sigue siendo la frontera: las pantallas bloqueadas ni siquiera llegan a
-consultar datos que no le corresponden.
+`/administracion/equipo`, `/administracion/permisos` o `/administracion/reportes` ve «Acceso
+restringido» con el aviso «Tu rol no habilita este módulo» y vuelve a su primera pantalla
+permitida, que es Hoy. El servidor sigue siendo la frontera: las pantallas bloqueadas ni siquiera
+llegan a consultar datos que no le corresponden.
 
 | Cuenta         | Puede abrir                            |
 | -------------- | -------------------------------------- |
 | Socio          | su app; el panel la devuelve al inicio |
-| Recepción      | Membresías, Clases, Agenda             |
+| Recepción      | Hoy, Membresías, Clases y Agenda       |
 | Coach          | su clase (`/mi-clase`)                 |
-| Administración | los seis módulos del panel             |
+| Administración | los siete módulos del panel            |
 
 ## Uso del sistema de diseño
 

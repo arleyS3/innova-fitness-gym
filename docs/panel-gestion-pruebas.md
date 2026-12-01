@@ -99,10 +99,10 @@ delete from public.roles where id = 'smoke_temporal';
 
 **Esperado:**
 
-- La ruta inicial es `/administracion/clases`.
-- La barra lateral muestra Membresías, Clases, Agenda, Equipo y Roles y permisos.
-- La pantalla se titula «Clases» y la banda de arriba cuenta cuántas clases hay, cuántas son
-  borradores y cuántas tienen portada.
+- La ruta inicial es `/administracion/hoy`.
+- La barra lateral muestra Hoy, Membresías, Clases, Agenda, Equipo, Roles y permisos y Reportes.
+- La pantalla se titula «Hoy en Innova»: la banda de cifras arriba, y debajo los bloques «Cola de
+  hoy» y «Clases de hoy».
 
 **Restaurar:** nada, la prueba no escribe.
 
@@ -114,11 +114,12 @@ direcciones.
 
 **Esperado:**
 
-- La ruta inicial es `/administracion/clases` y la barra lateral muestra solo Membresías, Clases
+- La ruta inicial es `/administracion/hoy` y la barra lateral muestra solo Hoy, Membresías, Clases
   y Agenda.
-- La ruta `/administracion/equipo` carga la pantalla, pero el bloque de error dice «Permiso para
-  gestionar el equipo requerido» con su botón Reintentar: la guarda del cliente no es la
-  frontera, el servidor rechaza `listar_personas()`.
+- La ruta `/administracion/equipo` no llega a la pantalla: el panel muestra «Acceso restringido»
+  con el aviso «Tu rol no habilita este módulo» y vuelve a Hoy. El servidor sigue siendo la
+  frontera aunque la guarda se saltee: `listar_personas()` responde «Permiso para gestionar el
+  equipo requerido».
 
 **Restaurar:** nada, la prueba no escribe.
 
@@ -133,26 +134,27 @@ rol». Después elegí «Supervisión» en la columna de roles.
 - La cabecera pasa a «5 roles · 13 capacidades».
 - La lista muestra Supervisión con `0 personas` y la marca `Editable`.
 - La matriz repite las cuatro capacidades de recepción encendidas y las demás apagadas.
-- El bloque «Con estas capacidades ve» muestra encendidos Hoy, Membresías, Socios, Agenda y
-  Clases, y atenuados Equipo, Roles y permisos y Reportes.
+- El bloque «Con estas capacidades ve» muestra encendidos Hoy, Membresías, Clases y Agenda, y
+  atenuados Equipo, Roles y permisos y Reportes.
 
 **Restaurar:** con Supervisión elegido, pulsá «Eliminar». No pide confirmación y el rol no tiene
 personas, así que desaparece.
 
-### 4. Apagar `cobrar_membresia` a recepción y comprobar que la base rechaza listar socios
+### 4. Apagar `cobrar_membresia` a recepción y comprobar que Membresías desaparece
 
 **Qué se hace:** como administración, en `/administracion/permisos` elegí Recepción y apagá el
-interruptor «Cobrar una membresía». Después, en la ventana de recepción, recargá
-`/administracion/membresias`.
+interruptor «Cobrar una membresía». Después, en la ventana de recepción, recargá la página.
 
 **Esperado:**
 
-- En recepción, el bloque de socios muestra «No se pudieron leer los socios» y debajo el mensaje
-  del servidor: «Permiso para cobrar membresías requerido», con su botón Reintentar.
+- Membresías desaparece de la barra lateral: el panel pregunta a la base por las capacidades de la
+  sesión (`mis_capacidades()`), no por una copia local de la semilla.
+- Si se escribe `/administracion/membresias` a mano, el panel muestra «Acceso restringido» con el
+  aviso «Tu rol no habilita este módulo» y vuelve a Hoy.
 - Los planes se siguen leyendo: la escritura de precios exige `editar_catalogo`, la lectura no.
-- La barra lateral de recepción no cambia: el mapa de módulos del cliente replica la semilla y no
-  consulta la matriz de la base. Lo que cambia es lo que la base permite, no lo que la barra
-  dibuja.
+
+La base mantiene su propia guarda: `listar_socios_membresia()` exige `cobrar_membresia` y
+responde «Permiso para cobrar membresías requerido».
 
 En administración, este cambio deja su fila en el historial:
 
@@ -166,8 +168,8 @@ limit 5;
 
 Esperado: la última fila dice `revocado` para `cobrar_membresia`.
 
-**Restaurar:** volvé a encender «Cobrar una membresía» en Recepción. En recepción, recargá
-`/administracion/membresias`: la lista de socios vuelve a cargar. La prueba deja además una fila
+**Restaurar:** volvé a encender «Cobrar una membresía» en Recepción. En recepción, recargá: Membresías
+vuelve a la barra lateral y la lista de socios carga. La prueba deja además una fila
 `otorgado` en el historial, que es el registro esperado.
 
 ### 5. Intentar quitar el último administrador

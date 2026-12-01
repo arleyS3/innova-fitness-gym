@@ -72,8 +72,10 @@ Sin una fila en `roles_personal`, el servidor responde que falta el permiso y no
 | ---------------------------------------------------- | ---------------------------------------------------- |
 | Escribir `clases` y `planes_membresia`               | `editar_catalogo`. Leer está abierto.                |
 | Insertar o editar `sesiones_clase`                   | `programar_sesiones`.                                |
+| Sumar lugares con `abrir_cupos_sesion(...)`          | `abrir_cupos`.                                       |
 | Borrar `sesiones_clase`                              | `cancelar_sesion`.                                   |
 | Listar socios con `listar_socios_membresia()`        | `cobrar_membresia`.                                  |
+| Detalle de cobros con `detalle_cobros_mes(...)`      | `exportar_reportes`.                                 |
 | Cobrar con `registrar_membresia_y_pago(...)`         | Ser personal (`es_personal_autorizado()`).           |
 | `validar_pase_acceso(token)`                         | `registrar_ingreso`.                                 |
 | `registrar_acceso_gimnasio(user_id, ...)`            | `registrar_ingreso`.                                 |
@@ -95,10 +97,10 @@ muestra la respuesta del servidor, incluido el rechazo por falta de permiso.
 El archivo `supabase/seed-personal-demo.sql` crea dos cuentas idempotentes, tanto en el
 proyecto local como en el hospedado:
 
-| Correo                           | Contraseña    | Nombre         | Rol     | Para                                         |
-| -------------------------------- | ------------- | -------------- | ------- | -------------------------------------------- |
-| `innova.personal.demo@gmail.com` | `Innova2026!` | Marisol Quispe | `staff` | Probar el escaneo en `/recepcion/ingreso`.   |
-| `innova.admin.demo@gmail.com`    | `Innova2026!` | Andrés Cabrera | `admin` | Probar el panel en `/administracion/clases`. |
+| Correo                           | Contraseña    | Nombre         | Rol     | Para                                       |
+| -------------------------------- | ------------- | -------------- | ------- | ------------------------------------------ |
+| `innova.personal.demo@gmail.com` | `Innova2026!` | Marisol Quispe | `staff` | Probar el escaneo en `/recepcion/ingreso`. |
+| `innova.admin.demo@gmail.com`    | `Innova2026!` | Andrés Cabrera | `admin` | Probar el panel en `/administracion/hoy`.  |
 
 > Las contraseñas están en el repositorio a propósito porque son cuentas ficticias de
 > desarrollo. **Nunca apliques este archivo contra un proyecto de producción.**
@@ -155,11 +157,12 @@ asigná `'coach'`: la ficha se completa después en **Equipo**, en el anexo que 
 ## Probar el panel de gestión
 
 1. Iniciá sesión con `innova.admin.demo@gmail.com`.
-2. Abrí `/administracion/clases`: la barra lateral muestra Membresías, Clases, Agenda, Equipo y
-   Roles y permisos.
-3. Cerrá sesión y entrá con `innova.personal.demo@gmail.com`: la barra muestra solo Membresías,
-   Clases y Agenda. La misma ruta `/administracion/equipo` responde con el rechazo del servidor
-   aunque se escriba a mano.
+2. Abrí `/administracion/hoy`: la barra lateral muestra Hoy, Membresías, Clases, Agenda, Equipo,
+   Roles y permisos y Reportes.
+3. Cerrá sesión y entrá con `innova.personal.demo@gmail.com`: la barra muestra solo Hoy,
+   Membresías, Clases y Agenda. La misma ruta `/administracion/equipo` responde «Acceso
+   restringido» con el aviso «Tu rol no habilita este módulo» y vuelve a Hoy, y el servidor sigue
+   rechazando `listar_personas()` aunque la pantalla se llame igual.
 
 El recorrido completo, con cada prueba y su estado esperado, está en
 [Panel de gestión: pruebas manuales](./panel-gestion-pruebas.md).
