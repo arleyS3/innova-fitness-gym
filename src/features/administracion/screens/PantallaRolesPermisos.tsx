@@ -130,13 +130,10 @@ export function PantallaRolesPermisos() {
         setAltaEnRuta(null);
         setRolElegido(validacion.valor.id);
       },
+      // Un rechazo no cierra el modal: lo tipeado sigue ahí y el mensaje se lee junto a los
+      // campos, no en el aviso flotante.
       onError: (fallo) => {
-        avisar({
-          tono: 'error',
-          mensaje: 'No se pudo crear el rol',
-          detalle: fallo.message,
-        });
-        setAltaEnRuta(null);
+        setErrorAlta(fallo.message);
       },
     });
   };
@@ -211,13 +208,9 @@ export function PantallaRolesPermisos() {
           avisar({ tono: 'exito', mensaje: 'Rol renombrado', detalle: validacion.valor.nombre });
           setRenombrarEnRuta(null);
         },
+        // Igual que el alta: el rechazo se queda en el modal, con el nombre escrito.
         onError: (fallo) => {
-          avisar({
-            tono: 'error',
-            mensaje: 'No se pudo renombrar el rol',
-            detalle: fallo.message,
-          });
-          setRenombrarEnRuta(null);
+          setErrorRenombrar(fallo.message);
         },
       },
     );

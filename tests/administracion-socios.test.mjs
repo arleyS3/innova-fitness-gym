@@ -132,22 +132,57 @@ const ENVIAR_COBRO = bloque(PANTALLA_SOCIOS, 'enviarCobro');
 
 test('registrar un cobro avisa el resultado con el nombre del socio', () => {
   const aviso = avisoCon(ENVIAR_COBRO, 'Cobro registrado');
+  const codigo = sinEspacios(ENVIAR_COBRO);
+  const exito = codigo.slice(codigo.indexOf('onSuccess'), codigo.indexOf('onError'));
 
   assert.ok(aviso, 'registrar un cobro no avisa el resultado');
   assert.match(aviso, /tono: 'exito'/, 'el resultado del cobro es un éxito');
   assert.match(aviso, /detalle: cobro\.socio\.nombre/, 'el aviso nombra al socio cobrado');
   assert.ok(
-    !sinEspacios(ENVIAR_COBRO).includes('`Cobro registrado a '),
+    !codigo.includes('`Cobro registrado a '),
     'el nombre del socio va en el detalle, no pegado al mensaje',
   );
+  assert.ok(exito.includes('cerrarPaneles()'), 'el éxito del cobro cierra el panel');
 });
 
-test('un error al registrar el cobro avisa qué falló y el mensaje del servidor', () => {
-  const aviso = avisoCon(ENVIAR_COBRO, 'No se pudo registrar el cobro');
+test('S13: el rechazo del cobro se queda inline y no cierra el panel', () => {
+  const codigo = sinEspacios(ENVIAR_COBRO);
+  const exito = codigo.slice(codigo.indexOf('onSuccess'), codigo.indexOf('onError'));
+  const fallo = codigo.slice(codigo.indexOf('onError'));
 
-  assert.ok(aviso, 'registrar un cobro no avisa el error');
-  assert.match(aviso, /tono: 'error'/);
-  assert.match(aviso, /detalle: error\.message/, 'el detalle conserva el mensaje de la mutación');
+  assert.match(
+    fallo,
+    /setErrorCobro\(error\.message\)/,
+    'el rechazo del cobro se muestra inline junto al total',
+  );
+  assert.ok(
+    !avisoCon(ENVIAR_COBRO, 'No se pudo registrar el cobro'),
+    'el mismo rechazo no se repite en el aviso flotante',
+  );
+  assert.ok(!fallo.includes('cerrarPaneles()'), 'el panel sigue abierto con lo elegido');
+  assert.ok(exito.includes('cerrarPaneles()'), 'el éxito sí cierra el panel');
+});
+
+test('el panel de cobro limpia el rechazo al abrir, cerrar y enviar', () => {
+  const cerrar = sinEspacios(bloque(PANTALLA_SOCIOS, 'cerrarPaneles'));
+  const enviar = sinEspacios(ENVIAR_COBRO);
+
+  assert.match(cerrar, /setErrorCobro\(null\)/, 'al cerrar, el rechazo se descarta');
+  assert.match(
+    sinEspacios(PANTALLA_SOCIOS),
+    /const abrirCobro = \(socio: SocioMembresia\) => \{ cerrarPaneles\(\);/,
+    'al abrir otro cobro, el rechazo anterior no sigue',
+  );
+  assert.match(
+    enviar.slice(0, enviar.indexOf('cobrar.mutate(')),
+    /setErrorCobro\(null\)/,
+    'al enviar de nuevo, el rechazo anterior se limpia antes de llamar al servidor',
+  );
+  assert.match(
+    sinEspacios(PANTALLA_SOCIOS),
+    /\{errorCobro \? <Text style=\{estilos\.errorGeneral\}>\{errorCobro\}<\/Text> : null\}/,
+    'el panel de cobro muestra su rechazo inline, antes de las acciones',
+  );
 });
 
 test('la validación del cobro se queda inline y no sube al aviso', () => {

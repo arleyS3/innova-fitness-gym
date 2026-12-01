@@ -236,12 +236,27 @@ test('guardar un plan avisa el resultado con su nombre y según sea alta o edici
   assert.match(aviso, /detalle: plan\.nombre/, 'el aviso nombra el plan guardado');
 });
 
-test('un error al guardar el plan avisa qué falló y el mensaje del servidor', () => {
-  const aviso = avisoCon(ENVIAR_PLAN, 'No se pudo guardar el plan');
+test('S13: un error al guardar el plan se queda inline y el panel sigue abierto', () => {
+  const plan = sinEspacios(ENVIAR_PLAN);
+  const exito = plan.slice(plan.indexOf('onSuccess'), plan.indexOf('onError'));
+  const fallo = plan.slice(plan.indexOf('onError'));
 
-  assert.ok(aviso, 'guardar un plan no avisa el error');
-  assert.match(aviso, /tono: 'error'/);
-  assert.match(aviso, /detalle: error\.message/, 'el detalle conserva el mensaje de la mutación');
+  assert.match(
+    fallo,
+    /setErrorPlan\(error\.message\)/,
+    'el rechazo del servidor se muestra inline, junto a los campos del plan',
+  );
+  assert.ok(
+    !avisoCon(ENVIAR_PLAN, 'No se pudo guardar el plan'),
+    'el rechazo no se repite en el aviso flotante',
+  );
+  assert.ok(!fallo.includes('cerrarPaneles()'), 'el panel del plan sigue abierto con lo tipeado');
+  assert.ok(exito.includes('cerrarPaneles()'), 'el éxito sí cierra el panel del plan');
+  assert.match(
+    sinEspacios(PANTALLA_MEMBRESIAS),
+    /\{errorPlan \?.{0,120}?\{errorPlan\}<\/Text>/,
+    'el formulario del plan muestra su error inline',
+  );
 });
 
 test('la pantalla de membresías avisa con el proveedor compartido y no repite el éxito inline', () => {

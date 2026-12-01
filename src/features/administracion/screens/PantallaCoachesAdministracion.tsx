@@ -61,11 +61,14 @@ export function PantallaCoachesAdministracion() {
   const [editando, setEditando] = useState<string | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [errores, setErrores] = useState<Partial<Record<CampoCoach, string>>>({});
+  // Rechazo del servidor al guardar el formulario: vive junto a los campos, no en el aviso.
+  const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
 
   const abrirAlta = () => {
     setEditando(null);
     setFormulario(FORMULARIO_VACIO);
     setErrores({});
+    setErrorFormulario(null);
   };
 
   // Activar o desactivar es reversible, pero cambia quién dicta clases: se confirma en el diálogo
@@ -114,12 +117,14 @@ export function PantallaCoachesAdministracion() {
       activo: coach.activo,
     });
     setErrores({});
+    setErrorFormulario(null);
   };
 
   const cerrar = () => {
     setEditando(null);
     setFormulario(null);
     setErrores({});
+    setErrorFormulario(null);
   };
 
   const actualizar = <C extends keyof Formulario>(campo: C, valor: Formulario[C]) => {
@@ -132,6 +137,7 @@ export function PantallaCoachesAdministracion() {
     }
 
     setErrores({});
+    setErrorFormulario(null);
 
     if (editando !== null) {
       const ficha = validarFichaCoach(formulario);
@@ -148,12 +154,9 @@ export function PantallaCoachesAdministracion() {
             avisar({ tono: 'exito', mensaje: 'Ficha actualizada', detalle: formulario.nombre });
             cerrar();
           },
+          // El rechazo deja el formulario abierto con lo tipeado y se lee junto a los campos.
           onError: (fallo) => {
-            avisar({
-              tono: 'error',
-              mensaje: 'No se pudo guardar la ficha',
-              detalle: fallo.message,
-            });
+            setErrorFormulario(fallo.message);
           },
         },
       );
@@ -174,7 +177,7 @@ export function PantallaCoachesAdministracion() {
         cerrar();
       },
       onError: (fallo) => {
-        avisar({ tono: 'error', mensaje: 'No se pudo crear el coach', detalle: fallo.message });
+        setErrorFormulario(fallo.message);
       },
     });
   };
@@ -343,6 +346,8 @@ export function PantallaCoachesAdministracion() {
                 <Text style={estilos.textoInterruptor}>Sigue dictando clases</Text>
               </Pressable>
             )}
+
+            {errorFormulario ? <Text style={estilos.errorGeneral}>{errorFormulario}</Text> : null}
 
             <View style={estilos.acciones}>
               <Boton

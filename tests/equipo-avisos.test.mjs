@@ -63,7 +63,7 @@ test('la pantalla del equipo avisa sus resultados con el aviso flotante del pane
   );
 });
 
-test('crear una cuenta avisa «Cuenta creada» con la cuenta y el rechazo va al aviso', () => {
+test('crear una cuenta avisa «Cuenta creada» con la cuenta y el rechazo se queda en el modal', () => {
   const alta = seccion(
     EQUIPO,
     'const crearCuenta = () => {',
@@ -76,21 +76,45 @@ test('crear una cuenta avisa «Cuenta creada» con la cuenta y el rechazo va al 
     /avisar\(\{ tono: 'exito', mensaje: 'Cuenta creada', detalle: correo \}\);/,
     'el alta confirma el resultado con el correo de la cuenta creada',
   );
+  // S13: el rechazo se queda dentro del modal, con lo tipeado y sin cerrarlo.
   assert.match(
     alta,
-    /avisar\(\{ tono: 'error', mensaje: 'No se pudo crear la cuenta', detalle: fallo\.message,? \}\);/,
-    'el rechazo del servidor se avisa con su mensaje como detalle',
-  );
-  assert.doesNotMatch(
-    alta,
     /setErrorAlta\(fallo\.message\)/,
-    'el aviso no se repite inline con el error de la mutación',
+    'el rechazo del servidor se muestra inline, dentro del modal del alta',
   );
-  // El modal del alta es nativo y taparía el aviso: se cierra al fallar, como el alta de roles.
   assert.equal(
     contar(alta, /setAltaEnRuta\(null\);/g),
-    2,
-    'el modal del alta se cierra tanto si la cuenta se crea como si falla',
+    1,
+    'el modal del alta sólo se cierra cuando la cuenta se crea',
+  );
+});
+
+test('S13: el rechazo del alta ocupa el lugar de la validación dentro del modal', () => {
+  assert.match(
+    EQUIPO,
+    /\{errorAlta \? <Text style=\{estilos\.textoError\}>\{errorAlta\}<\/Text> : null\}/,
+    'el modal del alta tiene un único lugar inline para su error',
+  );
+
+  const alta = seccion(
+    EQUIPO,
+    'const crearCuenta = () => {',
+    '// Quitar un rol pierde capacidades',
+  );
+  const codigo = sinEspacios(alta);
+  const exito = codigo.slice(codigo.indexOf('onSuccess'), codigo.indexOf('onError'));
+  const fallo = codigo.slice(codigo.indexOf('onError'));
+
+  assert.doesNotMatch(
+    fallo,
+    /(setNombreNuevo|setCorreoNuevo|setClaveNueva|setRolesNuevos|setEspecialidadNueva|setTelefonoNuevo)\(/,
+    'el fallo no borra lo tipeado en el alta',
+  );
+  assert.match(exito, /setAltaEnRuta\(null\);/, 'el éxito sí cierra el modal del alta');
+  assert.doesNotMatch(
+    fallo,
+    /mensaje: 'No se pudo crear la cuenta'/,
+    'el mismo rechazo no aparece también en el aviso flotante',
   );
 });
 

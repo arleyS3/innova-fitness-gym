@@ -103,8 +103,9 @@ export function PantallaEquipo() {
   const [errorAlta, setErrorAlta] = useState<string | null>(null);
 
   const esCoach = Boolean(persona?.roles.includes('coach'));
-  // El bloque inline queda para el error de lectura del equipo: el resultado y el rechazo de cada
-  // mutación se avisan arriba a la derecha, así no se repite el mismo mensaje en dos lugares.
+  // El bloque inline queda para el error de lectura del equipo: el resultado de cada mutación y
+  // el rechazo de las que no tienen formulario se avisan arriba a la derecha, así el mismo
+  // mensaje no se repite en dos lugares. El rechazo del alta se lee dentro de su modal.
   const errorVisible = error?.message ?? null;
   const cambiando = asignar.isPending || quitar.isPending;
 
@@ -150,13 +151,10 @@ export function PantallaEquipo() {
           avisar({ tono: 'exito', mensaje: 'Cuenta creada', detalle: correo });
           setAltaEnRuta(null);
         },
+        // Un rechazo no cierra el modal: lo tipeado (y la contraseña temporal generada) sigue
+        // ahí y el mensaje se lee junto a los campos, no en el aviso flotante.
         onError: (fallo: Error) => {
-          avisar({
-            tono: 'error',
-            mensaje: 'No se pudo crear la cuenta',
-            detalle: fallo.message,
-          });
-          setAltaEnRuta(null);
+          setErrorAlta(fallo.message);
         },
       },
     );

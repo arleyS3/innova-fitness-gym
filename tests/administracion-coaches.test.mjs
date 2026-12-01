@@ -300,24 +300,56 @@ test('activar o desactivar un coach confirma, avisa y cierra el diálogo', () =>
   );
 });
 
-test('los errores de las mutaciones de coaches salen en el aviso, no inline', () => {
-  assert.match(
+test('S13: el rechazo de los formularios de coaches se ve inline y deja los campos intactos', () => {
+  const edicion = seccion(
     PANTALLA_COACHES,
-    /mensaje: 'No se pudo crear el coach', detalle: fallo\.message/,
-    'el rechazo del alta se avisa con el mensaje del servidor como detalle',
+    'if (editando !== null) {',
+    'const validacion = validarCoach(formulario);',
   );
-  assert.match(
+  const alta = seccion(
     PANTALLA_COACHES,
-    /mensaje: 'No se pudo guardar la ficha', detalle: fallo\.message/,
-    'el rechazo de la ficha se avisa con el mensaje del servidor como detalle',
+    'const validacion = validarCoach(formulario);',
+    'return (',
   );
 
-  // Sin texto inline para errores de mutación ni aviso propio de la pantalla.
-  assert.doesNotMatch(PANTALLA_COACHES, /crear\.error/, 'el error del alta ya no se dibuja inline');
+  const casos = [
+    [edicion, 'No se pudo guardar la ficha'],
+    [alta, 'No se pudo crear el coach'],
+  ];
+
+  for (const [cuerpo, texto] of casos) {
+    const codigo = sinEspacios(cuerpo);
+    const exito = codigo.slice(codigo.indexOf('onSuccess'), codigo.indexOf('onError'));
+    const fallo = codigo.slice(codigo.indexOf('onError'));
+
+    assert.match(
+      fallo,
+      /setErrorFormulario\(fallo\.message\)/,
+      `el rechazo de «${texto}» se muestra inline en el formulario`,
+    );
+    assert.ok(!codigo.includes(`mensaje: '${texto}'`), `«${texto}» no se repite en el aviso`);
+    assert.ok(!fallo.includes('cerrar()'), 'el formulario sigue abierto con lo tipeado');
+    assert.ok(exito.includes('cerrar()'), 'el éxito sí cierra el formulario');
+  }
+
+  assert.match(
+    sinEspacios(PANTALLA_COACHES),
+    /\{errorFormulario \?.{0,120}?\{errorFormulario\}<\/Text>/,
+    'el formulario del coach muestra su rechazo inline',
+  );
+
+  // El cambio de acceso no tiene formulario: sigue avisando su error en el aviso flotante.
+  assert.match(
+    PANTALLA_COACHES,
+    /mensaje: 'No se pudo cambiar el estado del coach', detalle: fallo\.message/,
+    'el rechazo del acceso se sigue avisando arriba a la derecha',
+  );
+
+  assert.doesNotMatch(PANTALLA_COACHES, /crear\.error/, 'el error del alta no tiene bloque propio');
   assert.doesNotMatch(
     PANTALLA_COACHES,
     /actualizarFicha\.error/,
-    'el error de la ficha ya no se dibuja inline',
+    'el error de la ficha no tiene bloque propio',
   );
   assert.doesNotMatch(
     PANTALLA_COACHES,

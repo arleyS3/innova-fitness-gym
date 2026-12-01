@@ -179,10 +179,8 @@ test('el interruptor de capacidades no avisa: su propio estado es la respuesta',
   );
 });
 
-test('los errores de crear, renombrar, eliminar y alternar avisan qué falló con el mensaje del servidor', () => {
+test('eliminar un rol y alternar una capacidad avisan su error con el mensaje del servidor', () => {
   const casos = [
-    [CONFIRMAR_ALTA, 'No se pudo crear el rol'],
-    [CONFIRMAR_RENOMBRAR, 'No se pudo renombrar el rol'],
     [CONFIRMAR_ELIMINACION, 'No se pudo eliminar el rol'],
     [funcionDe(PANTALLA_ROLES, 'cambiarCapacidad'), 'No se pudo cambiar la capacidad'],
   ];
@@ -196,7 +194,34 @@ test('los errores de crear, renombrar, eliminar y alternar avisan qué falló co
   }
 });
 
-test('la pantalla de roles avisa con el proveedor compartido y no repite el error inline', () => {
+test('S13: el rechazo de crear y renombrar se queda inline y no cierra su modal', () => {
+  const casos = [
+    [CONFIRMAR_ALTA, 'setErrorAlta', 'setAltaEnRuta(null)', 'No se pudo crear el rol'],
+    [
+      CONFIRMAR_RENOMBRAR,
+      'setErrorRenombrar',
+      'setRenombrarEnRuta(null)',
+      'No se pudo renombrar el rol',
+    ],
+  ];
+
+  for (const [cuerpo, estado, cierre, texto] of casos) {
+    const codigo = sinEspacios(cuerpo);
+    const exito = codigo.slice(codigo.indexOf('onSuccess'), codigo.indexOf('onError'));
+    const fallo = codigo.slice(codigo.indexOf('onError'));
+
+    assert.match(
+      fallo,
+      new RegExp(`${estado}\\(fallo\\.message\\)`),
+      `el rechazo de «${texto}» se muestra inline en su modal`,
+    );
+    assert.ok(!avisoCon(cuerpo, texto), `«${texto}» no se repite en el aviso flotante`);
+    assert.ok(!fallo.includes(cierre), 'el modal sigue abierto al fallar, con lo tipeado');
+    assert.ok(exito.includes(cierre), 'el éxito sí cierra el modal');
+  }
+});
+
+test('la pantalla de roles avisa con el proveedor compartido y el rechazo vuelve a su modal', () => {
   const pantalla = sinEspacios(PANTALLA_ROLES);
 
   assert.match(
@@ -208,12 +233,17 @@ test('la pantalla de roles avisa con el proveedor compartido y no repite el erro
   assert.match(
     pantalla,
     /const errorVisible = error\?\.message \?\? null;/,
-    'el bloque inline muestra el error de carga, no el rechazo de cada mutación',
+    'el bloque inline de la pantalla queda para el error de carga',
   );
-  assert.ok(
-    !pantalla.includes('onError: (fallo) => setErrorAlta(') &&
-      !pantalla.includes('onError: (fallo) => setErrorRenombrar('),
-    'el rechazo de la mutación se avisa flotante, no se repite inline en el diálogo',
+  assert.match(
+    sinEspacios(CONFIRMAR_ALTA),
+    /setErrorAlta\(fallo\.message\)/,
+    'el rechazo del alta se muestra inline, dentro de su modal',
+  );
+  assert.match(
+    sinEspacios(CONFIRMAR_RENOMBRAR),
+    /setErrorRenombrar\(fallo\.message\)/,
+    'el rechazo de renombrar se muestra inline, dentro de su modal',
   );
   assert.match(
     sinEspacios(CONFIRMAR_ALTA),

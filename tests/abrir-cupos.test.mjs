@@ -235,15 +235,15 @@ test('las acciones destructivas siguen con texto: «Cancelar» en la fila y las 
   );
 });
 
-test('la pantalla valida el monto, muestra la carga y el mensaje del servidor', () => {
+test('la pantalla valida el monto, muestra la carga y deja el rechazo del servidor inline', () => {
   const texto = sinEspacios(PANTALLA_AGENDA);
 
   assert.match(texto, /validarCuposExtra\(/, 'el monto se valida antes de llamar al servidor');
   assert.match(texto, /cargando=\{abrirCupos\.isPending\}/, 'la acción muestra que está en curso');
   assert.match(
     texto,
-    /mensaje: 'No se pudieron abrir los cupos', detalle: error\.message/,
-    'el error que se avisa es el mensaje del servidor',
+    /\{errorCuposServidor \? [\s\S]{0,120}?\{errorCuposServidor\}<\/Text>/,
+    'el rechazo del servidor se lee inline, junto al campo de los cupos extra',
   );
 });
 
@@ -309,21 +309,79 @@ test('cancelar una sesión avisa «Sesión cancelada» con el nombre de la clase
   );
 });
 
-test('los errores de las cuatro acciones de la agenda avisan qué falló con el mensaje del servidor', () => {
+test('cancelar una sesión avisa qué falló con el mensaje del servidor', () => {
+  const aviso = avisoCon(CANCELAR_SESION, 'No se pudo cancelar la sesión');
+
+  assert.ok(aviso, 'no se avisa «No se pudo cancelar la sesión»');
+  assert.match(aviso, /tono: 'error'/, 'cancelar es una acción destructiva confirmada: avisa');
+  assert.match(aviso, /detalle: error\.message/, 'el detalle conserva el mensaje de la mutación');
+});
+
+test('S13: el rechazo de abrir cupos se queda inline y no cierra el formulario', () => {
+  const codigo = sinEspacios(ABRIR_CUPOS);
+  const exito = codigo.slice(codigo.indexOf('onSuccess'), codigo.indexOf('onError'));
+  const fallo = codigo.slice(codigo.indexOf('onError'));
+
+  assert.match(
+    fallo,
+    /setErrorCuposServidor\(error\.message\)/,
+    'el rechazo de abrir cupos se muestra inline en su formulario',
+  );
+  assert.ok(
+    !avisoCon(ABRIR_CUPOS, 'No se pudieron abrir los cupos'),
+    'el mismo rechazo no se repite en el aviso flotante',
+  );
+  assert.ok(
+    !fallo.includes('setCuposDe(null)'),
+    'el formulario sigue abierto con los cupos tipeados',
+  );
+  assert.ok(exito.includes('setCuposDe(null)'), 'el éxito sí cierra el formulario');
+});
+
+test('el formulario de abrir cupos limpia el rechazo al abrir, cerrar y enviar', () => {
+  const abrirFormulario = sinEspacios(funcionDe(PANTALLA_AGENDA, 'abrirFormularioCupos'));
+  const cerrar = sinEspacios(funcionDe(PANTALLA_AGENDA, 'cerrarCupos'));
+  const enviar = sinEspacios(ABRIR_CUPOS);
+
+  assert.match(
+    abrirFormulario,
+    /setErrorCuposServidor\(null\)/,
+    'al abrir, el rechazo anterior no sigue',
+  );
+  assert.match(cerrar, /setErrorCuposServidor\(null\)/, 'al cerrar, el rechazo se descarta');
+  assert.match(
+    enviar.slice(0, enviar.indexOf('abrirCupos.mutate(')),
+    /setErrorCuposServidor\(null\)/,
+    'al enviar de nuevo, el rechazo anterior se limpia antes de llamar al servidor',
+  );
+});
+
+test('S13: el rechazo de programar o editar una sesión se queda inline y no cierra el formulario', () => {
   const casos = [
-    [PROGRAMAR, 'No se pudo programar la sesión'],
-    [EDITAR_SESION, 'No se pudo actualizar la sesión'],
-    [ABRIR_CUPOS, 'No se pudieron abrir los cupos'],
-    [CANCELAR_SESION, 'No se pudo cancelar la sesión'],
+    [PROGRAMAR, 'setErrorFormulario', 'No se pudo programar la sesión', 'cerrar()'],
+    [EDITAR_SESION, 'setErrorEdicion', 'No se pudo actualizar la sesión', 'cerrarEdicion()'],
   ];
 
-  for (const [cuerpo, texto] of casos) {
-    const aviso = avisoCon(cuerpo, texto);
+  for (const [cuerpo, estado, texto, cierre] of casos) {
+    const codigo = sinEspacios(cuerpo);
+    const exito = codigo.slice(codigo.indexOf('onSuccess'), codigo.indexOf('onError'));
+    const fallo = codigo.slice(codigo.indexOf('onError'));
 
-    assert.ok(aviso, `no se avisa «${texto}»`);
-    assert.match(aviso, /tono: 'error'/, `«${texto}» es un error`);
-    assert.match(aviso, /detalle: error\.message/, 'el detalle conserva el mensaje de la mutación');
+    assert.match(
+      fallo,
+      new RegExp(`${estado}\\(error\\.message\\)`),
+      `el rechazo de «${texto}» se muestra inline en su formulario`,
+    );
+    assert.ok(!avisoCon(cuerpo, texto), `«${texto}» no se repite en el aviso flotante`);
+    assert.ok(!fallo.includes(cierre), 'el formulario sigue abierto con lo tipeado');
+    assert.ok(exito.includes(cierre), 'el éxito sí cierra el formulario');
   }
+
+  assert.match(
+    sinEspacios(PANTALLA_AGENDA),
+    /\{errorFormulario \?.{0,120}?\{errorFormulario\}<\/Text>/,
+    'el formulario de la sesión nueva muestra su error inline',
+  );
 });
 
 test('la pantalla de agenda avisa con el proveedor compartido y no repite el resultado inline', () => {
