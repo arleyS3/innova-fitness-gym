@@ -1,5 +1,12 @@
-import { useState, type ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentRef,
+} from 'react';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import DateTimePicker, { type DateType } from 'react-native-ui-datepicker';
 
 import { Boton } from '@/components/atoms/Boton';
@@ -20,6 +27,17 @@ type CampoFechaProps = {
 
 /** Los estilos que el selector de la librería acepta, sin depender de su tipo interno. */
 type EstilosCalendario = NonNullable<ComponentProps<typeof DateTimePicker>['styles']>;
+
+/**
+ * Nodo de web que la prueba de tipos no conoce, pero el navegador sí dibuja.
+ *
+ * `contains` dice si el toque cayó dentro del ancla y `focus` devuelve el foco al disparador; los
+ * dos existen en el nodo real y ninguno en los tipos de React Native.
+ */
+type NodoWeb = {
+  contains?: (nodo: Node) => boolean;
+  focus?: () => void;
+};
 
 /**
  * Lo que cambia entre una fecha y una hora.
@@ -64,6 +82,92 @@ const CAMPO_MINUTOS = 'Minutos de la sesión';
 
 /** Completa una parte de la hora con el cero que el formato `HH:MM` pide. */
 const dosDigitos = (valor: string) => valor.padStart(2, '0');
+
+/** Capa del campo mientras su panel está abierto: por encima de los campos de al lado. */
+const CAPA_CAMPO = 20;
+
+/** Capa del panel: encima de la caja de su campo y de lo que sigue en la pantalla. */
+const CAPA_PANEL = 30;
+
+/**
+ * Los estilos calculados de un ancestro que deciden si atrapa al panel.
+ *
+ * `position` dice si el ancestro crea un contexto de apilado, `zIndex` si ya está por encima de sus
+ * vecinos y `overflowY` si es el contenedor con scroll, donde la cadena termina.
+ */
+type EstilosDeAncestro = {
+  overflowY: string;
+  position: string;
+  zIndex: string;
+};
+
+/**
+ * Decide qué ancestros del panel hay que subir de capa mientras está abierto.
+ *
+ * react-native-web dibuja cada `View` como `position: relative; z-index: 0`, y eso la vuelve su
+ * propio contexto de apilado: el `z-index` del panel sólo compite dentro de su campo, y los campos
+ * que vienen después —también en 0 y después en el DOM— lo tapan. Para que se vea hay que subir la
+ * cadena hasta el contenedor con scroll: ahí la cadena se detiene, porque recorta igual y sus
+ * vecinos (la barra del armazón) no se cruzan con el panel. Un ancestro sin posición no atrapa
+ * nada, y uno que ya está en capa alta deja ganando a todo lo suyo, así que tampoco se toca.
+ *
+ * @param cadena - Estilos calculados de los ancestros, del más cercano al más lejano.
+ * @returns Los índices de la cadena que hay que subir de capa.
+ */
+export function ancestrosALevantar(cadena: readonly EstilosDeAncestro[]): number[] {
+  const indices: number[] = [];
+
+  for (const [indice, ancestro] of cadena.entries()) {
+    if (ancestro.overflowY !== 'visible' || Number(ancestro.zIndex) > 0) {
+      break;
+    }
+
+    if (ancestro.position === 'static') {
+      continue;
+    }
+
+    indices.push(indice);
+  }
+
+  return indices;
+}
+
+/**
+ * Los paneles que están abiertos, con el cierre de cada campo.
+ *
+ * El alta dibuja tres campos con selector —dos fechas y una hora— y sólo uno puede estar abierto:
+ * dos paneles abiertos a la vez se tapan entre sí y dejan al usuario sin saber cuál responde. El
+ * registro vive en el módulo porque la pantalla no tiene que pasar nada por props para que dos
+ * campos se coordinen. Cada campo deja acá su propio cierre mientras su panel está abierto, así el
+ * que se abre cierra los otros sin conocerlos: no se guarda la instancia de nadie.
+ */
+const panelesAbiertos = new Map<symbol, () => void>();
+
+/**
+ * Cierra los paneles de los otros campos.
+ *
+ * @param propio - Marca del campo que se abre; el suyo se conserva.
+ */
+function cerrarOtrosPaneles(propio: symbol): void {
+  for (const [marca, cerrar] of [...panelesAbiertos]) {
+    if (marca === propio) {
+      continue;
+    }
+
+    panelesAbiertos.delete(marca);
+    cerrar();
+  }
+}
+
+/**
+ * Olvida los paneles abiertos.
+ *
+ * El registro vive en el módulo, así que las pruebas lo vacían entre casos: sin esto, el campo de
+ * un caso anterior seguiría contando como abierto en el siguiente.
+ */
+export function reiniciarPaneles(): void {
+  panelesAbiertos.clear();
+}
 
 /**
  * Separa una hora `HH:MM` en las dos partes que editan los campos de teclado.
@@ -189,6 +293,24 @@ const ESTILOS_CALENDARIO: EstilosCalendario = {
 };
 
 /**
+ * Indica si la hora que emitió el carrusel completa la elección del usuario.
+ *
+ * Los minutos son la última parte de `HH:MM`: cuando cambian, el usuario ya eligió la hora entera y
+ * el panel se cierra. Mover sólo la hora no cierra nada, porque los minutos siguen por elegir. Sin
+ * valor previo la referencia es la hora con la que abre el carrusel —`00:00`—, así que elegir la
+ * hora de un campo vacío tampoco cierra el panel.
+ *
+ * @param elegida - Hora `HH:MM` que emitió el carrusel.
+ * @param anterior - Hora `HH:MM` que el formulario tenía, o vacío.
+ * @returns `true` si lo que cambió son los minutos.
+ */
+function completanLaHora(elegida: string, anterior: string): boolean {
+  const referencia = partesDeHora(anterior).minuto === '' ? '00' : partesDeHora(anterior).minuto;
+
+  return partesDeHora(elegida).minuto !== referencia;
+}
+
+/**
  * Pide una fecha o una hora con el selector del sistema.
  *
  * El campo muestra el valor del formulario en el formato que se lee —`DD/MM/AAAA` o `HH:MM`— y al
@@ -202,7 +324,11 @@ const ESTILOS_CALENDARIO: EstilosCalendario = {
  * numéricos —hora y minutos— para cargarla con el teclado; sus valores salen del mismo `HH:MM` y
  * escriben el mismo valor, y una hora imposible (24:59) no llega al formulario: se avisa junto al
  * campo. El disparador se anuncia como botón, dice si el panel está abierto y el panel dice qué
- * campo edita; confirmar cierra el panel y limpiar deja el campo vacío.
+ * campo edita; el día elegido cierra el calendario y los minutos elegidos cierran el de la hora.
+ *
+ * El panel flota debajo de su campo, sobre el contenido que sigue, y se cierra al elegir un valor
+ * completo, con «Listo», al tocar fuera de él o con Escape —que devuelve el foco al disparador—.
+ * Abrir uno cierra el panel de cualquier otro campo: en el alta nunca hay dos abiertos.
  */
 export function CampoFecha({
   etiqueta,
@@ -216,12 +342,114 @@ export function CampoFecha({
 }: CampoFechaProps) {
   const modelo = MODELOS[tipo];
   const [abierto, setAbierto] = useState(false);
+  // La marca identifica a este campo en el registro de paneles abiertos, sin salir del módulo.
+  const [marca] = useState(() => Symbol('campo-fecha'));
   // Lo tecleado se guarda junto al valor que produjo: si el formulario cambia la hora por su
   // cuenta, los dos campos se vuelven a dibujar desde `valor` en vez de quedar viejos.
   const [borrador, setBorrador] = useState(() => ({ valor, ...partesDeHora(valor) }));
   const partes = borrador.valor === valor ? borrador : { valor, ...partesDeHora(valor) };
 
   const texto = aFormatoLocal(valor, tipo);
+  const refAncla = useRef<ComponentRef<typeof View> | null>(null);
+  const refDisparador = useRef<ComponentRef<typeof Pressable> | null>(null);
+
+  /** Abre el panel y cierra el de cualquier otro campo: sólo uno queda abierto. */
+  const abrirPanel = () => {
+    cerrarOtrosPaneles(marca);
+    panelesAbiertos.set(marca, () => setAbierto(false));
+    setAbierto(true);
+  };
+
+  /** Cierra el panel propio y lo saca del registro. */
+  const cerrarPanel = useCallback(() => {
+    panelesAbiertos.delete(marca);
+    setAbierto(false);
+  }, [marca]);
+
+  // En web el panel se cierra con un toque fuera de él o con Escape; en el móvil las salidas son el
+  // disparador y «Listo». El toque dentro del panel o del disparador no cuenta como «fuera», y
+  // Escape devuelve el foco al disparador, que es de donde salió el panel.
+  useEffect(() => {
+    if (!abierto || Platform.OS !== 'web' || typeof document === 'undefined') {
+      return;
+    }
+
+    const alSeñalar = (evento: Event) => {
+      const objetivo = evento.target as Node | null;
+      const ancla = refAncla.current as unknown as NodoWeb | null;
+
+      if (objetivo === null || ancla?.contains?.(objetivo)) {
+        return;
+      }
+
+      cerrarPanel();
+    };
+
+    const alTeclear = (evento: KeyboardEvent) => {
+      if (evento.key !== 'Escape') {
+        return;
+      }
+
+      (refDisparador.current as unknown as NodoWeb | null)?.focus?.();
+      cerrarPanel();
+    };
+
+    document.addEventListener('pointerdown', alSeñalar);
+    document.addEventListener('keydown', alTeclear);
+
+    return () => {
+      document.removeEventListener('pointerdown', alSeñalar);
+      document.removeEventListener('keydown', alTeclear);
+    };
+  }, [abierto, cerrarPanel]);
+
+  // Un campo desmontado con su panel abierto deja de contar en el registro: nadie cierra el panel
+  // de una pantalla que ya no está.
+  useEffect(
+    () => () => {
+      panelesAbiertos.delete(marca);
+    },
+    [marca],
+  );
+
+  // El `z-index` del ancla sólo vale dentro de su campo: los ancestros que react-native-web dibuja
+  // como `relative` con `z-index: 0` lo atrapan y los campos de al lado tapan el panel. Mientras el
+  // panel está abierto se suben esos ancestros, y al cerrarlo vuelven a su capa.
+  useEffect(() => {
+    if (!abierto || Platform.OS !== 'web' || typeof window === 'undefined') {
+      return;
+    }
+
+    const ancla = refAncla.current as unknown as HTMLElement | null;
+    const cadena: EstilosDeAncestro[] = [];
+    const elementos: HTMLElement[] = [];
+
+    for (let nodo = ancla?.parentElement ?? null; nodo !== null; nodo = nodo.parentElement) {
+      const estilos = window.getComputedStyle(nodo);
+
+      cadena.push({
+        overflowY: estilos.overflowY,
+        position: estilos.position,
+        zIndex: estilos.zIndex,
+      });
+      elementos.push(nodo);
+    }
+
+    const subidos = ancestrosALevantar(cadena).map((indice) => {
+      const elemento = elementos[indice];
+      const anterior = elemento.style.zIndex;
+
+      elemento.style.zIndex = String(CAPA_CAMPO);
+
+      return { anterior, elemento };
+    });
+
+    return () => {
+      for (const { anterior, elemento } of subidos) {
+        elemento.style.zIndex = anterior;
+      }
+    };
+  }, [abierto]);
 
   const escribirParte = (parte: 'hora' | 'minuto', entrada: string) => {
     const digitos = entrada.replace(/\D/g, '').slice(0, 2);
@@ -247,11 +475,18 @@ export function CampoFecha({
       return;
     }
 
-    alCambiar(aValorDelFormulario(comoFecha(date), tipo));
+    const elegida = aValorDelFormulario(comoFecha(date), tipo);
+
+    alCambiar(elegida);
+
+    // El día es la respuesta completa del calendario, y en la hora lo son los minutos.
+    if (tipo === 'fecha' || completanLaHora(elegida, valor)) {
+      cerrarPanel();
+    }
   };
 
   const limpiar = () => {
-    setAbierto(false);
+    cerrarPanel();
     setBorrador({ hora: '', minuto: '', valor: '' });
     alCambiar('');
   };
@@ -268,89 +503,93 @@ export function CampoFecha({
       {/*
         El disparador es la caja del campo: se anuncia como botón, dice si el panel está abierto y
         muestra el valor elegido —o el ejemplo mientras no hay ninguno—, así el campo se lee igual
-        que antes de que existiera el selector.
+        que antes de que existiera el selector. La caja es el ancla del panel: el panel flota sobre
+        lo que sigue en vez de empujarlo.
       */}
-      <Pressable
-        accessibilityHint={modelo.pista}
-        accessibilityLabel={etiqueta}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: deshabilitado, expanded: abierto }}
-        disabled={deshabilitado}
-        onPress={() => setAbierto((actual) => !actual)}
-        style={[
-          estilos.caja,
-          error ? estilos.conError : null,
-          deshabilitado ? estilos.deshabilitado : null,
-        ]}
-      >
-        <Text style={[estilos.valor, texto === '' ? estilos.ejemplo : null]}>
-          {texto === '' ? modelo.ejemplo : texto}
-        </Text>
-      </Pressable>
+      <View ref={refAncla} style={[estilos.ancla, abierto ? estilos.anclaAbierta : null]}>
+        <Pressable
+          accessibilityHint={modelo.pista}
+          accessibilityLabel={etiqueta}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: deshabilitado, expanded: abierto }}
+          disabled={deshabilitado}
+          onPress={() => (abierto ? cerrarPanel() : abrirPanel())}
+          ref={refDisparador}
+          style={[
+            estilos.caja,
+            error ? estilos.conError : null,
+            deshabilitado ? estilos.deshabilitado : null,
+          ]}
+        >
+          <Text style={[estilos.valor, texto === '' ? estilos.ejemplo : null]}>
+            {texto === '' ? modelo.ejemplo : texto}
+          </Text>
+        </Pressable>
 
-      {abierto ? (
-        <View accessibilityLabel={`${modelo.panel} de ${etiqueta}`} style={estilos.panel}>
-          <DateTimePicker
-            date={aFechaDelSelector(valor, tipo)}
-            firstDayOfWeek={1}
-            hideHeader={tipo === 'hora'}
-            initialView={tipo === 'hora' ? 'time' : 'day'}
-            locale="es"
-            maxDate={max}
-            minDate={min}
-            mode="single"
-            onChange={elegirEnSelector}
-            styles={ESTILOS_CALENDARIO}
-            timePicker={tipo === 'hora'}
-          />
+        {abierto ? (
+          <View accessibilityLabel={`${modelo.panel} de ${etiqueta}`} style={estilos.panel}>
+            <DateTimePicker
+              date={aFechaDelSelector(valor, tipo)}
+              firstDayOfWeek={1}
+              hideHeader={tipo === 'hora'}
+              initialView={tipo === 'hora' ? 'time' : 'day'}
+              locale="es"
+              maxDate={max}
+              minDate={min}
+              mode="single"
+              onChange={elegirEnSelector}
+              styles={ESTILOS_CALENDARIO}
+              timePicker={tipo === 'hora'}
+            />
 
-          {tipo === 'hora' ? (
-            <View style={estilos.teclado}>
-              <View style={estilos.parte}>
-                <Text style={estilos.etiquetaParte}>Hora</Text>
-                <TextInput
-                  accessibilityHint="Escribí la hora de 00 a 23"
-                  accessibilityLabel={CAMPO_HORA}
-                  keyboardType="number-pad"
-                  maxLength={2}
-                  onChangeText={(entrada) => escribirParte('hora', entrada)}
-                  style={[estilos.entrada, error ? estilos.conError : null]}
-                  value={partes.hora}
-                />
+            {tipo === 'hora' ? (
+              <View style={estilos.teclado}>
+                <View style={estilos.parte}>
+                  <Text style={estilos.etiquetaParte}>Hora</Text>
+                  <TextInput
+                    accessibilityHint="Escribí la hora de 00 a 23"
+                    accessibilityLabel={CAMPO_HORA}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                    onChangeText={(entrada) => escribirParte('hora', entrada)}
+                    style={[estilos.entrada, error ? estilos.conError : null]}
+                    value={partes.hora}
+                  />
+                </View>
+                <View style={estilos.parte}>
+                  <Text style={estilos.etiquetaParte}>Minutos</Text>
+                  <TextInput
+                    accessibilityHint="Escribí los minutos de 00 a 59"
+                    accessibilityLabel={CAMPO_MINUTOS}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                    onChangeText={(entrada) => escribirParte('minuto', entrada)}
+                    style={[estilos.entrada, error ? estilos.conError : null]}
+                    value={partes.minuto}
+                  />
+                </View>
               </View>
-              <View style={estilos.parte}>
-                <Text style={estilos.etiquetaParte}>Minutos</Text>
-                <TextInput
-                  accessibilityHint="Escribí los minutos de 00 a 59"
-                  accessibilityLabel={CAMPO_MINUTOS}
-                  keyboardType="number-pad"
-                  maxLength={2}
-                  onChangeText={(entrada) => escribirParte('minuto', entrada)}
-                  style={[estilos.entrada, error ? estilos.conError : null]}
-                  value={partes.minuto}
-                />
-              </View>
+            ) : null}
+
+            <View style={estilos.acciones}>
+              <Boton
+                alPresionar={cerrarPanel}
+                estilo={estilos.accion}
+                etiquetaAccesible={modelo.confirmar}
+                titulo="Listo"
+                variante="secundario"
+              />
+              <Boton
+                alPresionar={limpiar}
+                estilo={estilos.accion}
+                etiquetaAccesible={modelo.limpiar}
+                titulo="Limpiar"
+                variante="secundario"
+              />
             </View>
-          ) : null}
-
-          <View style={estilos.acciones}>
-            <Boton
-              alPresionar={() => setAbierto(false)}
-              estilo={estilos.accion}
-              etiquetaAccesible={modelo.confirmar}
-              titulo="Listo"
-              variante="secundario"
-            />
-            <Boton
-              alPresionar={limpiar}
-              estilo={estilos.accion}
-              etiquetaAccesible={modelo.limpiar}
-              titulo="Limpiar"
-              variante="secundario"
-            />
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
 
       {mensajeError ? <Text style={estilos.error}>{mensajeError}</Text> : null}
     </View>
@@ -383,15 +622,33 @@ const estilos = StyleSheet.create({
   ejemplo: {
     color: colors.textMuted,
   },
-  // El panel se abre debajo del campo, con la superficie del sistema: no es una capa modal, así
-  // que el teclado sigue recorriendo el formulario y el calendario no atrapa el foco.
+  // El ancla del panel: la caja del campo es el punto de referencia del panel flotante. Mientras
+  // el panel está abierto sube de capa, así se dibuja sobre los campos que quedan debajo.
+  ancla: {
+    position: 'relative',
+  },
+  anclaAbierta: { zIndex: CAPA_CAMPO },
+  // El panel flota debajo del campo, sobre su misma superficie y con la sombra del sistema: no es
+  // una capa modal, así que el teclado sigue recorriendo el formulario y el calendario no atrapa
+  // el foco, pero tampoco empuja lo que sigue ni se recorta contra la tarjeta del alta.
   panel: {
     backgroundColor: colors.surfaceOverlay,
     borderColor: colors.divider,
     borderRadius: radii.md,
     borderWidth: 1,
+    elevation: 8,
     gap: spacing.sm,
+    left: 0,
+    marginTop: spacing.xs,
     padding: spacing.smPlus,
+    position: 'absolute',
+    right: 0,
+    shadowColor: colors.shadow,
+    shadowOffset: { height: 12, width: 0 },
+    shadowOpacity: 0.45,
+    shadowRadius: 24,
+    top: '100%',
+    zIndex: CAPA_PANEL,
   },
   teclado: {
     flexDirection: 'row',

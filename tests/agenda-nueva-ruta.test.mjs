@@ -98,6 +98,11 @@ export function useCallback(funcion) {
   return funcion;
 }
 
+/** El doble no monta nada: el ref es un objeto, como el de React, sin nodo detrás. */
+export function useRef(valorInicial) {
+  return { current: valorInicial };
+}
+
 export function useEffect() {}
 
 function dibujarHijos(hijos, ruta) {
@@ -426,6 +431,7 @@ const { registro } = await import(urlAgenda);
 const { registro: registroAvisos } = await import(urlAvisos);
 const { PantallaProgramarSesion } =
   await import('../src/features/administracion/screens/PantallaProgramarSesion.tsx');
+const { reiniciarPaneles } = await import('../src/components/molecules/CampoFecha.tsx');
 
 /** Lunes del calendario, para que la repetición sea predecible. */
 const INICIO = new Date(2031, 0, 6);
@@ -443,6 +449,7 @@ const iso = (fecha) =>
  */
 function montar({ params = {}, puedeVolver = false } = {}) {
   reiniciarEntorno();
+  reiniciarPaneles();
 
   entorno.params = params;
   entorno.puedeVolver = puedeVolver;
@@ -536,9 +543,9 @@ function presionar(vista, etiqueta) {
 /**
  * Elige un día en el calendario del campo, como cuando se toca una celda.
  *
- * El campo abre su panel, la librería emite el día elegido y el panel se cierra con «Confirmar la
- * fecha»: el formulario queda con el valor que el usuario ve. El estado del componente queda
- * guardado, así que la próxima pasada de `vista()` ya lo dibuja.
+ * El campo abre su panel, la librería emite el día elegido y el panel se cierra solo: el formulario
+ * queda con el valor que el usuario ve, sin que tenga que confirmar nada. El estado del componente
+ * queda guardado, así que la próxima pasada de `vista()` ya lo dibuja.
  *
  * @param vista - Función que entrega la vista actual.
  * @param etiqueta - Nombre accesible del campo.
@@ -554,7 +561,11 @@ function elegirFecha(vista, etiqueta, fecha) {
 
   calendario.props.onChange({ date: fecha });
 
-  presionar(vista, 'Confirmar la fecha');
+  assert.equal(
+    vista().find((elemento) => elemento.type === DateTimePicker),
+    undefined,
+    `el calendario de «${etiqueta}» quedó abierto después de elegir el día`,
+  );
 }
 
 /**
@@ -752,7 +763,15 @@ test('la hora se elige en el selector y llega a la sesión programada', () => {
   assert.equal(selector.props.timePicker, true, 'el selector de la hora no es el de la hora');
 
   selector.props.onChange({ date: new Date(2031, 0, 6, 9, 45) });
-  presionar(vista, 'Confirmar la hora');
+
+  // Elegir los minutos completa la hora: el panel se cierra solo y la pantalla queda como el
+  // usuario la ve, sin un panel flotando sobre los campos de abajo.
+  assert.equal(
+    vista().find((elemento) => elemento.type === DateTimePicker),
+    undefined,
+    'el panel de la hora quedó abierto después de elegir los minutos',
+  );
+
   presionar(vista, 'Programar la sesión');
 
   assert.equal(mutaciones.length, 1, 'el alta no envió la sesión');

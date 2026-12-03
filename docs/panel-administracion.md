@@ -288,9 +288,26 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
   navegador (`type="date"` y `type="time"`) y del texto con barras del móvil. El campo muestra el
   valor en el formato que se lee —`DD/MM/AAAA` o `HH:MM`—, abre su panel al presionarlo y escribe
   en el formulario el valor que valida el dominio (`AAAA-MM-DD` y `HH:MM`); `min` y `max` acotan lo
-  que el calendario deja elegir. El panel se abre debajo del campo —no es una capa modal, así que
-  el teclado sigue recorriendo el formulario—, dice qué campo edita y se cierra con «Listo» o se
-  vacía con «Limpiar» sin tocar nada más.
+  que el calendario deja elegir. El panel **flota** debajo del campo —`absolute` sobre la caja del
+  campo, que es su ancla, con la sombra y la capa del sistema—, así que no ocupa lugar en el flujo
+  ni empuja los campos de abajo; dice qué campo edita y no es una capa modal, así que el teclado
+  sigue recorriendo el formulario.
+- El panel se ve **por encima de los campos que siguen**. En web, react-native-web dibuja cada
+  `View` como `position: relative; z-index: 0`, o sea que cada una es su propio contexto de
+  apilado: el `z-index` del panel sólo compite dentro de su campo, y los campos de al lado
+  —también en 0 y después en el DOM— lo tapaban y el calendario parecía transparente. Por eso,
+  mientras el panel está abierto, el ancla del campo sube a una capa propia y el campo sube la
+  cadena de ancestros que lo atrapan hasta el contenedor con scroll (que no se toca: recorta igual
+  y sus vecinos no se cruzan con el panel). Al cerrar, cada ancestro vuelve a su capa.
+- El panel se **cierra solo cuando la elección está completa**: el día elegido cierra el
+  calendario y los minutos elegidos en el carrusel cierran la hora (mover sólo la hora no cierra,
+  porque los minutos son la parte que falta). También lo cierran «Listo», «Limpiar», un toque fuera
+  del panel y Escape —que devuelve el foco al disparador—. La hora se puede teclear sin puntero y
+  el panel sigue abierto mientras se escribe, así se puede corregir una parte sin volver a abrirlo.
+- Abrir el panel de un campo **cierra el de cualquier otro**: sólo uno está abierto a la vez. Lo
+  coordina un registro en el módulo de `CampoFecha` —cada campo deja ahí su propio cierre mientras
+  su panel está abierto—, no un estado global de la aplicación ni un contexto que la pantalla deba
+  pasar por props; las pruebas lo vacían con `reiniciarPaneles()` entre casos.
 - El carrusel de la hora **sólo se opera arrastrando**, así que el panel de la hora suma dos campos
   numéricos —«Hora de la sesión» y «Minutos de la sesión»— para cargarla con el teclado y el lector
   de pantalla: sus valores salen del mismo `HH:MM` y escriben el mismo valor, y una hora imposible

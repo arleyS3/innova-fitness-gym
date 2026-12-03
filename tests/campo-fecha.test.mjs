@@ -123,6 +123,11 @@ export function useCallback(funcion) {
   return funcion;
 }
 
+/** El doble no monta nada: el ref es un objeto, como el de React, sin nodo detrás. */
+export function useRef(valorInicial) {
+  return { current: valorInicial };
+}
+
 export function useEffect() {}
 
 function dibujarHijos(hijos, ruta) {
@@ -341,12 +346,55 @@ registerHooks({
 });
 
 const { Text, TextInput } = await import(urlReactNative);
-const { isValidElement, reiniciarEntorno, renderizar } = await import(urlRuntimeReact);
+const { isValidElement, crearElemento, reiniciarEntorno, renderizar } = await import(
+  urlRuntimeReact
+);
 const { default: DateTimePicker } = await import(urlSelector);
 // Los tokens se importan después de los ganchos: `src/theme` importa sus módulos sin extensión,
 // como los resuelve el empaquetador, y el gancho de esta prueba es quien se las agrega.
 const { colors, radii, spacing, typography } = await import('../src/theme/index.ts');
-const { CampoFecha } = await import(urlCampo.href);
+const { CampoFecha, ancestrosALevantar, reiniciarPaneles } = await import(urlCampo.href);
+
+/**
+ * Junta los estilos de un `style` de React Native en un solo objeto.
+ *
+ * @param estilo - Objeto de estilos o lista de objetos y nulos.
+ * @returns Los estilos declarados, en orden de aplicación.
+ */
+function aplanar(estilo) {
+  if (Array.isArray(estilo)) {
+    return estilo.reduce((juntos, parte) => ({ ...juntos, ...aplanar(parte) }), {});
+  }
+
+  return estilo && typeof estilo === 'object' ? estilo : {};
+}
+
+/**
+ * Busca el elemento que dibuja a otro entre sus hijos directos.
+ *
+ * @param elementos - Elementos del árbol, en orden de aparición.
+ * @param hijo - Elemento cuyo padre se busca.
+ * @returns El padre, o `undefined` si el elemento no cuelga de ninguno del árbol.
+ */
+function padreDe(elementos, hijo) {
+  return elementos.find((elemento) => hijosDe(elemento).includes(hijo));
+}
+
+/**
+ * Junta los hijos dibujados de un elemento.
+ *
+ * @param elemento - Elemento del árbol.
+ * @returns Sus hijos directos, sin los nulos.
+ */
+function hijosDe(elemento) {
+  const hijos = elemento.props?.children;
+
+  if (Array.isArray(hijos)) {
+    return hijos.flat(Infinity).filter((hijo) => hijo !== null && hijo !== undefined && hijo);
+  }
+
+  return hijos === null || hijos === undefined || hijos === false ? [] : [hijos];
+}
 
 /** Día que elige la prueba, para que el valor esperado sea legible. */
 const DIA = new Date(2031, 0, 6, 12, 0, 0);
@@ -365,6 +413,7 @@ const HORA = new Date(2031, 0, 6, 9, 45, 0);
  */
 function montar(props) {
   reiniciarEntorno();
+  reiniciarPaneles();
 
   const cambios = [];
   let valor = props.valor ?? '';
@@ -381,6 +430,42 @@ function montar(props) {
     );
 
   return { vista, cambios };
+}
+
+/**
+ * Monta varios campos en una misma pantalla.
+ *
+ * El alta tiene tres campos con selector —dos fechas y una hora—, así que la prueba los dibuja
+ * juntos: sólo uno de sus paneles puede estar abierto a la vez. Cada campo conserva su valor, como
+ * en la pantalla, que guarda lo que cada uno le entrega.
+ *
+ * @param lista - Props de cada campo, sin `alCambiar`.
+ * @returns La vista actual y la lista de valores que entregó cada campo.
+ */
+function montarVarios(lista) {
+  reiniciarEntorno();
+  reiniciarPaneles();
+
+  const valores = lista.map((props) => props.valor ?? '');
+  const cambios = [];
+  const Grupo = () =>
+    lista.map((props, indice) =>
+      crearElemento(
+        CampoFecha,
+        {
+          ...props,
+          valor: valores[indice],
+          alCambiar: (nuevo) => {
+            valores[indice] = nuevo;
+            cambios.push([indice, nuevo]);
+          },
+        },
+        props.etiqueta,
+      ),
+    );
+  const vista = () => recorrer(renderizar(Grupo, {}));
+
+  return { cambios, vista };
 }
 
 /**
@@ -472,24 +557,38 @@ function presionar(vista, etiqueta) {
 }
 
 /**
- * Abre el panel del campo y dispara el día que elige el calendario.
+ * Dispara el valor que emite el selector que ya está abierto.
+ *
+ * Es lo que hace la librería cuando el usuario elige un día del calendario o suelta el carrusel de
+ * la hora: el panel ya está abierto, así que el disparador no se vuelve a presionar.
  *
  * @param vista - Función que entrega la vista actual.
- * @param etiqueta - Nombre accesible del campo.
- * @param fecha - Día elegido, tal como lo entrega la librería.
+ * @param fecha - Día u hora elegidos, tal como los entrega la librería.
  * @returns La vista nueva.
  */
-function elegirEnSelector(vista, etiqueta, fecha) {
-  presionar(vista, etiqueta);
-
+function elegirEnAbierto(vista, fecha) {
   const calendario = selector(vista());
 
-  assert.ok(calendario, `«${etiqueta}» no abrió su selector`);
+  assert.ok(calendario, 'el selector no está abierto');
   assert.equal(typeof calendario.props.onChange, 'function', 'el selector no avisa lo elegido');
 
   calendario.props.onChange({ date: fecha });
 
   return vista();
+}
+
+/**
+ * Abre el panel del campo y dispara el día que elige el calendario.
+ *
+ * @param vista - Función que entrega la vista actual.
+ * @param etiqueta - Nombre accesible del campo.
+ * @param fecha - Día elegido, tal como lo entrega la librería.
+ * @returns La vista nueva, ya con lo que el campo dibuja después de elegir.
+ */
+function elegirEnSelector(vista, etiqueta, fecha) {
+  presionar(vista, etiqueta);
+
+  return elegirEnAbierto(vista, fecha);
 }
 
 /**
@@ -771,29 +870,27 @@ test('el campo abre su selector desde el campo', () => {
   assert.equal(selector(vista()), null, 'el panel no se cierra al confirmar');
 });
 
-test('el día elegido en el calendario llega al valor del formulario', () => {
+test('elegir un día cierra el calendario y el valor llega al formulario', () => {
   const { vista, cambios } = montar({ etiqueta: 'Fecha', valor: '' });
 
-  const abierto = elegirEnSelector(vista, 'Fecha', DIA);
+  const cerrado = elegirEnSelector(vista, 'Fecha', DIA);
 
   assert.deepEqual(cambios, ['2031-01-06'], 'el día elegido no llegó al formulario como ISO');
 
+  // El día elegido es la respuesta completa del calendario: el panel se cierra solo, sin que el
+  // usuario tenga que buscar cómo descartarlo, y el disparador deja de anunciarse abierto.
+  assert.equal(selector(cerrado), null, 'el calendario quedó abierto después de elegir el día');
+  assert.equal(
+    control(cerrado, 'Fecha').props.accessibilityState.expanded,
+    false,
+    'el disparador sigue diciendo que el panel está abierto',
+  );
+
   // El valor elegido se ve en el campo, en el formato local del panel.
   assert.ok(
-    textosDe(recorrer(control(abierto, 'Fecha'))).includes('06/01/2031'),
+    textosDe(recorrer(control(cerrado, 'Fecha'))).includes('06/01/2031'),
     'el campo no muestra el día elegido',
   );
-
-  // Y el calendario queda abierto en ese día: la selección es visible, no un texto suelto.
-  const calendario = selector(vista());
-
-  assert.equal(
-    calendario.props.date.getFullYear(),
-    2031,
-    'el calendario no quedó en el año elegido',
-  );
-  assert.equal(calendario.props.date.getMonth(), 0, 'el calendario no quedó en el mes elegido');
-  assert.equal(calendario.props.date.getDate(), 6, 'el calendario no quedó en el día elegido');
 });
 
 test('el calendario respeta el corte máximo y el mínimo del campo', () => {
@@ -812,18 +909,202 @@ test('el calendario respeta el corte máximo y el mínimo del campo', () => {
   assert.equal(calendario.props.maxDate, '2031-12-31', 'el calendario no recibe la fecha máxima');
 });
 
+test('abrir un selector cierra el otro que estaba abierto', () => {
+  const { vista } = montarVarios([
+    { etiqueta: 'Fecha', valor: '' },
+    { etiqueta: 'Hora', tipo: 'hora', valor: '' },
+  ]);
+
+  const conFecha = presionar(vista, 'Fecha');
+
+  assert.ok(selector(conFecha), 'el primer campo no abrió su calendario');
+  assert.equal(
+    control(conFecha, 'Fecha').props.accessibilityState.expanded,
+    true,
+    'el calendario de la fecha no se anunció abierto',
+  );
+
+  const conHora = presionar(vista, 'Hora');
+
+  // Sólo uno puede estar abierto: abrir el segundo cierra el primero, que es el defecto que el
+  // usuario reportó —los dos paneles abiertos a la vez, uno encima del otro—.
+  assert.equal(
+    control(conHora, 'Fecha').props.accessibilityState.expanded,
+    false,
+    'el calendario de la fecha siguió abierto al abrir la hora',
+  );
+  assert.equal(
+    control(conHora, 'Hora').props.accessibilityState.expanded,
+    true,
+    'el selector de la hora no se anunció abierto',
+  );
+
+  const abiertos = conHora.filter((elemento) => elemento.type === DateTimePicker);
+
+  assert.equal(abiertos.length, 1, 'queda más de un selector dibujado en la pantalla');
+  assert.equal(
+    abiertos[0].props.timePicker,
+    true,
+    'el selector que queda abierto no es el de la hora',
+  );
+});
+
+test('el panel flota sobre lo que sigue y no ocupa lugar en el flujo', () => {
+  const { vista } = montarVarios([
+    { etiqueta: 'Fecha', valor: '' },
+    { etiqueta: 'Siguiente', valor: '' },
+  ]);
+
+  const cerrado = vista();
+  const anclaCerrada = padreDe(cerrado, control(cerrado, 'Fecha'));
+  const grupoCerrado = padreDe(cerrado, anclaCerrada);
+  const siguienteCerrado = control(cerrado, 'Siguiente');
+
+  const abierto = presionar(vista, 'Fecha');
+  const panel = control(abierto, 'Calendario de Fecha');
+  const estiloPanel = aplanar(panel?.props.style);
+
+  assert.ok(panel, 'el panel del calendario no está en la vista');
+  // Un panel en el flujo empuja los campos de abajo: el usuario lo reporta como que «se mueve el
+  // layout». Flotando —`absolute` sobre un ancestro posicionado— el contenido no cambia de lugar.
+  assert.equal(
+    estiloPanel.position,
+    'absolute',
+    'el panel ocupa lugar en el flujo en vez de flotar sobre el contenido',
+  );
+  assert.ok(
+    Number.isFinite(estiloPanel.zIndex) && estiloPanel.zIndex > 0,
+    `el panel no se apila por encima del contenido que sigue (zIndex: ${String(estiloPanel.zIndex)})`,
+  );
+  assert.notEqual(estiloPanel.overflow, 'hidden', 'el panel se recorta a sí mismo');
+
+  const anclaAbierta = padreDe(abierto, panel);
+  const estiloAncla = aplanar(anclaAbierta?.props.style);
+
+  assert.ok(anclaAbierta, 'el panel no cuelga de la caja de su campo');
+  assert.equal(
+    estiloAncla.position,
+    'relative',
+    'el ancla del panel no está posicionada: `absolute` se iría del formulario',
+  );
+  assert.equal(estiloAncla.overflow, undefined, 'el ancla recorta el panel flotante');
+
+  // El panel no suma un hijo al flujo del campo: la caja que lo contiene mide lo mismo con el
+  // panel abierto que cerrado, y el campo siguiente conserva su lugar.
+  const grupoAbierto = padreDe(abierto, anclaAbierta);
+
+  assert.deepEqual(
+    hijosDe(grupoAbierto).map((hijo) => hijo.type),
+    hijosDe(grupoCerrado).map((hijo) => hijo.type),
+    'abrir el panel agrega un hijo al flujo del campo y corre lo que sigue',
+  );
+  assert.deepEqual(
+    aplanar(control(abierto, 'Siguiente').props.style),
+    aplanar(siguienteCerrado.props.style),
+    'el campo siguiente cambió de tamaño o de lugar al abrir el panel',
+  );
+});
+
+test('el campo con su panel abierto se apila por encima de los campos de al lado', () => {
+  const { vista } = montarVarios([
+    { etiqueta: 'Fecha', valor: '' },
+    { etiqueta: 'Siguiente', valor: '' },
+  ]);
+
+  const cerrado = vista();
+  const anclaCerrada = padreDe(cerrado, control(cerrado, 'Fecha'));
+
+  const abierto = presionar(vista, 'Fecha');
+  const panel = control(abierto, 'Calendario de Fecha');
+  const ancla = padreDe(abierto, panel);
+  const estiloPanel = aplanar(panel.props.style);
+  const estiloAncla = aplanar(ancla.props.style);
+
+  // react-native-web dibuja cada `View` como `position: relative; z-index: 0`, así que cada una es
+  // su propio contexto de apilado. El panel sólo gana si el ancla de su campo sube de capa
+  // mientras está abierto: si no, los campos que vienen después lo tapan y el calendario se ve
+  // transparente.
+  assert.ok(
+    Number.isFinite(estiloAncla.zIndex) && estiloAncla.zIndex > 0,
+    `el ancla del panel no sube de capa (zIndex: ${String(estiloAncla.zIndex)})`,
+  );
+
+  const vecino = padreDe(abierto, padreDe(abierto, control(abierto, 'Siguiente')));
+  const estiloVecino = aplanar(vecino.props.style);
+
+  assert.ok(
+    estiloAncla.zIndex > Number(estiloVecino.zIndex ?? 0),
+    `el ancla del panel no supera a los campos de al lado (${String(estiloAncla.zIndex)} contra ${String(estiloVecino.zIndex)})`,
+  );
+
+  // El panel va por encima de su propio campo: es la capa que se ve.
+  assert.ok(
+    estiloPanel.zIndex > estiloAncla.zIndex,
+    `el panel no va por encima de su ancla (${String(estiloPanel.zIndex)} contra ${String(estiloAncla.zIndex)})`,
+  );
+
+  // Cerrado, el campo vuelve a su capa: no queda ningún campo ganando capa por la pantalla.
+  assert.ok(
+    Number(aplanar(anclaCerrada.props.style).zIndex ?? 0) <= 0,
+    'el campo conserva la capa alta con el panel cerrado',
+  );
+});
+
+test('los ancestros que atrapan el panel suben de capa hasta el contenedor con scroll', () => {
+  // La cadena medida en el panel real del alta: cada `View` de react-native-web sale como
+  // `position: relative; z-index: 0`, que la vuelve su propio contexto de apilado, y el `ScrollView`
+  // de la pantalla —el primero con scroll— es donde termina el formulario.
+  const cadena = [
+    { overflowY: 'visible', position: 'relative', zIndex: '0' },
+    { overflowY: 'visible', position: 'relative', zIndex: '0' },
+    { overflowY: 'visible', position: 'relative', zIndex: '0' },
+    { overflowY: 'visible', position: 'relative', zIndex: '0' },
+    { overflowY: 'auto', position: 'relative', zIndex: '0' },
+    { overflowY: 'visible', position: 'relative', zIndex: '0' },
+  ];
+
+  // Se sube la cadena hasta el contenedor con scroll, que no se toca: sus vecinos no se cruzan con
+  // el panel y levantarlo pondría la pantalla entera por encima de las barras del armazón.
+  assert.deepEqual(ancestrosALevantar(cadena), [0, 1, 2, 3], 'la cadena del panel no sube de capa');
+
+  // Un ancestro sin posición no crea contexto de apilado: no hay nada que subir.
+  assert.deepEqual(
+    ancestrosALevantar([{ overflowY: 'visible', position: 'static', zIndex: 'auto' }]),
+    [],
+    'se sube un ancestro que no atrapa nada',
+  );
+
+  // Uno que ya está por encima de sus vecinos tampoco se toca: el panel ya gana por ahí.
+  assert.deepEqual(
+    ancestrosALevantar([
+      { overflowY: 'visible', position: 'relative', zIndex: '0' },
+      { overflowY: 'visible', position: 'relative', zIndex: '20' },
+      { overflowY: 'visible', position: 'relative', zIndex: '0' },
+    ]),
+    [0],
+    'se vuelve a subir un ancestro que ya estaba en capa alta',
+  );
+
+  // Sin ancestros no hay nada que subir.
+  assert.deepEqual(ancestrosALevantar([]), [], 'una cadena vacía sube algo');
+});
+
 test('el selector de hora escribe la hora que valida el formulario', () => {
   const { vista, cambios } = montar({ etiqueta: 'Hora (HH:MM)', tipo: 'hora', valor: '18:30' });
 
-  const abierto = elegirEnSelector(vista, 'Hora (HH:MM)', HORA);
-  const calendario = selector(abierto);
+  const conPanel = presionar(vista, 'Hora (HH:MM)');
+  const calendario = selector(conPanel);
 
-  assert.deepEqual(cambios, ['09:45'], 'la hora elegida no llegó al formulario como HH:MM');
   assert.equal(calendario.props.timePicker, true, 'el selector no habilita el carrusel de hora');
   assert.equal(calendario.props.initialView, 'time', 'el selector no abre en la vista de hora');
   assert.equal(calendario.props.hideHeader, true, 'la hora abre con el calendario de días encima');
+
+  const cerrado = elegirEnAbierto(vista, HORA);
+
+  assert.deepEqual(cambios, ['09:45'], 'la hora elegida no llegó al formulario como HH:MM');
+  assert.equal(selector(cerrado), null, 'el panel de la hora quedó abierto al elegir los minutos');
   assert.ok(
-    textosDe(recorrer(control(abierto, 'Hora (HH:MM)'))).includes('09:45'),
+    textosDe(recorrer(control(cerrado, 'Hora (HH:MM)'))).includes('09:45'),
     'el campo no muestra la hora elegida',
   );
 });
@@ -870,6 +1151,52 @@ test('la hora se escribe con los controles de teclado del panel', () => {
   );
 });
 
+test('elegir los minutos cierra el panel de la hora y elegir sólo la hora no', () => {
+  const { vista, cambios } = montar({ etiqueta: 'Hora (HH:MM)', tipo: 'hora', valor: '18:30' });
+
+  // La hora sola no completa la elección: los minutos siguen por elegir. El panel espera.
+  const conHora = elegirEnSelector(vista, 'Hora (HH:MM)', new Date(2031, 0, 6, 9, 30));
+
+  assert.deepEqual(cambios, ['09:30'], 'la hora elegida no llegó al formulario como HH:MM');
+  assert.ok(
+    selector(conHora),
+    'el panel se cerró al elegir la hora y ya no se pueden elegir los minutos',
+  );
+
+  // Los minutos son la última parte de `HH:MM`: elegirlos completa la hora y cierra el panel.
+  const cerrado = elegirEnAbierto(vista, new Date(2031, 0, 6, 9, 45));
+
+  assert.deepEqual(cambios, ['09:30', '09:45'], 'los minutos elegidos no llegaron al formulario');
+  assert.equal(
+    selector(cerrado),
+    null,
+    'el panel de la hora quedó abierto después de elegir los minutos',
+  );
+  assert.equal(
+    control(cerrado, 'Hora (HH:MM)').props.accessibilityState.expanded,
+    false,
+    'el disparador sigue diciendo que el panel de la hora está abierto',
+  );
+});
+
+test('un campo de hora vacío conserva su panel al elegir sólo la hora', () => {
+  const { vista, cambios } = montar({ etiqueta: 'Hora (HH:MM)', tipo: 'hora', valor: '' });
+
+  // El carrusel abre en `00:00`: mover la hora no cambia los minutos, que es la parte que falta.
+  const abierto = elegirEnSelector(vista, 'Hora (HH:MM)', new Date(2031, 0, 6, 9, 0));
+
+  assert.deepEqual(cambios, ['09:00'], 'la hora elegida no llegó al formulario');
+  assert.ok(
+    selector(abierto),
+    'el panel se cerró con la hora elegida y dejó los minutos sin elegir',
+  );
+
+  const cerrado = elegirEnAbierto(vista, new Date(2031, 0, 6, 9, 45));
+
+  assert.deepEqual(cambios, ['09:00', '09:45'], 'los minutos elegidos no llegaron al formulario');
+  assert.equal(selector(cerrado), null, 'el panel quedó abierto después de elegir los minutos');
+});
+
 test('el panel de la hora guarda lo tecleado en los dos campos del valor', () => {
   const { vista } = montar({ etiqueta: 'Hora (HH:MM)', tipo: 'hora', valor: '09:45' });
 
@@ -908,6 +1235,47 @@ test('limpiar deja el campo vacío y confirmar cierra sin tocar el valor', () =>
 
   assert.deepEqual(cambios, [''], 'confirmar cambió el valor del formulario');
   assert.equal(selector(vista()), null, 'confirmar no cerró el panel');
+});
+
+test('el panel se cierra con un toque fuera y con Escape, devolviendo el foco al disparador', () => {
+  const plano = fuenteCampo.replace(/\s+/g, ' ');
+
+  // El panel flota sobre la pantalla, así que las dos salidas sin puntero ni botón —tocar en otra
+  // parte y Escape— se escuchan en el documento, no en la caja del panel: el clic puede caer sobre
+  // cualquier campo de la pantalla y aun así tiene que cerrar el panel abierto.
+  assert.match(
+    plano,
+    /document\.addEventListener\('pointerdown'/,
+    'el panel no se cierra al tocar fuera de él',
+  );
+  assert.match(plano, /document\.addEventListener\('keydown'/, 'el panel no escucha el teclado');
+  assert.match(plano, /evento\.key !== 'Escape'/, 'Escape no cierra el panel');
+  assert.doesNotMatch(
+    plano,
+    /document\.addEventListener\('(?:click|mousedown|touchstart)'/,
+    'el panel escucha un evento que el móvil no emite',
+  );
+  assert.match(
+    plano,
+    /document\.removeEventListener\('pointerdown'/,
+    'el panel deja el oyente del toque fuera enganchado al cerrarse',
+  );
+  assert.match(
+    plano,
+    /document\.removeEventListener\('keydown'/,
+    'el panel deja el oyente del teclado enganchado al cerrarse',
+  );
+
+  // Escape devuelve el foco al disparador: el panel se cerró, y el teclado sigue donde estaba.
+  assert.match(plano, /\.focus\?\.\(\)/, 'el panel no devuelve el foco al disparador');
+
+  // El toque dentro del panel o del disparador no cuenta como «fuera».
+  assert.match(plano, /ancla\?\.contains\?\.\(objetivo\)/, 'el toque dentro del panel lo cierra');
+  assert.match(
+    plano,
+    /Platform\.OS !== 'web'/,
+    'el panel engancha oyentes del documento fuera de web',
+  );
 });
 
 test('el selector se pinta sólo con los tokens del sistema', () => {
