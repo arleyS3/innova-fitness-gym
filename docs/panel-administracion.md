@@ -155,10 +155,15 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
 
 ## Clases
 
-- La tabla muestra clase, intensidad, calorías y estado (`Activa` o `Borrador`), y la edición se
-  abre sobre la fila elegida, sin diálogos extra.
-- Arriba, una banda resume cuántas clases hay en el catálogo, cuántas son borradores y cuántas
-  tienen portada.
+- La tabla muestra clase, intensidad, calorías y estado (`Activa` o `Borrador`) en filas compactas
+  y alineadas. Cada fila lleva sus acciones en un botón de tres puntos, con el nombre de la clase
+  en la etiqueta accesible; el menú se abre junto al botón y ofrece **Editar**.
+- La edición se abre en un **modal de formulario**, el mismo del alta, con un título claro y las
+  acciones de cancelar y cerrar. Abrir o cerrar la edición conserva la página del catálogo.
+- El catálogo se pagina en el cliente, de 10 en 10, sin cambiar la consulta ni el orden que
+  devuelve el repositorio. El pie sigue el mismo formato que Membresías: `Anterior`, `Página N` y
+  `Siguiente`, con los extremos deshabilitados. Una página fuera de rango se acota a la última
+  disponible; con el catálogo vacío el pie no se dibuja.
 - El **código no se escribe**: se deriva del nombre. Se quitan los acentos, se pasa a mayúsculas
   y los separadores se vuelven guiones (`Cross funcional` → `CROSS-FUNCIONAL`). Al editar se
   conserva el código que la clase ya tenía.
@@ -309,7 +314,8 @@ lo que crece con el gimnasio no es el catálogo.
 | ---------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Socios                                         | cientos o miles      | **Paginación en base** de 50 en 50 (`listar_socios_membresia(p_desde, p_limite, p_busqueda)`) con `contar_socios_membresia()` para el total, y lista virtualizada en la pantalla |
 | Reservas, asistencias, accesos, notificaciones | cientos por mes      | mismo patrón cuando el volumen lo pida: página en base y virtualización                                                                                                          |
-| Clases, planes, sesiones próximas              | decenas              | tabla simple, sin paginar                                                                                                                                                        |
+| Clases                                         | decenas              | **Paginación en el cliente** de 10 en 10 con `Anterior / Página N / Siguiente`, sin cambiar la consulta ni el orden                                                              |
+| Planes y sesiones próximas                     | decenas              | tabla simple, sin paginar                                                                                                                                                        |
 | Equipo y roles                                 | decenas              | lista simple, sin paginar                                                                                                                                                        |
 
 Membresías ya usa esa paginación: buscador por nombre o correo, 50 socios por página y botón
