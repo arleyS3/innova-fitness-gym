@@ -19,37 +19,61 @@ import test from 'node:test';
  * `CampoFecha`, la molécula que dibuja el selector del navegador en la web y el formato
  * `DD/MM/AAAA` en el móvil, y pide la hora con la misma molécula y `tipo="hora"`.
  * El control vive en la molécula: la pantalla no arma un `<input>` suelto por su cuenta.
+ *
+ * El alta vive en su propia pantalla desde que salió de la agenda: `fuente` es la agenda, que
+ * conserva la tabla y el borrado confirmado, y `fuenteAlta` es el formulario que se movió.
  */
 const urlPantalla = new URL(
   '../src/features/administracion/screens/PantallaAgendaAdministracion.tsx',
   import.meta.url,
 );
 
-/** Fuente de la pantalla con los espacios colapsados, para comparar sin depender del formato. */
+const urlAlta = new URL(
+  '../src/features/administracion/screens/PantallaProgramarSesion.tsx',
+  import.meta.url,
+);
+
+/** Fuente de la agenda con los espacios colapsados, para comparar sin depender del formato. */
 const fuente = readFileSync(urlPantalla, 'utf8').replace(/\s+/g, ' ');
 
+/** Fuente de la pantalla del alta, con los espacios colapsados. */
+const fuenteAlta = readFileSync(urlAlta, 'utf8').replace(/\s+/g, ' ');
+
 /**
- * Devuelve el tramo de fuente entre dos marcas.
+ * Devuelve el tramo de fuente de la agenda entre dos marcas.
  *
  * @param inicial - Texto que abre el tramo.
  * @param final - Texto que lo cierra; se busca después de la marca inicial y se incluye.
  * @returns El tramo recortado.
  */
 function tramoEntre(inicial, final) {
-  const desde = fuente.indexOf(inicial);
+  return tramoEntreEn(fuente, inicial, final);
+}
+
+/**
+ * Devuelve el tramo de una fuente entre dos marcas.
+ *
+ * @param origen - Fuente donde buscar.
+ * @param inicial - Texto que abre el tramo.
+ * @param final - Texto que lo cierra; se busca después de la marca inicial y se incluye.
+ * @returns El tramo recortado.
+ */
+function tramoEntreEn(origen, inicial, final) {
+  const desde = origen.indexOf(inicial);
 
   assert.ok(desde > -1, `no se encontró la marca inicial «${inicial}»`);
 
-  const hasta = fuente.indexOf(final, desde);
+  const hasta = origen.indexOf(final, desde);
 
   assert.ok(hasta > desde, `no se encontró la marca final «${final}»`);
 
-  return fuente.slice(desde, hasta + final.length);
+  return origen.slice(desde, hasta + final.length);
 }
 
-/** Tramo que dibuja los chips de día del campo «Repetir». */
+/** Tramo que dibuja los chips de día del campo «Repetir», en la pantalla del alta. */
 function tramoDeDias() {
-  return tramoEntre(
+  return tramoEntreEn(
+    fuenteAlta,
     '<Text style={estilos.etiquetaCampo}>Repetir</Text>',
     '{formulario.dias.length > 0 ?',
   );
@@ -103,8 +127,12 @@ test('la repetición sigue siendo multi-selección atada a los días elegidos', 
   // Un `FiltroTemporal` por día: la repetición es de varios días, no de uno solo.
   assert.match(tramo, /\{DIAS\.map\(/, 'los días ya no se recorren con un átomo por día');
 
-  assert.match(fuente, /const alternarDia = \(dia: number\)/, 'desapareció la alternancia de días');
-  assert.match(fuente, /sesionesPrevistas\(/, 'la vista previa dejó de calcular las sesiones');
+  assert.match(
+    fuenteAlta,
+    /const alternarDia = \(dia: number\)/,
+    'desapareció la alternancia de días',
+  );
+  assert.match(fuenteAlta, /sesionesPrevistas\(/, 'la vista previa dejó de calcular las sesiones');
 });
 
 test('cada día de «Repetir» se anuncia con su nombre completo', () => {
@@ -124,7 +152,7 @@ test('cada día de «Repetir» se anuncia con su nombre completo', () => {
   );
 
   // Los siete días llevan su nombre completo y no una sola letra.
-  const dias = tramoEntre('const DIAS = [', '];');
+  const dias = tramoEntreEn(fuenteAlta, 'const DIAS = [', '];');
   const nombres = [...dias.matchAll(/nombre: '([^']+)'/g)].map(([, nombre]) => nombre);
 
   assert.deepEqual(
@@ -137,15 +165,20 @@ test('cada día de «Repetir» se anuncia con su nombre completo', () => {
 });
 
 test('el esquema propio de los chips ya no existe', () => {
-  assert.doesNotMatch(
-    fuente,
-    /estilos\.dia\b/,
-    'la pantalla todavía aplica el estilo de chip dibujado a mano',
-  );
+  for (const [nombre, origen] of [
+    ['la agenda', fuente],
+    ['el alta', fuenteAlta],
+  ]) {
+    assert.doesNotMatch(
+      origen,
+      /estilos\.dia\b/,
+      `${nombre} todavía aplica el estilo de chip dibujado a mano`,
+    );
+  }
 });
 
 test('el botón del alta descarta el borrador con el ícono de cerrar', () => {
-  const tramo = tramoEntre('etiquetaAccesible="Programar la sesión"', '</View>');
+  const tramo = tramoEntreEn(fuenteAlta, 'etiquetaAccesible="Programar la sesión"', '</View>');
 
   assert.match(tramo, /<BotonIcono/, 'el botón del alta no usa el átomo de icono');
   assert.match(tramo, /icono="cerrar"/, 'el botón del alta no usa el ícono de cerrar');
@@ -159,17 +192,27 @@ test('el botón del alta descarta el borrador con el ícono de cerrar', () => {
   const pista = tramo.match(/pista="([^"]*)"/)?.[1] ?? '';
 
   assert.ok(pista.length > 0 && pista.length <= 13, `la pista «${pista}» no es de una línea corta`);
-  assert.match(tramo, /alPresionar=\{cerrar\}/, 'el ícono ya no cierra el formulario vacío');
+  assert.match(
+    tramo,
+    /alPresionar=\{volverALaAgenda\}/,
+    'el ícono ya no vuelve a la agenda descartando el borrador',
+  );
   assert.equal(
     tramo.includes('titulo="Cancelar"'),
     false,
     'el alta todavía dibuja un «Cancelar» de texto',
   );
-  assert.equal(
-    fuente.includes('titulo="Cerrar"'),
-    false,
-    'algún panel todavía llama «Cerrar» al acto de descartar',
-  );
+
+  for (const [nombre, origen] of [
+    ['la agenda', fuente],
+    ['el alta', fuenteAlta],
+  ]) {
+    assert.equal(
+      origen.includes('titulo="Cerrar"'),
+      false,
+      `${nombre} todavía llama «Cerrar» al acto de descartar`,
+    );
+  }
 });
 
 test('los paneles de edición y de cupos dicen «Descartar»', () => {
@@ -218,13 +261,13 @@ test('el alta pide sus dos fechas con el control de fecha del sistema', () => {
     ['Fecha', 'fecha'],
     ['Hasta', 'hasta'],
   ]) {
-    const indice = fuente.indexOf(`etiqueta="${etiqueta}"`);
+    const indice = fuenteAlta.indexOf(`etiqueta="${etiqueta}"`);
 
     assert.ok(indice > -1, `el campo «${etiqueta}» desapareció o cambió de nombre`);
 
     // El campo entero, del nombre del componente al cierre de su etiqueta JSX.
-    const inicio = fuente.lastIndexOf('<CampoFecha', indice);
-    const tramo = fuente.slice(inicio, fuente.indexOf('/>', indice) + 2);
+    const inicio = fuenteAlta.lastIndexOf('<CampoFecha', indice);
+    const tramo = fuenteAlta.slice(inicio, fuenteAlta.indexOf('/>', indice) + 2);
 
     assert.match(tramo, /<CampoFecha/, `el campo «${etiqueta}» no es el control de fecha`);
     assert.match(
@@ -246,12 +289,12 @@ test('el alta pide sus dos fechas con el control de fecha del sistema', () => {
 
   // La hora también tiene control del sistema: es el mismo `CampoFecha` con `tipo="hora"`, así
   // que no queda un campo de texto libre que pida `HH:MM` a mano.
-  const indiceHora = fuente.indexOf('etiqueta="Hora (HH:MM)"');
+  const indiceHora = fuenteAlta.indexOf('etiqueta="Hora (HH:MM)"');
 
   assert.ok(indiceHora > -1, 'la hora desapareció o cambió de nombre');
 
-  const inicioHora = fuente.lastIndexOf('<CampoFecha', indiceHora);
-  const tramoHora = fuente.slice(inicioHora, fuente.indexOf('/>', indiceHora) + 2);
+  const inicioHora = fuenteAlta.lastIndexOf('<CampoFecha', indiceHora);
+  const tramoHora = fuenteAlta.slice(inicioHora, fuenteAlta.indexOf('/>', indiceHora) + 2);
 
   assert.match(tramoHora, /<CampoFecha/, 'la hora no usa el control del sistema');
   assert.match(tramoHora, /tipo="hora"/, 'la hora no pide el tipo hora');
@@ -265,13 +308,13 @@ test('el alta pide sus dos fechas con el control de fecha del sistema', () => {
   assert.equal(tramoHora.includes('placeholder='), false, 'la hora todavía pide un ejemplo a mano');
 
   assert.equal(
-    /<input|type="date"|tipo="fecha"/.test(fuente),
+    /<input|type="date"|tipo="fecha"/.test(fuenteAlta),
     false,
-    'la pantalla metió un control de fecha suelto fuera del design system',
+    'el alta metió un control de fecha suelto fuera del design system',
   );
   assert.match(
-    fuente,
+    fuenteAlta,
     /import \{ Campo \} from '\.\.\/components\/Campo';/,
-    'la pantalla dejó de usar el campo de texto del sistema',
+    'el alta dejó de usar el campo de texto del sistema',
   );
 });

@@ -126,6 +126,9 @@ const PANTALLA_AGENDA = leer(
   'src/features/administracion/screens/PantallaAgendaAdministracion.tsx',
 );
 
+/** El alta vive en su propia pantalla: ahí se programan las sesiones. */
+const PANTALLA_ALTA = leer('src/features/administracion/screens/PantallaProgramarSesion.tsx');
+
 test('editar una sesión sigue abriendo el formulario con su cupo actual', () => {
   const texto = sinEspacios(PANTALLA_AGENDA);
   const edicion = texto.match(
@@ -138,12 +141,23 @@ test('editar una sesión sigue abriendo el formulario con su cupo actual', () =>
   assert.match(edicion[1], /cerrarCupos\(\)/);
 });
 
-test('programar una sesión sigue abriendo el formulario vacío', () => {
+test('programar una sesión abre el alta en su propia pantalla', () => {
   const texto = sinEspacios(PANTALLA_AGENDA);
   const apertura = texto.match(/const abrir = \(\) => \{(.{0,200}?)\};/);
 
   assert.ok(apertura, 'no se encontró abrir en la pantalla de agenda');
-  assert.match(apertura[1], /setFormulario\(FORMULARIO_VACIO\)/);
+  assert.match(
+    apertura[1],
+    /navegacion\.push\(\{ pathname: RUTA_ALTA, params: \{ semana: semana\.dias\[0\]\.clave \},? \}\);/,
+    'el alta se abre como pantalla propia y recibe la semana visible',
+  );
+  // La pantalla del alta arranca con el borrador vacío; la agenda ya no guarda ese estado.
+  assert.match(
+    sinEspacios(PANTALLA_ALTA),
+    /useState<Formulario>\(FORMULARIO_VACIO\)/,
+    'el alta no arranca vacía',
+  );
+  assert.ok(!texto.includes('FORMULARIO_VACIO'), 'la agenda todavía guarda el borrador del alta');
 });
 
 test('la acción de abrir cupos solo se dibuja para quien tiene la capacidad', () => {
@@ -260,7 +274,7 @@ const avisoCon = (codigo, texto) =>
     .map((llamada) => sinEspacios(llamada[0]))
     .find((llamada) => llamada.includes(texto)) ?? '';
 
-const PROGRAMAR = funcionDe(PANTALLA_AGENDA, 'enviar');
+const PROGRAMAR = funcionDe(PANTALLA_ALTA, 'enviar');
 const EDITAR_SESION = funcionDe(PANTALLA_AGENDA, 'guardarEdicion');
 const ABRIR_CUPOS = funcionDe(PANTALLA_AGENDA, 'enviarCupos');
 const CANCELAR_SESION = funcionDe(PANTALLA_AGENDA, 'confirmarCancelacion');
@@ -360,7 +374,7 @@ test('el formulario de abrir cupos limpia el rechazo al abrir, cerrar y enviar',
 
 test('S13: el rechazo de programar o editar una sesión se queda inline y no cierra el formulario', () => {
   const casos = [
-    [PROGRAMAR, 'setErrorFormulario', 'No se pudo programar la sesión', 'cerrar()'],
+    [PROGRAMAR, 'setErrorFormulario', 'No se pudo programar la sesión', 'volverALaAgenda()'],
     [EDITAR_SESION, 'setErrorEdicion', 'No se pudo actualizar la sesión', 'cerrarEdicion()'],
   ];
 
@@ -380,7 +394,7 @@ test('S13: el rechazo de programar o editar una sesión se queda inline y no cie
   }
 
   assert.match(
-    sinEspacios(PANTALLA_AGENDA),
+    sinEspacios(PANTALLA_ALTA),
     /\{errorFormulario \?.{0,120}?\{errorFormulario\}<\/Text>/,
     'el formulario de la sesión nueva muestra su error inline',
   );
@@ -395,6 +409,16 @@ test('la pantalla de agenda avisa con el proveedor compartido y no repite el res
     'el aviso flotante se toma del organismo compartido',
   );
   assert.match(pantalla, /const \{ avisar \} = useAvisos\(\)/);
+  // El alta es otra pantalla, pero avisa por el mismo organismo compartido.
+  const alta = sinEspacios(PANTALLA_ALTA);
+
+  assert.match(
+    alta,
+    /import \{ useAvisos \} from '@\/components\/organisms\/AvisoFlotante'/,
+    'el alta no usa el aviso flotante del panel',
+  );
+  assert.match(alta, /const \{ avisar \} = useAvisos\(\)/);
+  assert.ok(!alta.includes('setAviso('), 'el alta guarda el resultado en vez de avisarlo');
   assert.ok(
     !PANTALLA_AGENDA.includes('setAviso('),
     'el estado `aviso` ya no guarda el resultado de la acción',
@@ -410,10 +434,16 @@ test('la pantalla de agenda avisa con el proveedor compartido y no repite el res
       !pantalla.includes('{cancelarSesion.error ? ('),
     'el error de la mutación se avisa flotante, no se repite inline',
   );
+  // Tres acciones en la agenda (cupos, editar y cancelar) y una en el alta: las cuatro avisan.
   assert.equal(
     [...PANTALLA_AGENDA.matchAll(/tono: 'exito'/g)].length,
-    4,
-    'las cuatro acciones de la agenda avisan su resultado',
+    3,
+    'las acciones de la agenda siguen avisando su resultado',
+  );
+  assert.equal(
+    [...PANTALLA_ALTA.matchAll(/tono: 'exito'/g)].length,
+    1,
+    'el alta avisa su resultado',
   );
 });
 

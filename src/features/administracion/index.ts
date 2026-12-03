@@ -1,4 +1,5 @@
 export { PantallaAgendaAdministracion } from './screens/PantallaAgendaAdministracion';
+export { PantallaProgramarSesion } from './screens/PantallaProgramarSesion';
 export { PantallaEquipo } from './screens/PantallaEquipo';
 export { PantallaHoy } from './screens/PantallaHoy';
 export { PantallaClasesAdministracion } from './screens/PantallaClasesAdministracion';

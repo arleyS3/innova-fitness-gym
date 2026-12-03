@@ -121,15 +121,16 @@ Después de entrar, la ruta inicial decide el destino:
 
 ## Rutas
 
-| Ruta                         | Pantalla                               |
-| ---------------------------- | -------------------------------------- |
-| `/administracion/hoy`        | Mesa de trabajo: cola del día y clases |
-| `/administracion/clases`     | Catálogo de clases                     |
-| `/administracion/agenda`     | Sesiones programadas y repetición      |
-| `/administracion/membresias` | Planes, socios y cobro de membresías   |
-| `/administracion/equipo`     | Personas del gimnasio y sus roles      |
-| `/administracion/permisos`   | Roles y matriz de capacidades          |
-| `/administracion/reportes`   | Ingresos del mes y exportación         |
+| Ruta                           | Pantalla                                  |
+| ------------------------------ | ----------------------------------------- |
+| `/administracion/hoy`          | Mesa de trabajo: cola del día y clases    |
+| `/administracion/clases`       | Catálogo de clases                        |
+| `/administracion/agenda`       | Sesiones programadas y repetición         |
+| `/administracion/agenda-nueva` | Alta de una sesión o de una serie semanal |
+| `/administracion/membresias`   | Planes, socios y cobro de membresías      |
+| `/administracion/equipo`       | Personas del gimnasio y sus roles         |
+| `/administracion/permisos`     | Roles y matriz de capacidades             |
+| `/administracion/reportes`     | Ingresos del mes y exportación            |
 
 La ruta anterior `/administracion/coaches` sigue en el código, pero la barra lateral ya no la
 ofrece: el equipo se administra en `/administracion/equipo`.
@@ -212,12 +213,26 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
   extra» acepta entre 1 y 60, la suma se hace sobre `sesiones_clase.cupo` y no toca las reservas ni
   libera lugares ya ocupados. Sin la capacidad, la función responde «Permiso para abrir cupos
   requerido».
-- «Nueva sesión» sigue abriendo el alta en la misma pantalla, junto a la tabla, y pide clase,
-  instructor, sala, fecha, hora, duración y cupo.
+- «Programar» abre el **alta en su propia pantalla**, `/administracion/agenda-nueva`, y no en un
+  panel al lado de la tabla: pide clase, instructor, sala, fecha, hora, duración y cupo. La ruta
+  lleva la semana que se estaba mirando, como el lunes en ISO corto. Al guardar, al descartar y al
+  volver se regresa a la agenda: abierta desde la agenda, vuelve la pantalla que sigue montada
+  detrás, con la semana y el punto de la lista intactos; en cualquier otro caso —entrada directa
+  por URL, recarga o llegada desde otra pantalla— se reemplaza por la agenda en la semana que
+  lleva la ruta, y sin ese parámetro cae en la semana actual, que es la que la agenda muestra por
+  defecto.
+- La tabla y el alta **comparten la guarda del módulo**: el armazón del panel asocia la ruta del
+  alta al módulo de agenda, así que una cuenta sin agenda no entra por URL. Las mutaciones no se
+  movieron: crear vive en el alta; editar, abrir cupos y cancelar siguen en la agenda con sus
+  diálogos.
 - La **repetición** genera una sesión por cada día elegido entre la fecha inicial y el corte,
-  ambas inclusive, con un tope de 60 sesiones. Sin días elegidos se crea una sola.
+  ambas inclusive, con un tope de 60 sesiones. Sin días elegidos se crea una sola. El corte es el
+  día del calendario que se elige en el control de fecha —el mismo día en America/Lima—, igual
+  para la vista previa y para lo que se guarda.
 - Antes de confirmar, el formulario **muestra la vista previa**: cuántas sesiones se van a crear
   y las cuatro primeras fechas. Si la serie es más larga, indica cuántas quedan hasta el corte.
+  Con días elegidos, la vista previa aparece cuando la serie ya tiene su corte: mientras falte ese
+  dato no anuncia una cuenta, porque guardar tampoco se puede todavía.
 - El instructor debe tener ficha de coach: el selector se llena con `listar_coaches()`, que exige
   `gestionar_equipo`. Con la semilla actual eso significa que solo administración ve la lista
   completa, aunque recepción tenga `programar_sesiones`.

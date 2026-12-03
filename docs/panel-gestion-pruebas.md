@@ -264,9 +264,10 @@ clase no se puede eliminar mientras tenga sesiones.
 Hacela como administración: el selector de instructor se llena con `listar_coaches()`, que exige
 `gestionar_equipo`, y recepción no tiene esa capacidad en la semilla.
 
-**Qué se hace:** abrí `/administracion/agenda`, pulsá «Nueva sesión» y completá clase,
-instructor, sala, fecha, hora, duración y cupo. Elegí los días lunes, miércoles y viernes y poné
-en «Hasta (AAAA-MM-DD)» una fecha dos semanas posterior. No confirmes todavía.
+**Qué se hace:** abrí `/administracion/agenda` y pulsá «Programar»: el alta se abre en su propia
+pantalla, `/administracion/agenda-nueva`. Completá clase, instructor, sala, fecha, hora, duración
+y cupo. Elegí los días lunes, miércoles y viernes y poné en «Hasta» —el campo de fecha del
+sistema— una fecha dos semanas posterior. No confirmes todavía.
 
 **Esperado:**
 
@@ -276,11 +277,15 @@ en «Hasta (AAAA-MM-DD)» una fecha dos semanas posterior. No confirmes todavía
   «y N más hasta <fecha>».
 - Sin días elegidos, el formulario muestra «Sin días elegidos se crea una sola sesión» y la vista
   previa dice «Se va a crear 1 sesión».
-- Si confirmás, el aviso dice «Sesión programada» o «N sesiones programadas» y las sesiones
-  aparecen agrupadas por día en la agenda.
+- Mientras la serie tenga días elegidos y el corte vacío, la vista previa no anuncia ninguna
+  cuenta: falta el dato con el que se cuenta la serie.
+- Si el corte cae en un día elegido, esa última sesión entra en la cuenta y en la lista.
+- Si confirmás, el aviso dice «Sesión creada» o «N sesiones creadas» y volvés a la agenda, en la
+  misma semana que estabas mirando, con las sesiones agrupadas por día.
 
-**Restaurar:** cerrá el formulario sin guardar y no se crea nada. Si confirmaste, cancelá cada
-sesión de la serie con «Cancelar» en la agenda: administración tiene `cancelar_sesion`.
+**Restaurar:** descartá el formulario con el ícono de cerrar y no se crea nada. Si confirmaste,
+cancelá cada sesión de la serie con «Cancelar sesión» en la agenda: administración tiene
+`cancelar_sesion`.
 
 ## Restaurar todo
 

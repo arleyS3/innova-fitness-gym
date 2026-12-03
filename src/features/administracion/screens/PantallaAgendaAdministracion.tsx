@@ -1,12 +1,10 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
-import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
-import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
-import { CampoFecha } from '@/components/molecules/CampoFecha';
 import { SelectorFecha } from '@/components/molecules/SelectorFecha';
 import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { ModalDialogo } from '@/components/organisms/ModalDialogo';
@@ -16,77 +14,52 @@ import { AgendaModalFormulario } from '../components/AgendaModalFormulario';
 import { AgendaSemanaTabla } from '../components/AgendaSemanaTabla';
 import { Campo } from '../components/Campo';
 import { validarCuposExtra } from '../domain/abrirCupos';
-import type { CampoSesion, SesionAgenda } from '../domain/agenda';
-import { sesionesPrevistas, validarSesion } from '../domain/agenda';
+import type { SesionAgenda } from '../domain/agenda';
+import type { SemanaAgenda } from '../domain/agendaSemanal';
 import { agruparPorDia, desplazarSemana, semanaDeLima, sumaCupos } from '../domain/agendaSemanal';
 import { puede } from '../domain/capacidades';
 import { useCapacidadesPropias } from '../hooks/useCapacidadesPropias';
-import { useClasesAdministracion } from '../hooks/useClasesAdministracion';
 import { useInstructores } from '../hooks/useInstructores';
 import {
   useAbrirCupos,
   useActualizarSesion,
   useCancelarSesion,
-  useCrearSesiones,
   useSesionesAgendaSemanal,
 } from '../hooks/useAgendaAdministracion';
 
-/** Ancho a partir del cual la agenda muestra la tabla y el formulario en dos columnas. */
-const ANCHO_DOS_COLUMNAS = 900;
+/** Ruta del alta de sesiones, que vive en su propia pantalla del panel. */
+const RUTA_ALTA = '/administracion/agenda-nueva';
+
+/** Día ISO corto del parámetro con el que el alta devuelve la semana que se estaba mirando. */
+const FORMATO_SEMANA = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * Días de la semana en el orden en que se muestran.
+ * Semana a la que volver cuando el alta devuelve el control a la agenda.
  *
- * `etiqueta` es la inicial que dibuja la píldora; `nombre` es el día completo que anuncia el lector
- * de pantalla, en minúscula para que se lea «Repetir el lunes». El valor es el de `Date.getDay()`.
+ * El alta viaja en la ruta con la clave del lunes que la agenda estaba mostrando. La clave se
+ * valida como un día ISO corto y se lee al mediodía de Lima —la zona del gimnasio, que no tiene
+ * horario de verano—, así un día a mitad de semana cae en su propia semana. Sin parámetro, o con
+ * uno que no es un día, la pantalla arranca en la semana actual: es la misma que muestra la agenda
+ * al entrar directo por URL, y por eso la vuelta es determinista.
+ *
+ * @param valor - Parámetro `semana` de la ruta, tal como llega.
+ * @param ahora - Reloj de referencia.
+ * @returns La semana del parámetro, o la actual.
  */
-const DIAS = [
-  { valor: 1, etiqueta: 'L', nombre: 'lunes' },
-  { valor: 2, etiqueta: 'M', nombre: 'martes' },
-  { valor: 3, etiqueta: 'X', nombre: 'miércoles' },
-  { valor: 4, etiqueta: 'J', nombre: 'jueves' },
-  { valor: 5, etiqueta: 'V', nombre: 'viernes' },
-  { valor: 6, etiqueta: 'S', nombre: 'sábado' },
-  { valor: 0, etiqueta: 'D', nombre: 'domingo' },
-];
+function semanaDelParametro(valor: string | string[] | undefined, ahora: Date): SemanaAgenda {
+  const clave = typeof valor === 'string' && FORMATO_SEMANA.test(valor) ? valor : null;
+  const fecha = clave === null ? null : new Date(`${clave}T12:00:00-05:00`);
 
-type Formulario = {
-  claseId: string;
-  instructorId: string;
-  sala: string;
-  cupo: string;
-  fecha: string;
-  hora: string;
-  duracionMinutos: string;
-  dias: number[];
-  hasta: string;
-};
+  return fecha === null || Number.isNaN(fecha.getTime())
+    ? semanaDeLima(ahora)
+    : semanaDeLima(fecha);
+}
 
-const FORMULARIO_VACIO: Formulario = {
-  claseId: '',
-  instructorId: '',
-  sala: '',
-  cupo: '18',
-  fecha: '',
-  hora: '18:30',
-  duracionMinutos: '60',
-  dias: [],
-  hasta: '',
-};
-
+/** Formato de los días de la cabecera de la tabla y de los diálogos. */
 const FORMATO_DIA = new Intl.DateTimeFormat('es-PE', {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
-});
-
-/** Formato de la vista previa: día de la semana, fecha y hora. */
-const FORMATO_PREVIA = new Intl.DateTimeFormat('es-PE', {
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  month: 'short',
-  weekday: 'short',
 });
 
 const FORMATO_HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
@@ -97,15 +70,17 @@ function detalleDe(sesion: SesionAgenda): string {
 }
 
 /**
- * Panel de la agenda: una semana de sesiones en tabla y el alta de una o de una serie semanal.
+ * Panel de la agenda: una semana de sesiones en tabla.
  *
- * La semana visible arranca en la actual y se mueve con las flechas; «Hoy» vuelve a ella. Las
- * sesiones se leen con un rango semiabierto de lunes a lunes de Lima, no filtrando la lista corta
- * de próximas que usa la mesa de trabajo. La tabla agrupa por día, muestra el estado y el cupo
- * total, y esconde editar, abrir cupos y cancelar detrás del menú de cada fila.
+ * La semana visible arranca en la actual —o en la que pidió el alta al volver, si la ruta la trae—
+ * y se mueve con las flechas; «Hoy» vuelve a ella. Las sesiones se leen con un rango semiabierto
+ * de lunes a lunes de Lima, no filtrando la lista corta de próximas que usa la mesa de trabajo. La
+ * tabla agrupa por día, muestra el estado y el cupo total, y esconde editar, abrir cupos y cancelar
+ * detrás del menú de cada fila.
  *
- * La serie se calcula en el cliente y se inserta como lote; el servidor valida cupo, fechas y
- * permisos. Sin días elegidos se crea una sola sesión.
+ * El alta de una sesión o de una serie semanal vive en su propia pantalla
+ * (`/administracion/agenda-nueva`): «Programar» navega a ella con la semana visible, y el alta
+ * vuelve a esta misma semana al guardar o al descartar.
  *
  * «Abrir cupos» suma lugares a una sesión ya programada y solo aparece para las cuentas con la
  * capacidad `abrir_cupos`: la base la vuelve a exigir en `abrir_cupos_sesion()`.
@@ -114,15 +89,13 @@ function detalleDe(sesion: SesionAgenda): string {
  */
 export function PantallaAgendaAdministracion() {
   const margenes = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
+  const navegacion = useRouter();
+  const parametros = useLocalSearchParams<{ semana?: string | string[] }>();
   const [ahora] = useState(() => new Date());
-  const [semana, setSemana] = useState(() => semanaDeLima(ahora));
+  const [semana, setSemana] = useState(() => semanaDelParametro(parametros.semana, ahora));
 
   const sesiones = useSesionesAgendaSemanal(semana);
-  const clases = useClasesAdministracion();
   const coaches = useInstructores();
-  const crear = useCrearSesiones();
   const cancelarSesion = useCancelarSesion();
   const actualizarSesion = useActualizarSesion();
   const abrirCupos = useAbrirCupos();
@@ -142,13 +115,8 @@ export function PantallaAgendaAdministracion() {
     sala: string;
     instructorId: string;
   } | null>(null);
-  const [formulario, setFormulario] = useState<Formulario | null>(null);
-  const [errores, setErrores] = useState<Partial<Record<CampoSesion, string>>>({});
   const [errorEdicion, setErrorEdicion] = useState<string | null>(null);
-  // Rechazo del servidor al programar: se lee dentro del formulario, no en el aviso flotante.
-  const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
 
-  const clasesActivas = (clases.data ?? []).filter((clase) => clase.activa);
   const nombreCoach = (userId: string) =>
     coaches.data?.find((coach) => coach.userId === userId)?.nombre ?? 'Sin instructor';
 
@@ -169,10 +137,14 @@ export function PantallaAgendaAdministracion() {
     setSemana(semanaDeLima(ahora));
   };
 
+  /**
+   * Abre el alta en su propia pantalla, con la semana visible para poder volver a esta lista.
+   */
   const abrir = () => {
-    cerrar();
-    cerrarCupos();
-    setFormulario(FORMULARIO_VACIO);
+    navegacion.push({
+      pathname: RUTA_ALTA,
+      params: { semana: semana.dias[0].clave },
+    });
   };
 
   const cerrarEdicion = () => {
@@ -189,7 +161,6 @@ export function PantallaAgendaAdministracion() {
   };
 
   const abrirFormularioCupos = (sesion: SesionAgenda) => {
-    cerrar();
     cerrarEdicion();
     setCuposDe(sesion);
     setCuposExtra('5');
@@ -232,7 +203,6 @@ export function PantallaAgendaAdministracion() {
   };
 
   const abrirEdicionSesion = (sesion: SesionAgenda) => {
-    setFormulario(null);
     cerrarCupos();
     setEditando(sesion);
     setEdicion({
@@ -314,71 +284,6 @@ export function PantallaAgendaAdministracion() {
     });
   };
 
-  const cerrar = () => {
-    setFormulario(null);
-    setErrores({});
-    setErrorFormulario(null);
-  };
-
-  const actualizar = <C extends keyof Formulario>(campo: C, valor: Formulario[C]) => {
-    setFormulario((actual) => (actual === null ? actual : { ...actual, [campo]: valor }));
-  };
-
-  const alternarDia = (dia: number) => {
-    setFormulario((actual) => {
-      if (actual === null) {
-        return actual;
-      }
-
-      const dias = actual.dias.includes(dia)
-        ? actual.dias.filter((elegido) => elegido !== dia)
-        : [...actual.dias, dia];
-
-      return { ...actual, dias };
-    });
-  };
-
-  const previstas = formulario
-    ? sesionesPrevistas(
-        `${formulario.fecha}T${formulario.hora || '00:00'}:00`,
-        formulario.dias,
-        formulario.hasta,
-      )
-    : [];
-
-  const enviar = () => {
-    if (formulario === null) {
-      return;
-    }
-
-    const validacion = validarSesion(formulario);
-
-    if (!validacion.valido) {
-      setErrores(validacion.errores);
-      return;
-    }
-
-    setErrores({});
-    setErrorFormulario(null);
-
-    const claseElegida = (clases.data ?? []).find((clase) => clase.id === validacion.valor.claseId);
-
-    crear.mutate(validacion.valor, {
-      onSuccess: (cantidad) => {
-        avisar({
-          tono: 'exito',
-          mensaje: cantidad === 1 ? 'Sesión creada' : `${cantidad} sesiones creadas`,
-          detalle: claseElegida?.nombre,
-        });
-        cerrar();
-      },
-      onError: (error) => {
-        // La sesión programada no se creó: el formulario sigue abierto con sus valores.
-        setErrorFormulario(error.message);
-      },
-    });
-  };
-
   return (
     <>
       <ScrollView
@@ -395,15 +300,11 @@ export function PantallaAgendaAdministracion() {
               Agenda
             </Text>
             <Text style={estilos.entradilla}>
-              Las sesiones de la semana, agrupadas por día. Podés programar una sola o repetirla
-              todas las semanas.
+              Las sesiones de la semana, agrupadas por día. «Programar» abre el alta de una sesión o
+              de una serie semanal en su propia pantalla.
             </Text>
           </View>
-          <Boton
-            etiquetaAccesible="Programar una sesión"
-            alPresionar={abrir}
-            titulo="Nueva sesión"
-          />
+          <Boton alPresionar={abrir} etiquetaAccesible="Programar una sesión" titulo="Programar" />
         </View>
 
         <View style={estilos.barraSemana}>
@@ -423,230 +324,44 @@ export function PantallaAgendaAdministracion() {
           />
         </View>
 
-        <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
-          <View style={estilos.columnaLista}>
-            <View style={estilos.filaSecundaria}>
-              <Text style={estilos.subtitulo}>Sesiones de la semana</Text>
-              <Text style={estilos.contador}>
-                {sesiones.data ? `${sesiones.data.length} sesiones` : ''}
-              </Text>
-            </View>
-
-            {sesiones.isPending ? (
-              <Esqueleto altoFila={56} etiqueta="Cargando la agenda" filas={4} />
-            ) : null}
-
-            {sesiones.error ? (
-              <View style={estilos.bloqueError}>
-                <Text style={estilos.errorGeneral}>No se pudo leer la agenda</Text>
-                <Text style={estilos.detalleError}>{sesiones.error.message}</Text>
-                <Boton
-                  alPresionar={() => void sesiones.refetch()}
-                  titulo="Reintentar"
-                  variante="secundario"
-                />
-              </View>
-            ) : null}
-
-            {sesiones.data && grupos.length === 0 ? (
-              <Text style={estilos.vacio}>No hay sesiones programadas en esta semana.</Text>
-            ) : null}
-
-            {sesiones.data && grupos.length > 0 ? (
-              <AgendaSemanaTabla
-                ahora={ahora}
-                alAbrirCupos={abrirFormularioCupos}
-                alCancelar={setSesionACancelar}
-                alEditar={abrirEdicionSesion}
-                grupos={grupos}
-                nombreCoach={nombreCoach}
-                puedeAbrirCupos={puedeAbrirCupos}
-              />
-            ) : null}
+        <View style={estilos.lista}>
+          <View style={estilos.filaSecundaria}>
+            <Text style={estilos.subtitulo}>Sesiones de la semana</Text>
+            <Text style={estilos.contador}>
+              {sesiones.data ? `${sesiones.data.length} sesiones` : ''}
+            </Text>
           </View>
 
-          {formulario ? (
-            <View style={estilos.columnaFormulario}>
-              <Text style={estilos.subtitulo}>Nueva sesión</Text>
+          {sesiones.isPending ? (
+            <Esqueleto altoFila={56} etiqueta="Cargando la agenda" filas={4} />
+          ) : null}
 
-              <View style={estilos.grupo}>
-                <Text style={estilos.etiquetaCampo}>Clase</Text>
-                {clasesActivas.length === 0 ? (
-                  <Text style={estilos.vacio}>No hay clases activas en el catálogo.</Text>
-                ) : (
-                  <View style={estilos.opcionesColumna}>
-                    {clasesActivas.map((clase) => {
-                      const activa = formulario.claseId === clase.id;
-
-                      return (
-                        <Pressable
-                          accessibilityLabel={`Clase ${clase.nombre}`}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: activa }}
-                          key={clase.id}
-                          onPress={() => actualizar('claseId', clase.id)}
-                          style={[estilos.opcion, activa && estilos.opcionActiva]}
-                        >
-                          <Text style={[estilos.textoOpcion, activa && estilos.textoOpcionActiva]}>
-                            {clase.nombre}
-                          </Text>
-                          <Text style={estilos.metaFila}>{clase.codigo}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                )}
-                {errores.claseId ? <Text style={estilos.errorCampo}>{errores.claseId}</Text> : null}
-              </View>
-
-              <View style={estilos.grupo}>
-                <Text style={estilos.etiquetaCampo}>Instructor</Text>
-                {coaches.data?.length === 0 ? (
-                  <Text style={estilos.vacio}>Todavía no hay coaches con cuenta.</Text>
-                ) : (
-                  <View style={estilos.opcionesColumna}>
-                    {(coaches.data ?? []).map((coach) => {
-                      const activo = formulario.instructorId === coach.userId;
-
-                      return (
-                        <Pressable
-                          accessibilityLabel={`Instructor ${coach.nombre}`}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: activo }}
-                          key={coach.userId}
-                          onPress={() => actualizar('instructorId', coach.userId)}
-                          style={[estilos.opcion, activo && estilos.opcionActiva]}
-                        >
-                          <Text style={[estilos.textoOpcion, activo && estilos.textoOpcionActiva]}>
-                            {coach.nombre}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                )}
-                {errores.instructorId ? (
-                  <Text style={estilos.errorCampo}>{errores.instructorId}</Text>
-                ) : null}
-              </View>
-
-              <Campo
-                error={errores.sala}
-                etiqueta="Sala"
-                onChangeText={(texto) => actualizar('sala', texto)}
-                placeholder="Sala A"
-                value={formulario.sala}
+          {sesiones.error ? (
+            <View style={estilos.bloqueError}>
+              <Text style={estilos.errorGeneral}>No se pudo leer la agenda</Text>
+              <Text style={estilos.detalleError}>{sesiones.error.message}</Text>
+              <Boton
+                alPresionar={() => void sesiones.refetch()}
+                titulo="Reintentar"
+                variante="secundario"
               />
-
-              <View style={estilos.dosCampos}>
-                <View style={estilos.campoMitad}>
-                  <CampoFecha
-                    alCambiar={(fecha) => actualizar('fecha', fecha)}
-                    error={errores.fecha}
-                    etiqueta="Fecha"
-                    valor={formulario.fecha}
-                  />
-                </View>
-                <View style={estilos.campoMitad}>
-                  <CampoFecha
-                    alCambiar={(hora) => actualizar('hora', hora)}
-                    error={errores.hora}
-                    etiqueta="Hora (HH:MM)"
-                    tipo="hora"
-                    valor={formulario.hora}
-                  />
-                </View>
-              </View>
-
-              <View style={estilos.dosCampos}>
-                <View style={estilos.campoMitad}>
-                  <Campo
-                    error={errores.duracionMinutos}
-                    etiqueta="Duración (min)"
-                    keyboardType="number-pad"
-                    onChangeText={(texto) => actualizar('duracionMinutos', texto)}
-                    placeholder="60"
-                    value={formulario.duracionMinutos}
-                  />
-                </View>
-                <View style={estilos.campoMitad}>
-                  <Campo
-                    error={errores.cupo}
-                    etiqueta="Cupo"
-                    keyboardType="number-pad"
-                    onChangeText={(texto) => actualizar('cupo', texto)}
-                    placeholder="18"
-                    value={formulario.cupo}
-                  />
-                </View>
-              </View>
-
-              <View style={estilos.grupo}>
-                <Text style={estilos.etiquetaCampo}>Repetir</Text>
-                {/*
-                  El filtro temporal del sistema elige una sola opción, así que cada día es un
-                  átomo con su propio estado: la repetición es multi-selección. El nombre del grupo
-                  va en el contenedor, como en la pantalla de clases.
-                */}
-                <View accessibilityLabel="Repetir en estos días de la semana" style={estilos.dias}>
-                  {DIAS.map((dia) => (
-                    <FiltroTemporal
-                      alPresionar={() => alternarDia(dia.valor)}
-                      etiqueta={dia.etiqueta}
-                      etiquetaAccesible={`Repetir el ${dia.nombre}`}
-                      key={dia.valor}
-                      seleccionado={formulario.dias.includes(dia.valor)}
-                    />
-                  ))}
-                </View>
-                {formulario.dias.length > 0 ? (
-                  <CampoFecha
-                    alCambiar={(hasta) => actualizar('hasta', hasta)}
-                    error={errores.hasta}
-                    etiqueta="Hasta"
-                    valor={formulario.hasta}
-                  />
-                ) : (
-                  <Text style={estilos.metaFila}>Sin días elegidos se crea una sola sesión.</Text>
-                )}
-              </View>
-
-              <View style={estilos.previa}>
-                <Text style={estilos.etiquetaCampo}>
-                  {previstas.length === 1
-                    ? 'Se va a crear 1 sesión'
-                    : `Se van a crear ${previstas.length} sesiones`}
-                </Text>
-                {previstas.slice(0, 4).map((inicio) => (
-                  <Text key={inicio} style={estilos.previaFila}>
-                    {FORMATO_PREVIA.format(new Date(inicio))}
-                  </Text>
-                ))}
-                {previstas.length > 4 ? (
-                  <Text style={estilos.previaFila}>
-                    y {previstas.length - 4} más hasta el {formulario.hasta}
-                  </Text>
-                ) : null}
-              </View>
-
-              {errorFormulario ? <Text style={estilos.errorCampo}>{errorFormulario}</Text> : null}
-
-              <View style={estilos.acciones}>
-                <Boton
-                  alPresionar={enviar}
-                  cargando={crear.isPending}
-                  etiquetaAccesible="Programar la sesión"
-                  estilo={estilos.accionPrincipal}
-                  titulo="Programar"
-                />
-                <BotonIcono
-                  alPresionar={cerrar}
-                  etiqueta="Descartar el formulario"
-                  icono="cerrar"
-                  pista="Descartar"
-                />
-              </View>
             </View>
+          ) : null}
+
+          {sesiones.data && grupos.length === 0 ? (
+            <Text style={estilos.vacio}>No hay sesiones programadas en esta semana.</Text>
+          ) : null}
+
+          {sesiones.data && grupos.length > 0 ? (
+            <AgendaSemanaTabla
+              ahora={ahora}
+              alAbrirCupos={abrirFormularioCupos}
+              alCancelar={setSesionACancelar}
+              alEditar={abrirEdicionSesion}
+              grupos={grupos}
+              nombreCoach={nombreCoach}
+              puedeAbrirCupos={puedeAbrirCupos}
+            />
           ) : null}
         </View>
       </ScrollView>
@@ -840,27 +555,9 @@ const estilos = StyleSheet.create({
     ...typography.label,
     color: colors.textMuted,
   },
-  cuerpo: {
-    gap: spacing.lg,
-  },
-  cuerpoAncho: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-  },
-  columnaLista: {
-    flex: 2,
+  lista: {
     gap: spacing.sm,
     minWidth: 0,
-  },
-  columnaFormulario: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    flex: 1,
-    gap: spacing.md,
-    minWidth: 300,
-    padding: spacing.lg,
   },
   filaSecundaria: {
     alignItems: 'baseline',
@@ -904,13 +601,6 @@ const estilos = StyleSheet.create({
     color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
-  dosCampos: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  campoMitad: {
-    flex: 1,
-  },
   opcionesColumna: {
     gap: spacing.sm,
   },
@@ -934,24 +624,6 @@ const estilos = StyleSheet.create({
   },
   textoOpcionActiva: {
     color: colors.text,
-  },
-  dias: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  previa: {
-    backgroundColor: colors.surfaceOverlay,
-    borderColor: colors.divider,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    gap: spacing.xs,
-    padding: spacing.smPlus,
-  },
-  previaFila: {
-    color: colors.textSecondary,
-    fontFamily: typography.label.fontFamily,
-    fontSize: typography.label.fontSize,
   },
   acciones: {
     flexDirection: 'row',

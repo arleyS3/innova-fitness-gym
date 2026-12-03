@@ -87,6 +87,9 @@ const AGENDA = sinEspacios(
   leer('src/features/administracion/screens/PantallaAgendaAdministracion.tsx'),
 );
 
+/** Alta de sesiones: es otra pantalla desde que el formulario salió de la agenda. */
+const ALTA = sinEspacios(leer('src/features/administracion/screens/PantallaProgramarSesion.tsx'));
+
 /** Tabla semanal de la agenda: dibuja la fila y su menú de acciones. */
 const TABLA_AGENDA = sinEspacios(
   leer('src/features/administracion/components/AgendaSemanaTabla.tsx'),
@@ -400,7 +403,7 @@ test('T3: el diálogo de la agenda espera la mutación, usa el tono de error y c
 });
 
 test('T3: el estado de la cancelación de la agenda se limpia al tener éxito', () => {
-  const bloque = seccion(AGENDA, 'const confirmarCancelacion', 'const cerrar = () => {');
+  const bloque = seccion(AGENDA, 'const confirmarCancelacion', 'return (');
 
   assert.match(bloque, /cancelarSesion\.mutate\(/, 'confirmar dispara la mutación');
   assert.match(
@@ -433,10 +436,10 @@ test('T3: PRESERVE: la agenda sigue editando, abriendo cupos y programando sesio
     /etiquetaAccesible: `Abrir cupos de la sesión de \$\{sesion\.claseNombre\}`/,
     'abrir cupos sigue en el menú de su fila',
   );
-  assert.match(AGENDA, /crear\.mutate\(validacion\.valor/, 'programar sigue creando la sesión');
+  assert.match(ALTA, /crear\.mutate\(validacion\.valor/, 'programar sigue creando la sesión');
   assert.match(AGENDA, /actualizarSesion\.mutate\(/, 'editar sigue guardando la sesión');
   assert.match(
-    seccion(AGENDA, 'const confirmarCancelacion', 'const cerrar = () => {'),
+    seccion(AGENDA, 'const confirmarCancelacion', 'return ('),
     /mensaje: 'No se pudo cancelar la sesión', detalle: error\.message/,
     'el error de la cancelación sigue visible, ahora en el aviso del panel',
   );
