@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
@@ -11,6 +11,7 @@ import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
+import { SelectorBuscable } from '../components/SelectorBuscable';
 import type { CampoSesion } from '../domain/agenda';
 import { sesionesPrevistas, validarSesion } from '../domain/agenda';
 import { useCrearSesiones } from '../hooks/useAgendaAdministracion';
@@ -20,8 +21,8 @@ import { useInstructores } from '../hooks/useInstructores';
 /** Ruta de la agenda, a la que se vuelve al programar, al descartar y con la flecha de atrás. */
 const RUTA_AGENDA = '/administracion/agenda';
 
-/** Ancho máximo del formulario en pantallas anchas: una columna de lectura cómoda. */
-const ANCHO_FORMULARIO = 640;
+/** Ancho máximo del formulario en pantallas anchas: dos o tres columnas y su aire. */
+const ANCHO_FORMULARIO = 880;
 
 /**
  * Días de la semana en el orden en que se muestran.
@@ -205,77 +206,46 @@ export function PantallaProgramarSesion() {
       </View>
 
       <View style={estilos.formulario}>
-        <View style={estilos.grupo}>
-          <Text style={estilos.etiquetaCampo}>Clase</Text>
-          {clasesActivas.length === 0 ? (
-            <Text style={estilos.vacio}>No hay clases activas en el catálogo.</Text>
-          ) : (
-            <View style={estilos.opcionesColumna}>
-              {clasesActivas.map((clase) => {
-                const activa = formulario.claseId === clase.id;
+        {/*
+          El formulario va en rejillas que envuelven: en pantalla ancha los campos se reparten en
+          dos o tres columnas legibles, y en pantalla angosta cada columna baja a su propia línea
+          con el mismo orden de lectura, sin desbordar el ancho.
+        */}
+        <View style={estilos.rejilla}>
+          <View style={estilos.columna}>
+            <SelectorBuscable
+              alElegir={(id) => actualizar('claseId', id)}
+              error={errores.claseId}
+              etiqueta="Clase"
+              mensajeVacio="No hay clases activas en el catálogo."
+              opciones={clasesActivas.map((clase) => ({
+                id: clase.id,
+                meta: clase.codigo,
+                nombre: clase.nombre,
+              }))}
+              seleccionada={formulario.claseId}
+              sustantivoPlural="clases"
+            />
+          </View>
 
-                return (
-                  <Pressable
-                    accessibilityLabel={`Clase ${clase.nombre}`}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: activa }}
-                    key={clase.id}
-                    onPress={() => actualizar('claseId', clase.id)}
-                    style={[estilos.opcion, activa && estilos.opcionActiva]}
-                  >
-                    <Text style={[estilos.textoOpcion, activa && estilos.textoOpcionActiva]}>
-                      {clase.nombre}
-                    </Text>
-                    <Text style={estilos.metaFila}>{clase.codigo}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-          {errores.claseId ? <Text style={estilos.errorCampo}>{errores.claseId}</Text> : null}
+          <View style={estilos.columna}>
+            <SelectorBuscable
+              alElegir={(id) => actualizar('instructorId', id)}
+              error={errores.instructorId}
+              etiqueta="Instructor"
+              mensajeVacio="Todavía no hay coaches con cuenta."
+              opciones={(coaches.data ?? []).map((coach) => ({
+                id: coach.userId,
+                nombre: coach.nombre,
+              }))}
+              seleccionada={formulario.instructorId}
+              sustantivoPlural="instructores"
+            />
+          </View>
         </View>
 
-        <View style={estilos.grupo}>
-          <Text style={estilos.etiquetaCampo}>Instructor</Text>
-          {coaches.data?.length === 0 ? (
-            <Text style={estilos.vacio}>Todavía no hay coaches con cuenta.</Text>
-          ) : (
-            <View style={estilos.opcionesColumna}>
-              {(coaches.data ?? []).map((coach) => {
-                const activo = formulario.instructorId === coach.userId;
-
-                return (
-                  <Pressable
-                    accessibilityLabel={`Instructor ${coach.nombre}`}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: activo }}
-                    key={coach.userId}
-                    onPress={() => actualizar('instructorId', coach.userId)}
-                    style={[estilos.opcion, activo && estilos.opcionActiva]}
-                  >
-                    <Text style={[estilos.textoOpcion, activo && estilos.textoOpcionActiva]}>
-                      {coach.nombre}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-          {errores.instructorId ? (
-            <Text style={estilos.errorCampo}>{errores.instructorId}</Text>
-          ) : null}
-        </View>
-
-        <Campo
-          error={errores.sala}
-          etiqueta="Sala"
-          onChangeText={(texto) => actualizar('sala', texto)}
-          placeholder="Sala A"
-          value={formulario.sala}
-        />
-
-        <View style={estilos.dosCampos}>
-          <View style={estilos.campoMitad}>
+        <View style={estilos.rejilla}>
+          <View style={estilos.columna}>
             <CampoFecha
               alCambiar={(fecha) => actualizar('fecha', fecha)}
               error={errores.fecha}
@@ -283,7 +253,7 @@ export function PantallaProgramarSesion() {
               valor={formulario.fecha}
             />
           </View>
-          <View style={estilos.campoMitad}>
+          <View style={estilos.columna}>
             <CampoFecha
               alCambiar={(hora) => actualizar('hora', hora)}
               error={errores.hora}
@@ -292,10 +262,7 @@ export function PantallaProgramarSesion() {
               valor={formulario.hora}
             />
           </View>
-        </View>
-
-        <View style={estilos.dosCampos}>
-          <View style={estilos.campoMitad}>
+          <View style={estilos.columna}>
             <Campo
               error={errores.duracionMinutos}
               etiqueta="Duración (min)"
@@ -305,7 +272,19 @@ export function PantallaProgramarSesion() {
               value={formulario.duracionMinutos}
             />
           </View>
-          <View style={estilos.campoMitad}>
+        </View>
+
+        <View style={estilos.rejilla}>
+          <View style={estilos.columna}>
+            <Campo
+              error={errores.sala}
+              etiqueta="Sala"
+              onChangeText={(texto) => actualizar('sala', texto)}
+              placeholder="Sala A"
+              value={formulario.sala}
+            />
+          </View>
+          <View style={estilos.columna}>
             <Campo
               error={errores.cupo}
               etiqueta="Cupo"
@@ -439,6 +418,21 @@ const estilos = StyleSheet.create({
   grupo: {
     gap: spacing.xs,
   },
+  // Fila de campos: reparte sus columnas y las envuelve cuando no entran, así la pantalla angosta
+  // apila en orden de lectura en vez de desbordar el ancho.
+  rejilla: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  // Columna de un campo: ancho de partida para dos o tres por fila, y se encoge sin desbordar.
+  columna: {
+    flexBasis: 240,
+    flexGrow: 1,
+    flexShrink: 1,
+    gap: spacing.xs,
+    minWidth: 0,
+  },
   etiquetaCampo: {
     ...typography.label,
     color: colors.textSecondary,
@@ -447,45 +441,9 @@ const estilos = StyleSheet.create({
     ...typography.label,
     color: colors.danger,
   },
-  vacio: {
-    ...typography.body,
-    color: colors.textMuted,
-    marginTop: spacing.sm,
-  },
   metaFila: {
     ...typography.label,
     color: colors.textMuted,
-  },
-  dosCampos: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  campoMitad: {
-    flex: 1,
-  },
-  opcionesColumna: {
-    gap: spacing.sm,
-  },
-  opcion: {
-    alignItems: 'center',
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    minHeight: 48,
-    paddingHorizontal: spacing.smPlus,
-  },
-  opcionActiva: {
-    backgroundColor: colors.surfaceElevated,
-    borderColor: colors.supportBlue,
-  },
-  textoOpcion: {
-    ...typography.body,
-    color: colors.textMuted,
-  },
-  textoOpcionActiva: {
-    color: colors.text,
   },
   dias: {
     flexDirection: 'row',

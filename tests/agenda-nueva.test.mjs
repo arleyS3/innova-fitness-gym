@@ -430,3 +430,109 @@ test('la carpeta de rutas solo suma el alta y no toca las demás pantallas', () 
     );
   }
 });
+
+/**
+ * Devuelve el bloque de rejilla número `numero` del formulario del alta.
+ *
+ * Cada bloque es una fila de campos que reparte sus columnas y las apila cuando no entran.
+ *
+ * @param numero - Número de bloque, empezando en 1.
+ * @returns El tramo de fuente del bloque, sin el siguiente bloque.
+ */
+function bloqueDeRejilla(numero) {
+  const marca = '<View style={estilos.rejilla}>';
+  let desde = -1;
+
+  for (let encontrado = 0; encontrado < numero; encontrado += 1) {
+    desde = fuenteAlta.indexOf(marca, desde + 1);
+
+    assert.ok(desde > -1, `el formulario no tiene la rejilla ${numero}`);
+  }
+
+  const siguiente = fuenteAlta.indexOf(marca, desde + 1);
+  const fin =
+    siguiente > -1
+      ? siguiente
+      : fuenteAlta.indexOf('<Text style={estilos.etiquetaCampo}>Repetir</Text>', desde);
+
+  assert.ok(fin > desde, `no se encontró el final de la rejilla ${numero}`);
+
+  return fuenteAlta.slice(desde, fin);
+}
+
+test('el formulario reparte sus campos en columnas y se apila sin desbordar', () => {
+  // Una rejilla que envuelve: los campos se reparten en columnas y, cuando no entran, bajan a la
+  // línea siguiente en vez de desbordar el ancho de la pantalla.
+  assert.match(
+    tramoEntre(fuenteAlta, 'rejilla: {', '}'),
+    /flexDirection: 'row', flexWrap: 'wrap'/,
+    'las filas del formulario no se envuelven: en pantalla angosta desbordan',
+  );
+
+  const columna = tramoEntre(fuenteAlta, 'columna: {', '}');
+
+  assert.match(columna, /flexBasis: \d+/, 'las columnas no tienen un ancho de partida');
+  assert.match(columna, /flexGrow: 1/, 'las columnas no se reparten el ancho sobrante');
+  assert.equal(
+    columna.includes('flexShrink: 0'),
+    false,
+    'las columnas no se encogen: en pantalla angosta desbordan',
+  );
+  assert.match(columna, /minWidth: 0/, 'las columnas no pueden encogerse por debajo de su base');
+
+  // Las dos listas largas comparten la primera fila, en el orden en que se leen.
+  const primera = bloqueDeRejilla(1);
+  const clase = primera.indexOf('<SelectorBuscable');
+
+  assert.ok(clase > -1, 'la primera fila no tiene el selector de clase');
+  assert.ok(
+    primera.indexOf('<SelectorBuscable', clase + 1) > clase,
+    'la clase y el instructor no comparten fila',
+  );
+  assert.match(primera, /etiqueta="Clase"/, 'la primera fila no elige la clase');
+  assert.match(primera, /etiqueta="Instructor"/, 'la primera fila no elige al instructor');
+  assert.ok(
+    primera.indexOf('etiqueta="Clase"') < primera.indexOf('etiqueta="Instructor"'),
+    'la clase dejó de pedirse antes que el instructor',
+  );
+  assert.equal(
+    (primera.match(/style=\{estilos\.columna\}/g) ?? []).length,
+    2,
+    'la clase y el instructor no son dos columnas de la misma fila',
+  );
+
+  // Fecha, hora y duración en una fila; sala y cupo en la siguiente.
+  const segunda = bloqueDeRejilla(2);
+  const tercera = bloqueDeRejilla(3);
+
+  for (const campo of ['Fecha', 'Hora (HH:MM)', 'Duración (min)']) {
+    assert.ok(
+      segunda.includes(`etiqueta="${campo}"`),
+      `«${campo}» no está en la fila de la fecha y la hora`,
+    );
+  }
+
+  for (const campo of ['Sala', 'Cupo']) {
+    assert.ok(tercera.includes(`etiqueta="${campo}"`), `«${campo}» no está en su fila`);
+  }
+
+  // La tarjeta es lo bastante ancha para las dos columnas de la primera fila.
+  const ancho = Number(fuenteAlta.match(/const ANCHO_FORMULARIO = (\d+);/)?.[1]);
+
+  assert.ok(ancho >= 760, `la tarjeta del alta quedó angosta para dos columnas: ${ancho} px`);
+  assert.equal(
+    fuenteAlta.includes('estilos.campoMitad'),
+    false,
+    'el alta todavía parte la fila en mitades fijas',
+  );
+
+  // La vista previa y la acción principal siguen después de los campos, en la misma tarjeta.
+  const ultimoCampo = fuenteAlta.lastIndexOf('estilos.rejilla');
+  const previa = fuenteAlta.indexOf('Se va a crear 1 sesión');
+
+  assert.ok(previa > ultimoCampo, 'la vista previa quedó antes de los campos');
+  assert.ok(
+    fuenteAlta.indexOf('etiquetaAccesible="Programar la sesión"') > previa,
+    'la acción de guardar quedó antes de la vista previa',
+  );
+});
