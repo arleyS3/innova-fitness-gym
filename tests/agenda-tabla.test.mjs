@@ -328,6 +328,7 @@ const { Text, Pressable, Modal, View, fijarAncho } = await import(urlReactNative
 const { isValidElement, reiniciarEntorno, renderizar } = await import(urlRuntimeReact);
 const { AgendaSemanaTabla } =
   await import('../src/features/administracion/components/AgendaSemanaTabla.tsx');
+const { colors } = await import('../src/theme/colors.ts');
 
 /** Miércoles 10:30 en Lima: la semana va del lunes 23 al domingo 29 de noviembre de 2026. */
 const AHORA = new Date('2026-11-25T15:30:00Z');
@@ -431,6 +432,94 @@ function textosDe(elementos) {
 }
 
 /**
+ * Aplana el `style` de un elemento, venga como objeto o como lista.
+ *
+ * @param elemento - Elemento del árbol.
+ * @returns Las propiedades de estilo ya mezcladas.
+ */
+function estiloDe(elemento) {
+  const partes = Array.isArray(elemento.props?.style)
+    ? elemento.props.style
+    : [elemento.props?.style];
+
+  return partes.reduce((acumulado, parte) => Object.assign(acumulado, parte ?? {}), {});
+}
+
+/**
+ * Lee un token de color como canales 0–255 más su opacidad.
+ *
+ * @param color - Hexadecimal `#RRGGBB` o `rgb()`/`rgba()`.
+ * @returns Los cuatro canales del color.
+ */
+function canalesDe(color) {
+  if (typeof color !== 'string') {
+    return color;
+  }
+
+  const hex = /^#([0-9a-f]{6})$/i.exec(color);
+
+  if (hex) {
+    const valor = Number.parseInt(hex[1], 16);
+
+    return { a: 1, b: valor & 0xff, g: (valor >> 8) & 0xff, r: (valor >> 16) & 0xff };
+  }
+
+  const [r, g, b, a = 1] = /^rgba?\(([^)]+)\)$/.exec(color)[1].split(',').map(Number);
+
+  return { a, b, g, r };
+}
+
+/**
+ * Compone una capa con opacidad sobre un fondo opaco, como lo hace la pantalla.
+ *
+ * @param capa - Color de arriba, con su opacidad.
+ * @param fondo - Color de abajo, opaco.
+ * @returns El color resultante, opaco.
+ */
+function sobre(capa, fondo) {
+  const arriba = canalesDe(capa);
+  const abajo = canalesDe(fondo);
+
+  return {
+    a: 1,
+    b: arriba.b * arriba.a + abajo.b * (1 - arriba.a),
+    g: arriba.g * arriba.a + abajo.g * (1 - arriba.a),
+    r: arriba.r * arriba.a + abajo.r * (1 - arriba.a),
+  };
+}
+
+/**
+ * Luminancia relativa de un color, según WCAG 2.1.
+ *
+ * @param color - Token en texto o canales ya resueltos.
+ * @returns La luminancia entre 0 y 1.
+ */
+function luminancia(color) {
+  const canales = canalesDe(color);
+
+  const lineal = (canal) => {
+    const proporcion = canal / 255;
+
+    return proporcion <= 0.03928 ? proporcion / 12.92 : ((proporcion + 0.055) / 1.055) ** 2.4;
+  };
+
+  return 0.2126 * lineal(canales.r) + 0.7152 * lineal(canales.g) + 0.0722 * lineal(canales.b);
+}
+
+/**
+ * Razón de contraste entre dos colores opacos.
+ *
+ * @param uno - Primer color, en texto o canales.
+ * @param otro - Segundo color, en texto o canales.
+ * @returns La razón, de 1 a 21.
+ */
+function contraste(uno, otro) {
+  const [claro, oscuro] = [luminancia(uno), luminancia(otro)].sort((a, b) => b - a);
+
+  return (claro + 0.05) / (oscuro + 0.05);
+}
+
+/**
  * Busca el control que abre el menú de una sesión.
  *
  * @param elementos - Elementos del árbol.
@@ -481,10 +570,10 @@ test('la tabla dibuja un solo encabezado y los días en orden, sin los días vac
   const textos = textosDe(elementos);
 
   assert.ok(textos.includes('Lun 23'), 'el primer día de la semana tiene su grupo');
-  assert.ok(textos.includes('Mié 25 · Hoy'), 'el día de hoy se anuncia con su marca');
+  assert.ok(textos.includes('Mié 25'), 'el día de hoy escribe su nombre');
 
   const posicionLunes = textos.indexOf('Lun 23');
-  const posicionMiercoles = textos.indexOf('Mié 25 · Hoy');
+  const posicionMiercoles = textos.indexOf('Mié 25');
 
   assert.ok(posicionLunes > -1 && posicionMiercoles > posicionLunes, 'los días van en orden');
   assert.equal(textos.includes('Mar 24'), false, 'un día sin sesiones no se dibuja');
@@ -615,6 +704,110 @@ test('el disparador de acciones apila los tres puntos en vertical', () => {
       'el punto mantiene su tamaño',
     );
   }
+});
+
+test('el día de hoy lleva la veladura de selección y un filo visible, y los demás días no', () => {
+  const { vista } = montar();
+  const elementos = vista();
+  const claveDe = (etiqueta) => SEMANA.dias.find((dia) => dia.etiqueta === etiqueta).clave;
+  const bandaDe = (etiqueta) =>
+    elementos.find((elemento) => elemento.type === View && elemento.key === claveDe(etiqueta));
+
+  const bandaHoy = bandaDe('Mié 25');
+  const estiloHoy = estiloDe(bandaHoy);
+
+  assert.equal(
+    estiloHoy.backgroundColor,
+    colors.selectionVeil,
+    'la banda de hoy usa la veladura de selección del sistema',
+  );
+  assert.ok(
+    (estiloHoy.borderLeftWidth ?? 0) >= 2,
+    'la banda de hoy lleva un filo de al menos 2 px, no solo el color de fondo',
+  );
+  assert.equal(
+    estiloHoy.borderLeftColor,
+    colors.supportBlue,
+    'el filo usa el azul de apoyo, que se lee sobre el fondo oscuro',
+  );
+
+  for (const etiqueta of ['Lun 23']) {
+    const estilo = estiloDe(bandaDe(etiqueta));
+
+    assert.equal(estilo.backgroundColor, undefined, `«${etiqueta}» no lleva veladura`);
+    assert.equal(estilo.borderLeftWidth, undefined, `«${etiqueta}» no lleva filo`);
+  }
+
+  const filo = contraste(
+    estiloHoy.borderLeftColor,
+    sobre(estiloHoy.backgroundColor, colors.background),
+  );
+
+  assert.ok(filo >= 3, `el filo del día de hoy necesita 3:1 y mide ${filo.toFixed(2)}:1`);
+});
+
+test('el día de hoy se anuncia con una píldora «Hoy» legible y no solo con color', () => {
+  const { vista } = montar();
+  const elementos = vista();
+  const textos = textosDe(elementos);
+  const indiceDia = textos.indexOf('Mié 25');
+
+  assert.ok(indiceDia > -1, 'el día de hoy sigue escribiendo su nombre');
+  assert.equal(textos.includes('Hoy'), true, 'el resaltado incluye una señal escrita');
+
+  const textoPildora = elementos.find(
+    (elemento) => elemento.type === Text && elemento.props.children === 'Hoy',
+  );
+  const claveDe = (etiqueta) => SEMANA.dias.find((dia) => dia.etiqueta === etiqueta).clave;
+  const bandaDe = (etiqueta) =>
+    elementos.find((elemento) => elemento.type === View && elemento.key === claveDe(etiqueta));
+
+  assert.ok(
+    recorrer(bandaDe('Mié 25').props.children).includes(textoPildora),
+    'la píldora «Hoy» vive en la banda del día de hoy',
+  );
+  assert.equal(
+    recorrer(bandaDe('Lun 23').props.children).includes(textoPildora),
+    false,
+    'los demás días no llevan la píldora',
+  );
+  const pildora = elementos.find(
+    (elemento) =>
+      elemento.type === View &&
+      estiloDe(elemento).backgroundColor === colors.selectionVeilStrong &&
+      recorrer(elemento.props.children).includes(textoPildora),
+  );
+
+  assert.ok(pildora, 'la píldora «Hoy» usa la veladura de selección fuerte del sistema');
+  assert.equal(
+    estiloDe(pildora).borderRadius,
+    999,
+    'la píldora conserva la forma redondeada del átomo Etiqueta',
+  );
+
+  const fondoBanda = sobre(colors.selectionVeil, colors.background);
+  const fondoPildora = sobre(colors.selectionVeilStrong, fondoBanda);
+  const razonPildora = contraste(estiloDe(textoPildora).color, fondoPildora);
+
+  assert.ok(
+    razonPildora >= 4.5,
+    `el texto de la píldora necesita 4.5:1 y mide ${razonPildora.toFixed(2)}:1`,
+  );
+
+  const tituloHoy = elementos.find(
+    (elemento) => elemento.type === Text && elemento.props.children === 'Mié 25',
+  );
+  const razonTitulo = contraste(estiloDe(tituloHoy).color, fondoBanda);
+
+  assert.equal(
+    estiloDe(tituloHoy).color,
+    colors.text,
+    'el nombre del día de hoy sube al texto principal',
+  );
+  assert.ok(
+    razonTitulo >= 4.5,
+    `el nombre del día de hoy necesita 4.5:1 y mide ${razonTitulo.toFixed(2)}:1`,
+  );
 });
 
 test('en pantalla angosta la fila se apila sin encabezados ni desplazamiento lateral', () => {

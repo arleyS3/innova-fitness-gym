@@ -64,6 +64,12 @@ type Props = {
  * dentro de la fila en vez de pedir desplazamiento horizontal: hora, clase, sala, instructor,
  * estado y cupos se leen de arriba abajo.
  *
+ * El día de hoy se distingue de los demás con la familia de selección del sistema: la banda lleva
+ * la veladura `selectionVeil` y un filo izquierdo de 2 px en el azul de apoyo, y junto al nombre
+ * del día aparece una píldora «Hoy». Así el resaltado no se apoya solo en el color: el filo da
+ * una señal de forma y la píldora dice «Hoy» con texto. El filo usa `supportBlue` y no el cobalto
+ * de selección porque sobre el fondo oscuro el cobalto no llega a 3:1.
+ *
  * Las acciones de una sesión viven detrás de los tres puntos: se abren en una hoja con el nombre
  * de la clase y cada acción lleva su icono y su texto, porque dentro de un menú un icono suelto no
  * dice nada. El menú se cierra antes de correr la acción, así no quedan dos capas modales peleando
@@ -166,11 +172,26 @@ export function AgendaSemanaTabla({
       ) : null}
 
       {grupos.map(({ dia, sesiones }) => (
-        <View key={dia.clave} style={estilos.grupo}>
+        <View key={dia.clave} style={[estilos.grupo, dia.esHoy && estilos.grupoHoy]}>
           <View style={estilos.cabeceraDia}>
-            <Text accessibilityRole="header" style={estilos.tituloDia}>
-              {dia.esHoy ? `${dia.etiqueta} · Hoy` : dia.etiqueta}
-            </Text>
+            <View style={estilos.cabeceraTitulo}>
+              <Text
+                accessibilityRole="header"
+                style={[estilos.tituloDia, dia.esHoy && estilos.tituloDiaHoy]}
+              >
+                {dia.etiqueta}
+              </Text>
+              {dia.esHoy ? (
+                <Etiqueta
+                  colorFondo={colors.selectionVeilStrong}
+                  colorTexto={colors.supportBlue}
+                  estilo={estilos.pildoraHoy}
+                  titulo="Hoy"
+                  tono="neutral"
+                  transformarTexto="ninguna"
+                />
+              ) : null}
+            </View>
             <Text style={estilos.contadorDia}>
               {sesiones.length === 1 ? '1 sesión' : `${sesiones.length} sesiones`}
             </Text>
@@ -333,19 +354,42 @@ const estilos = StyleSheet.create({
   grupo: {
     gap: spacing.xxs,
   },
+  // Banda del día de hoy: veladura de selección, filo izquierdo y esquinas derechas redondeadas.
+  // El filo es una señal de forma; la píldora pone el texto, así el resaltado no depende del color.
+  grupoHoy: {
+    backgroundColor: colors.selectionVeil,
+    borderBottomRightRadius: radii.sm,
+    borderLeftColor: colors.supportBlue,
+    borderLeftWidth: 2,
+    borderTopRightRadius: radii.sm,
+  },
   cabeceraDia: {
-    alignItems: 'baseline',
+    alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.sm,
     justifyContent: 'space-between',
     paddingHorizontal: spacing.xs,
     paddingTop: spacing.sm,
   },
+  cabeceraTitulo: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexShrink: 1,
+    gap: spacing.sm,
+  },
   tituloDia: {
     ...typography.label,
     color: colors.textSecondary,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
+  },
+  tituloDiaHoy: {
+    color: colors.text,
+  },
+  // La píldora mide el alto del interlineado de la etiqueta: 14 + 2 + 2.
+  pildoraHoy: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
   },
   contadorDia: {
     ...typography.label,
