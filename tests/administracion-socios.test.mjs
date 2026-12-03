@@ -1758,9 +1758,10 @@ const COLUMNAS_PLANES = [
  * @param {object} tabla - Componente y doble de `react` cargados.
  * @param {Array} columnas - Columnas a dibujar.
  * @param {number} ancho - Ancho de pantalla con el que se resuelve el corte de columnas.
+ * @param {Array} [filas] - Filas a dibujar; por defecto la fila de prueba.
  * @returns {unknown} El árbol de elementos de la tabla.
  */
-function dibujarCon(tabla, columnas, ancho) {
+function dibujarCon(tabla, columnas, ancho, filas = FILAS_TABLA) {
   globalThis.__anchoTablaMembresias = ancho;
 
   try {
@@ -1768,7 +1769,7 @@ function dibujarCon(tabla, columnas, ancho) {
       alAnterior() {},
       alSiguiente() {},
       columnas,
-      filas: FILAS_TABLA,
+      filas,
       hayPaginaAnterior: false,
       hayPaginaSiguiente: false,
       pagina: 0,
@@ -2173,4 +2174,194 @@ test('las columnas que la pantalla declara son las que la tabla mide', () => {
       `los pisos de ancho de ${nombre} en la pantalla no son los que la tabla mide`,
     );
   }
+});
+
+/* ---------------------------------------------------------------------------------------------
+ * El detalle que la fila dibuja debajo del nombre —el que aparece cuando las columnas se apilan—
+ * se corta en una sola línea. Un valor largo no lo parte en dos ni estira la fila por debajo del
+ * alto que comparten las demás, y el texto completo sigue disponible para quien lo escucha.
+ * ------------------------------------------------------------------------------------------- */
+
+/** Ancho del panel donde se vio el defecto: la tabla ya se apiló y el detalle viaja bajo el nombre. */
+const ANCHO_APILADO_EN_PRUEBA = 546;
+
+/** Detalle tan largo como el de una fila real con plan y aviso de vencimiento. */
+const DETALLE_LARGO = 'Plan Pro Mensual · hasta 2026-12-03 · Vence hoy y todavía no entra';
+
+test('el detalle de la fila se corta en una línea y no estira la fila', async () => {
+  const tabla = await cargarTabla();
+
+  for (const columnas of [COLUMNAS_SOCIOS, COLUMNAS_PLANES]) {
+    const corto = dibujarCon(tabla, columnas, ANCHO_APILADO_EN_PRUEBA, [
+      { ...FILAS_TABLA[0], detalle: 'Pro' },
+    ]);
+    const largo = dibujarCon(tabla, columnas, ANCHO_APILADO_EN_PRUEBA, [
+      { ...FILAS_TABLA[0], detalle: DETALLE_LARGO },
+    ]);
+    const [, filaCorta] = hijosDe(corto);
+    const [, filaLarga] = hijosDe(largo);
+    const [ranuraNombre] = hijosDe(filaLarga);
+    const [detalle] = hijosDe(ranuraNombre);
+
+    assert.ok(detalle, 'la tabla apilada dibuja el detalle de la fila debajo del nombre');
+    assert.equal(detalle.props.children, DETALLE_LARGO, 'el detalle dibujado es el de la fila');
+    assert.equal(
+      detalle.props.numberOfLines,
+      1,
+      'el detalle de la fila no se corta en una sola línea: un valor largo lo parte y estira la fila',
+    );
+    assert.equal(
+      detalle.props.accessibilityLabel,
+      DETALLE_LARGO,
+      'el detalle cortado pierde su texto completo en el nombre accesible',
+    );
+    assert.equal(
+      detalle.type,
+      tabla.reactNative.Text,
+      'el detalle se dibuja con un texto, no con una caja que crece con su contenido',
+    );
+
+    const estiloDetalle = estiloDe(detalle);
+    const estiloFila = estiloDe(filaLarga);
+    const estiloFilaCorta = estiloDe(filaCorta);
+
+    assert.deepEqual(
+      estiloFila,
+      estiloFilaCorta,
+      'el alto declarado de la fila cambia con el largo del detalle',
+    );
+    assert.equal(
+      estiloDetalle.lineHeight,
+      TIPOGRAFIA.label.lineHeight,
+      'el detalle no conserva el interlineado del rótulo',
+    );
+    assert.ok(
+      estiloDetalle.lineHeight + 2 * estiloFila.paddingVertical <= estiloFila.minHeight,
+      `una línea de detalle mide ${estiloDetalle.lineHeight} px y, con el aire de la fila, no entra en sus ${estiloFila.minHeight} px`,
+    );
+
+    const ranura = estiloDe(ranuraNombre);
+
+    assert.equal(
+      ranura.minWidth,
+      0,
+      'la ranura del nombre no cede espacio: el detalle cortado la ensancha',
+    );
+    assert.equal(ranura.flexShrink, 1, 'la ranura del nombre no se encoge para cortar el detalle');
+  }
+});
+
+/* ---------------------------------------------------------------------------------------------
+ * Las celdas de detalle de la fila de socios —las que se ven con todas las columnas— también se
+ * cortan en una línea, así ninguna fila crece por debajo del alto que comparte con las demás. En la
+ * celda de vencimiento la fecha cede espacio y el aviso se queda en la misma línea; el nombre
+ * accesible de la celda conserva el texto completo por si el aviso no entra a lo ancho.
+ * ------------------------------------------------------------------------------------------- */
+
+/** Celdas de la fila de socios, tal como las arma la pantalla. */
+const CELDAS_SOCIOS = tramo(PANTALLA_SOCIOS, 'const filasSocios: FilaTabla[]', 'acciones: [');
+
+/** Apertura de un `<Text>` por su `key`, ya sin espacios repetidos. */
+const textoDeCelda = (bloque, clave) =>
+  new RegExp(`<Text [^>]*key="${clave}"[^>]*>`).exec(bloque)?.[0] ?? '';
+
+/** Aperturas de todos los `<Text>` de un bloque de celdas. */
+const textosDeCeldas = (bloque) => bloque.match(/<Text [^>]*>/g) ?? [];
+
+test('las celdas de detalle de socios se cortan en una línea y la fila no pasa de 56 px', () => {
+  const fila = bloqueDeEstilos(TABLA_MEMBRESIAS, 'fila');
+  const alto = Number(declarado(fila, 'minHeight'));
+  const aire = ESPACIADO.sm;
+  const celdaVence = bloqueDeEstilos(PANTALLA_SOCIOS, 'celdaVence');
+  const fechaVence = bloqueDeEstilos(PANTALLA_SOCIOS, 'fechaVence');
+  const avisoVencimiento = bloqueDeEstilos(PANTALLA_SOCIOS, 'avisoVencimiento');
+
+  assert.ok(CELDAS_SOCIOS, 'la fila de socios no declara sus celdas');
+
+  for (const clave of ['plan', 'estado']) {
+    assert.match(
+      textoDeCelda(CELDAS_SOCIOS, clave),
+      /numberOfLines=\{1\}/,
+      `la celda de detalle «${clave}» no se corta en una línea: un valor largo la parte y estira la fila`,
+    );
+  }
+
+  assert.ok(
+    !textoDeCelda(CELDAS_SOCIOS, 'nombre').includes('numberOfLines'),
+    'el identificador principal del socio no cambia de comportamiento',
+  );
+
+  const detalles = textosDeCeldas(CELDAS_SOCIOS).filter((texto) => !texto.includes('key="nombre"'));
+
+  assert.ok(detalles.length >= 4, 'la fila de socios dibuja sus celdas de detalle');
+
+  for (const detalle of detalles) {
+    assert.match(
+      detalle,
+      /numberOfLines=\{1\}|\{\.\.\.propsAviso\}/,
+      `la celda de detalle «${detalle}» no se corta en una línea, con cualquier valor`,
+    );
+  }
+
+  assert.match(
+    CELDAS_SOCIOS,
+    /const propsAviso = \{ numberOfLines: 1, style: estilos\.avisoVencimiento \};/,
+    'el aviso de vencimiento no se corta en una línea junto a la fecha',
+  );
+
+  assert.equal(
+    alto,
+    56,
+    'la fila de membresías no mide 56 px: el alto con el que se comparan las celdas de detalle',
+  );
+  assert.ok(
+    TIPOGRAFIA.label.lineHeight + 2 * aire <= alto,
+    `una línea de detalle mide ${TIPOGRAFIA.label.lineHeight} px y, con el aire de la fila, no entra en sus ${alto} px`,
+  );
+
+  assert.match(
+    celdaVence,
+    /flexDirection: 'row'/,
+    'la celda de vencimiento apila la fecha y el aviso en dos líneas',
+  );
+  assert.match(
+    celdaVence,
+    /alignItems: 'center'/,
+    'la celda de vencimiento no centra la fecha y el aviso en su única línea',
+  );
+  assert.match(
+    fechaVence,
+    /flexShrink: 1/,
+    'la fecha del vencimiento no cede espacio: el aviso se corta en vez de la fecha',
+  );
+  assert.match(
+    fechaVence,
+    /minWidth: 0/,
+    'la fecha del vencimiento no puede encogerse hasta el corte',
+  );
+  assert.match(
+    avisoVencimiento,
+    /flexShrink: 0/,
+    'el aviso de vencimiento se encoge hasta desaparecer de la línea',
+  );
+  assert.match(
+    CELDAS_SOCIOS,
+    /accessibilityLabel=\{`Vence \$\{socio\.vigenteHasta \?\? '—'\}\$\{colaAviso\}`\}/,
+    'la celda de vencimiento pierde su texto completo en el nombre accesible',
+  );
+  assert.match(
+    CELDAS_SOCIOS,
+    /const colaAviso = avisoSocio \? ` · \$\{avisoSocio\.texto\}` : '';/,
+    'el nombre accesible de la celda no conserva el aviso de vencimiento completo',
+  );
+  assert.match(
+    CELDAS_SOCIOS,
+    /\{avisoSocio\.texto\}/,
+    'el aviso de vencimiento desaparece de la fila',
+  );
+  assert.match(
+    avisoVencimiento,
+    /\.\.\.typography\.label/,
+    'el aviso de vencimiento no comparte la línea del rótulo con la fecha',
+  );
 });

@@ -147,7 +147,10 @@ type Props = {
  * mismas ranuras horizontales que las celdas —el mismo reparto de ancho, la misma alineación y la
  * misma ranura de acciones—, hay una fila por registro y el paginador va al pie. En pantallas
  * angostas esconde las columnas marcadas `ocultaEnAngosto` y el detalle de cada fila pasa debajo de
- * su nombre, así el nombre, el estado y las acciones nunca quedan fuera de vista.
+ * su nombre, así el nombre, el estado y las acciones nunca quedan fuera de vista. Ese detalle es
+ * una sola línea, cortada con puntos suspensivos igual que el detalle de Clases: por largo que sea
+ * el valor, no lo parte en dos ni estira la fila por debajo del alto de las demás. El texto
+ * completo sigue en el nombre accesible del detalle, así quien lo escucha lo recibe entero.
  *
  * Las medidas de la tabla son las de Clases: la misma sangría y la misma separación entre columnas
  * en la franja del encabezado y en las filas, el mismo alto mínimo de fila y la misma línea de
@@ -323,7 +326,13 @@ export function MembresiasTabla({
               >
                 {fila.celdas[indice]}
                 {indice === 0 && !completa && fila.detalle ? (
-                  <Text style={estilos.detalleDesplegado}>{fila.detalle}</Text>
+                  <Text
+                    accessibilityLabel={fila.detalle}
+                    numberOfLines={1}
+                    style={estilos.detalleDesplegado}
+                  >
+                    {fila.detalle}
+                  </Text>
                 ) : null}
               </View>
             ))}

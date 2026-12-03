@@ -331,16 +331,20 @@ export function PantallaMembresiasAdministracion() {
       <Text key="nombre" style={estilos.nombreFila}>
         {plan.nombre}
       </Text>,
-      <Text key="precio" style={estilos.precio}>
+      <Text key="precio" numberOfLines={1} style={estilos.precio}>
         {formatearPrecio(plan.precio)}
       </Text>,
-      <Text key="periodo" style={estilos.metaFila}>
+      <Text key="periodo" numberOfLines={1} style={estilos.metaFila}>
         {periodoEnPalabras(plan.periodoMeses)}
       </Text>,
-      <Text key="beneficios" style={estilos.metaFila}>
+      <Text key="beneficios" numberOfLines={1} style={estilos.metaFila}>
         {plan.beneficios.length} beneficios
       </Text>,
-      <Text key="estado" style={plan.activo ? estilos.estadoActiva : estilos.estadoInactiva}>
+      <Text
+        key="estado"
+        numberOfLines={1}
+        style={plan.activo ? estilos.estadoActiva : estilos.estadoInactiva}
+      >
         {plan.activo ? 'Activo' : 'Inactivo'}
       </Text>,
     ],
@@ -353,6 +357,12 @@ export function PantallaMembresiasAdministracion() {
     const detalleBase = socio.plan
       ? `${socio.plan} · hasta ${socio.vigenteHasta ?? '—'}`
       : 'Sin membresía';
+    // Cola del nombre accesible de la celda de vencimiento: si el aviso no entra a lo ancho, se
+    // sigue escuchando completo aunque la fecha se haya cortado.
+    const colaAviso = avisoSocio ? ` · ${avisoSocio.texto}` : '';
+    // El aviso va en una sola línea con su propia letra, al lado de la fecha, y no se encoge: la
+    // que cede espacio es la fecha, que se corta con puntos suspensivos.
+    const propsAviso = { numberOfLines: 1, style: estilos.avisoVencimiento };
 
     return {
       id: socio.userId,
@@ -362,15 +372,25 @@ export function PantallaMembresiasAdministracion() {
         <Text key="nombre" style={estilos.nombreFila}>
           {socio.nombre}
         </Text>,
-        <Text key="plan" style={estilos.metaFila}>
+        <Text key="plan" numberOfLines={1} style={estilos.metaFila}>
           {socio.plan ?? 'Sin membresía'}
         </Text>,
-        <View key="vence" style={estilos.celdaVence}>
-          <Text style={estilos.metaFila}>{socio.vigenteHasta ?? '—'}</Text>
-          {avisoSocio ? <Text style={estilos.avisoVencimiento}>{avisoSocio.texto}</Text> : null}
+        /* La fecha cede espacio y el aviso se queda en su misma línea, sin encogerse: el aviso se
+           lee entero y la fecha se corta con puntos suspensivos. El nombre accesible de la celda
+           guarda las dos partes completas, así el aviso no se pierde si no entra a lo ancho. */
+        <View
+          accessibilityLabel={`Vence ${socio.vigenteHasta ?? '—'}${colaAviso}`}
+          key="vence"
+          style={estilos.celdaVence}
+        >
+          <Text numberOfLines={1} style={[estilos.metaFila, estilos.fechaVence]}>
+            {socio.vigenteHasta ?? '—'}
+          </Text>
+          {avisoSocio ? <Text {...propsAviso}>{avisoSocio.texto}</Text> : null}
         </View>,
         <Text
           key="estado"
+          numberOfLines={1}
           style={[
             estilos.estadoSocio,
             socio.estado === 'vigente' && estilos.estadoActiva,
@@ -991,11 +1011,24 @@ const estilos = StyleSheet.create({
     textTransform: 'capitalize',
   },
   celdaVence: {
+    alignItems: 'center',
+    flexDirection: 'row',
     gap: spacing.xxs,
+    minWidth: 0,
+    // Si el aviso no entra, se recorta contra la columna en vez de pintarse sobre la de al lado:
+    // la fila conserva su ritmo y el nombre accesible de la celda conserva el texto completo.
+    overflow: 'hidden',
+  },
+  // La fecha es la que cede espacio cuando la columna se angosta: se corta con puntos suspensivos
+  // en su única línea en vez de empujar al aviso, que va justo al lado.
+  fechaVence: {
+    flexShrink: 1,
+    minWidth: 0,
   },
   avisoVencimiento: {
     ...typography.label,
     color: colors.gold,
+    flexShrink: 0,
     fontWeight: '600',
   },
   vacio: {

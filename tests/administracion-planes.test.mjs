@@ -486,3 +486,80 @@ test('la fila y la franja del encabezado copian el ritmo de la fila de Clases', 
     'la franja del encabezado no tiene el alto de la cabecera de Clases',
   );
 });
+
+test('el detalle de la fila se corta en una línea en las dos listas', () => {
+  const detalle = tramo(TABLA_MEMBRESIAS, 'fila.detalle ? (', ') : null}');
+  const estilo = bloqueDeEstilos(TABLA_MEMBRESIAS, 'detalleDesplegado');
+
+  assert.ok(detalle, 'la tabla compartida por planes y socios dibuja el detalle de la fila');
+  assert.match(
+    detalle,
+    /numberOfLines=\{1\}/,
+    'el detalle de la fila no se corta en una sola línea: un valor largo lo parte y estira la fila',
+  );
+  assert.match(
+    detalle,
+    /accessibilityLabel=\{fila\.detalle\}/,
+    'el detalle cortado pierde su texto completo en el nombre accesible',
+  );
+  assert.match(estilo, /\.\.\.typography\.label/, 'el detalle no conserva la letra del rótulo');
+  assert.equal(
+    (TABLA_MEMBRESIAS.match(/estilos\.detalleDesplegado/g) ?? []).length,
+    1,
+    'el detalle se dibuja una sola vez, para las dos listas de la tabla',
+  );
+  assert.match(
+    sinEspacios(PANTALLA_MEMBRESIAS),
+    /detalle: `\$\{formatearPrecio\(plan\.precio\)\} · \$\{periodoEnPalabras\(plan\.periodoMeses\)\}`/,
+    'los planes siguen pasando su detalle a la fila compartida',
+  );
+});
+
+/* ---------------------------------------------------------------------------------------------
+ * Las celdas de detalle de la fila de planes —precio, período, beneficios y estado— también se
+ * cortan en una línea, así ninguna fila crece por debajo de los 56 px que comparten todas.
+ * ------------------------------------------------------------------------------------------- */
+
+const { spacing: ESPACIADO } = await import('../src/theme/spacing.ts');
+const { typography: TIPOGRAFIA } = await import('../src/theme/typography.ts');
+
+/** Celdas de la fila de planes, tal como las arma la pantalla. */
+const CELDAS_PLANES = tramo(PANTALLA_MEMBRESIAS, 'const filasPlanes: FilaTabla[]', 'acciones: [');
+
+/** Aperturas de todos los `<Text>` de un bloque de celdas. */
+const textosDeCeldas = (bloque) => bloque.match(/<Text [^>]*>/g) ?? [];
+
+test('las celdas de detalle de planes se cortan en una línea y la fila no pasa de 56 px', () => {
+  const fila = bloqueDeEstilos(TABLA_MEMBRESIAS, 'fila');
+  const alto = Number(declarado(fila, 'minHeight'));
+  const precio = bloqueDeEstilos(PANTALLA_MEMBRESIAS, 'precio');
+  const detalles = textosDeCeldas(CELDAS_PLANES).filter((texto) => !texto.includes('key="nombre"'));
+
+  assert.ok(CELDAS_PLANES, 'la fila de planes no declara sus celdas');
+  assert.ok(detalles.length >= 4, 'la fila de planes dibuja sus celdas de detalle');
+  assert.ok(
+    !textosDeCeldas(CELDAS_PLANES)
+      .find((texto) => texto.includes('key="nombre"'))
+      ?.includes('numberOfLines'),
+    'el identificador principal del plan no cambia de comportamiento',
+  );
+
+  for (const detalle of detalles) {
+    assert.match(
+      detalle,
+      /numberOfLines=\{1\}/,
+      `la celda de detalle «${detalle}» no se corta en una línea: un valor largo la parte y estira la fila`,
+    );
+  }
+
+  assert.match(precio, /\.\.\.typography\.body/, 'el precio no conserva la letra del cuerpo');
+  assert.equal(alto, 56, 'la fila de membresías no mide los 56 px de las demás');
+  assert.ok(
+    TIPOGRAFIA.body.lineHeight + 2 * ESPACIADO.sm <= alto,
+    `una línea de precio mide ${TIPOGRAFIA.body.lineHeight} px y, con el aire de la fila, no entra en sus ${alto} px`,
+  );
+  assert.ok(
+    TIPOGRAFIA.label.lineHeight + 2 * ESPACIADO.sm <= alto,
+    `una línea de detalle mide ${TIPOGRAFIA.label.lineHeight} px y, con el aire de la fila, no entra en sus ${alto} px`,
+  );
+});
