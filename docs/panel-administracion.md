@@ -121,15 +121,16 @@ Después de entrar, la ruta inicial decide el destino:
 
 ## Rutas
 
-| Ruta                         | Pantalla                               |
-| ---------------------------- | -------------------------------------- |
-| `/administracion/hoy`        | Mesa de trabajo: cola del día y clases |
-| `/administracion/clases`     | Catálogo de clases                     |
-| `/administracion/agenda`     | Sesiones programadas y repetición      |
-| `/administracion/membresias` | Planes, socios y cobro de membresías   |
-| `/administracion/equipo`     | Personas del gimnasio y sus roles      |
-| `/administracion/permisos`   | Roles y matriz de capacidades          |
-| `/administracion/reportes`   | Ingresos del mes y exportación         |
+| Ruta                           | Pantalla                                  |
+| ------------------------------ | ----------------------------------------- |
+| `/administracion/hoy`          | Mesa de trabajo: cola del día y clases    |
+| `/administracion/clases`       | Catálogo de clases                        |
+| `/administracion/agenda`       | Sesiones programadas y repetición         |
+| `/administracion/agenda-nueva` | Alta de una sesión o de una serie semanal |
+| `/administracion/membresias`   | Planes, socios y cobro de membresías      |
+| `/administracion/equipo`       | Personas del gimnasio y sus roles         |
+| `/administracion/permisos`     | Roles y matriz de capacidades             |
+| `/administracion/reportes`     | Ingresos del mes y exportación            |
 
 La ruta anterior `/administracion/coaches` sigue en el código, pero la barra lateral ya no la
 ofrece: el equipo se administra en `/administracion/equipo`.
@@ -185,28 +186,71 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
 
 ## Agenda
 
-- Lista las próximas sesiones agrupadas por día, con hora, clase, sala, instructor y cupo.
-- Cada sesión se puede **editar** (cupo, sala e instructor) o **cancelar**. Cancelar borra la
-  sesión y exige `cancelar_sesion`: con la semilla, administración puede y recepción no. El coach
-  tampoco puede cancelar una sesión, porque no le queda ninguna capacidad de panel; su pantalla
-  es `/mi-clase`, y administración puede concederle la capacidad a recepción desde Roles y
-  permisos.
+- Muestra **una semana de sesiones en tabla**, de lunes a domingo, con un solo encabezado de
+  columnas —hora, clase, sala, instructor, estado, cupos y acciones— y un grupo por día debajo.
+  Arranca en la semana actual: las flechas del `SelectorFecha` mueven la semana y «Hoy» vuelve a
+  la actual. Los días sin sesiones se omiten; el día de hoy se dibuja siempre, y si no tiene
+  sesiones dice «Hoy no hay sesiones programadas».
+- La semana se lee **por rango**, no filtrando la lista corta de próximas: `listarEnRango` pide
+  `inicio >= lunes 00:00` y `inicio < lunes siguiente 00:00` en el calendario de Lima, así el
+  domingo completo entra y la semana próxima no se mezcla. La lectura pide **lotes al servidor**
+  con la llave `(inicio, id)` hasta terminar el rango: una semana cargada no se corta en la
+  primera página, dos sesiones con el mismo inicio no se pisan en el corte y el orden es
+  determinista. La pantalla no pagina filas: muestra toda la semana de una vez. La clave de la
+  consulta incluye ese rango y cuelga de la clave de la agenda, así que programar, editar, abrir
+  cupos o cancelar refresca cualquier semana ya leída. La mesa de trabajo de Hoy sigue usando
+  `listarProximas`, con su tope y su orden, que no cambian.
+- El **estado de cada sesión se escribe con texto** («Próxima», «En curso», «Finalizada») y el
+  cupo se muestra como total de la sesión. Los días pasados de la semana se pueden leer, pero sus
+  sesiones no ofrecen acciones: la tabla no muta el pasado.
+- En pantallas angostas las columnas se apilan dentro de la fila —hora, clase, sala e instructor,
+  estado y cupos—: la tabla nunca pide desplazamiento horizontal.
+- Cada fila ofrece sus acciones en un **menú de tres puntos**, con el nombre de la clase en la
+  cabecera de la hoja y una acción por línea con su icono y su texto: **Editar**, **Abrir cupos**
+  (solo con la capacidad) y **Cancelar sesión**. Elegir una acción cierra el menú antes de abrir su
+  formulario.
+- **Editar** (cupo, sala e instructor) y **Abrir cupos** se abren en una capa modal con la
+  geometría del diálogo del sistema (`AgendaModalFormulario`, extensión local de la agenda
+  mientras sea la única que edita una fila así), con los errores de validación y el rechazo del
+  servidor inline y la carga en el botón. El formulario de cupos muestra en vivo «actual + extra =
+  final» con la misma validación que después exige el servidor.
+- **Cancelar** conserva su texto y sigue pidiendo confirmación en `ModalDialogo`. Borra la sesión
+  y exige `cancelar_sesion`: con la semilla, administración puede y recepción no. El coach tampoco
+  puede cancelar una sesión, porque no le queda ninguna capacidad de panel; su pantalla es
+  `/mi-clase`, y administración puede concederle la capacidad a recepción desde Roles y permisos.
   Se bloquea si la sesión ya tiene reservas: primero hay que avisar a los socios.
-- **«Abrir cupos»** aparece en la fila de cada sesión para las cuentas con `abrir_cupos`. Suma
+- **«Abrir cupos»** aparece en el menú de cada sesión para las cuentas con `abrir_cupos`. Suma
   lugares a una sesión ya programada con `public.abrir_cupos_sesion(id, cupos)`: el campo «Cupos
   extra» acepta entre 1 y 60, la suma se hace sobre `sesiones_clase.cupo` y no toca las reservas ni
   libera lugares ya ocupados. Sin la capacidad, la función responde «Permiso para abrir cupos
   requerido».
-- «Nueva sesión» pide clase, instructor, sala, fecha, hora, duración y cupo.
+- «Programar» abre el **alta en su propia pantalla**, `/administracion/agenda-nueva`, y no en un
+  panel al lado de la tabla: pide clase, instructor, sala, fecha, hora, duración y cupo. La ruta
+  lleva la semana que se estaba mirando, como el lunes en ISO corto. Al guardar, al descartar y al
+  volver se regresa a la agenda: abierta desde la agenda, vuelve la pantalla que sigue montada
+  detrás, con la semana y el punto de la lista intactos; en cualquier otro caso —entrada directa
+  por URL, recarga o llegada desde otra pantalla— se reemplaza por la agenda en la semana que
+  lleva la ruta, y sin ese parámetro cae en la semana actual, que es la que la agenda muestra por
+  defecto.
+- La tabla y el alta **comparten la guarda del módulo**: el armazón del panel asocia la ruta del
+  alta al módulo de agenda, así que una cuenta sin agenda no entra por URL. Las mutaciones no se
+  movieron: crear vive en el alta; editar, abrir cupos y cancelar siguen en la agenda con sus
+  diálogos.
 - La **repetición** genera una sesión por cada día elegido entre la fecha inicial y el corte,
-  ambas inclusive, con un tope de 60 sesiones. Sin días elegidos se crea una sola.
+  ambas inclusive, con un tope de 60 sesiones. Sin días elegidos se crea una sola. El corte es el
+  día del calendario que se elige en el control de fecha —el mismo día en America/Lima—, igual
+  para la vista previa y para lo que se guarda.
 - Antes de confirmar, el formulario **muestra la vista previa**: cuántas sesiones se van a crear
   y las cuatro primeras fechas. Si la serie es más larga, indica cuántas quedan hasta el corte.
+  Con días elegidos, la vista previa aparece cuando la serie ya tiene su corte: mientras falte ese
+  dato no anuncia una cuenta, porque guardar tampoco se puede todavía.
 - El instructor debe tener ficha de coach: el selector se llena con `listar_coaches()`, que exige
   `gestionar_equipo`. Con la semilla actual eso significa que solo administración ve la lista
   completa, aunque recepción tenga `programar_sesiones`.
-- La hora se interpreta en la zona del navegador y se guarda en UTC. Con el equipo trabajando en
-  Lima no hay corrimiento, pero conviene tenerlo presente si alguien administra desde otra zona.
+- La semana, el estado y la hora de la tabla se calculan en America/Lima
+  (`domain/agendaSemanal.ts`), no en la zona del dispositivo; el alta todavía interpreta la hora
+  en la zona del navegador y la guarda en UTC. Con el equipo trabajando en Lima no hay corrimiento,
+  pero conviene tenerlo presente si alguien administra desde otra zona.
 
 ## Membresías
 

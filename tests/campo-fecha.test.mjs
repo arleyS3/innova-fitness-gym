@@ -22,8 +22,8 @@ import {
  */
 const urlCampo = new URL('../src/components/molecules/CampoFecha.tsx', import.meta.url);
 const urlFoco = new URL('../src/theme/focoWeb.ts', import.meta.url);
-const urlPantalla = new URL(
-  '../src/features/administracion/screens/PantallaAgendaAdministracion.tsx',
+const urlAlta = new URL(
+  '../src/features/administracion/screens/PantallaProgramarSesion.tsx',
   import.meta.url,
 );
 
@@ -56,8 +56,8 @@ function bloqueDe(fuente, fragmento) {
   return normalizada.slice(abre + 1, cierra + 1);
 }
 
-/** Fuente de la agenda con los espacios colapsados. */
-const fuentePantalla = readFileSync(urlPantalla, 'utf8').replace(/\s+/g, ' ');
+/** Fuente del alta, que es la pantalla que pide la fecha, la hora y el corte. */
+const fuenteAlta = readFileSync(urlAlta, 'utf8').replace(/\s+/g, ' ');
 
 /**
  * Devuelve el tramo de texto entre dos marcas.
@@ -361,13 +361,13 @@ test('una hora fuera de rango no es una hora', () => {
   assert.equal(aFormatoLocal('18:30'), '');
 });
 
-test('la agenda pide la hora con el control de la hora, no con un campo de texto', () => {
-  const indice = fuentePantalla.indexOf('etiqueta="Hora (HH:MM)"');
+test('el alta pide la hora con el control de la hora, no con un campo de texto', () => {
+  const indice = fuenteAlta.indexOf('etiqueta="Hora (HH:MM)"');
 
-  assert.ok(indice > -1, 'la agenda dejó de pedir la hora o le cambió el nombre visible');
+  assert.ok(indice > -1, 'el alta dejó de pedir la hora o le cambió el nombre visible');
 
-  const inicio = fuentePantalla.lastIndexOf('<CampoFecha', indice);
-  const tramo = fuentePantalla.slice(inicio, fuentePantalla.indexOf('/>', indice) + 2);
+  const inicio = fuenteAlta.lastIndexOf('<CampoFecha', indice);
+  const tramo = fuenteAlta.slice(inicio, fuenteAlta.indexOf('/>', indice) + 2);
 
   assert.match(tramo, /<CampoFecha/, 'la hora sigue siendo un campo de texto suelto');
   assert.match(tramo, /tipo="hora"/, 'el campo de la hora no es el control de la hora');
@@ -385,28 +385,24 @@ test('la agenda pide la hora con el control de la hora, no con un campo de texto
   assert.equal(tramo.includes('onChangeText='), false, 'la hora todavía se tipea como texto libre');
   assert.equal(tramo.includes('placeholder='), false, 'la hora todavía pide un ejemplo de texto');
   // La validación del dominio sigue siendo la que decide si la hora sirve.
-  assert.match(
-    fuentePantalla,
-    /validarSesion\(formulario\)/,
-    'la agenda dejó de validar la sesión',
-  );
+  assert.match(fuenteAlta, /validarSesion\(formulario\)/, 'el alta dejó de validar la sesión');
 });
 
-test('la agenda pide sus dos fechas con el control de fecha del sistema', () => {
+test('el alta pide sus dos fechas con el control de fecha del sistema', () => {
   assert.equal(
-    (fuentePantalla.match(/<CampoFecha/g) ?? []).length,
+    (fuenteAlta.match(/<CampoFecha/g) ?? []).length,
     3,
     'el alta no pide la fecha inicial, la hora y el corte con el control del sistema',
   );
   assert.match(
-    fuentePantalla,
+    fuenteAlta,
     /import \{ CampoFecha \} from '@\/components\/molecules\/CampoFecha';/,
     'la pantalla no usa la molécula de fecha',
   );
 
   for (const etiqueta of ['Fecha', 'Hasta']) {
     assert.match(
-      fuentePantalla,
+      fuenteAlta,
       new RegExp(`etiqueta="${etiqueta}"`),
       `el campo «${etiqueta}» perdió su nombre`,
     );
@@ -414,20 +410,16 @@ test('la agenda pide sus dos fechas con el control de fecha del sistema', () => 
 
   // Ya no queda un texto ISO libre donde elegir una fecha.
   assert.equal(
-    fuentePantalla.includes('AAAA-MM-DD'),
+    fuenteAlta.includes('AAAA-MM-DD'),
     false,
-    'la agenda todavía pide la fecha como texto ISO a mano',
+    'el alta todavía pide la fecha como texto ISO a mano',
   );
-  assert.match(fuentePantalla, /valor=\{formulario\.fecha\}/, 'la fecha no toma el borrador');
-  assert.match(fuentePantalla, /valor=\{formulario\.hasta\}/, 'el corte no toma el borrador');
-  assert.match(fuentePantalla, /error=\{errores\.fecha\}/, 'la fecha perdió su error visible');
-  assert.match(fuentePantalla, /error=\{errores\.hasta\}/, 'el corte perdió su error visible');
+  assert.match(fuenteAlta, /valor=\{formulario\.fecha\}/, 'la fecha no toma el borrador');
+  assert.match(fuenteAlta, /valor=\{formulario\.hasta\}/, 'el corte no toma el borrador');
+  assert.match(fuenteAlta, /error=\{errores\.fecha\}/, 'la fecha perdió su error visible');
+  assert.match(fuenteAlta, /error=\{errores\.hasta\}/, 'el corte perdió su error visible');
 
   // La validación del dominio y la vista previa siguen siendo las del sistema.
-  assert.match(
-    fuentePantalla,
-    /validarSesion\(formulario\)/,
-    'la agenda dejó de validar la sesión',
-  );
-  assert.match(fuentePantalla, /sesionesPrevistas\(/, 'la vista previa dejó de calcular sesiones');
+  assert.match(fuenteAlta, /validarSesion\(formulario\)/, 'el alta dejó de validar la sesión');
+  assert.match(fuenteAlta, /sesionesPrevistas\(/, 'la vista previa dejó de calcular sesiones');
 });
