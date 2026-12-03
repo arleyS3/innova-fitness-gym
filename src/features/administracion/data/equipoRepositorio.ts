@@ -65,6 +65,51 @@ export async function listarEquipo(): Promise<PersonaEquipo[]> {
   }));
 }
 
+/**
+ * Reemplaza los roles de equipo de una persona en una sola llamada.
+ *
+ * La base quita los roles que ya no están en la lista y da los nuevos en la misma transacción:
+ * si un rol no existe, no tiene capacidades o se intenta dejar al gimnasio sin administración,
+ * la persona queda como estaba. La marca de socio no se toca.
+ *
+ * @param userId - Cuenta de la persona.
+ * @param roles - Roles de equipo que debe tener; al menos uno y sin el rol de socio.
+ * @returns Los roles de equipo vigentes después del cambio.
+ */
+export async function reemplazarRolesEquipo(userId: string, roles: string[]): Promise<string[]> {
+  const { data, error } = await obtenerClienteSupabase().rpc('reemplazar_roles_equipo', {
+    p_user_id: userId,
+    p_roles: roles,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return Array.isArray(data) ? (data as string[]) : [];
+}
+
+/**
+ * Quita a una persona del equipo.
+ *
+ * Borra sus roles de equipo y nada más: la cuenta, el perfil, la ficha de coach y el historial
+ * quedan intactos, y la marca de socio se conserva. Repetir la baja no falla.
+ *
+ * @param userId - Cuenta de la persona.
+ * @returns Los roles de equipo que le quedaron; vacío cuando ya no estaba.
+ */
+export async function quitarDelEquipo(userId: string): Promise<string[]> {
+  const { data, error } = await obtenerClienteSupabase().rpc('quitar_del_equipo', {
+    p_user_id: userId,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return Array.isArray(data) ? (data as string[]) : [];
+}
+
 /** Asigna un rol a una persona. */
 export async function asignarRolPersona(userId: string, rol: string): Promise<void> {
   const { error } = await obtenerClienteSupabase().rpc('asignar_rol', {

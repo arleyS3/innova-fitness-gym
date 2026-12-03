@@ -7,7 +7,9 @@ import {
   crearCuentaEquipo,
   guardarFichaCoach,
   listarEquipo,
+  quitarDelEquipo,
   quitarRolPersona,
+  reemplazarRolesEquipo,
   type EntradaCuentaEquipo,
   type FichaCoachEditable,
 } from '../data/equipoRepositorio';
@@ -67,6 +69,37 @@ export function useQuitarRol() {
   return useMutation({
     mutationFn: (cambio: { userId: string; rol: string }) =>
       quitarRolPersona(cambio.userId, cambio.rol),
+    onSuccess: invalidar,
+  });
+}
+
+/**
+ * Reemplaza los roles de equipo de una persona.
+ *
+ * Es una sola llamada a la base: o quedan todos los roles elegidos, o la persona queda como
+ * estaba. Al terminar se refresca el equipo, porque la lista muestra los roles vigentes.
+ */
+export function useReemplazarRolesEquipo() {
+  const invalidar = useInvalidarEquipo();
+
+  return useMutation({
+    mutationFn: (cambio: { userId: string; roles: string[] }) =>
+      reemplazarRolesEquipo(cambio.userId, cambio.roles),
+    onSuccess: invalidar,
+  });
+}
+
+/**
+ * Quita a una persona del equipo.
+ *
+ * Revoca sus roles de staff sin borrar la cuenta ni su historial; la lista refresca y la fila
+ * desaparece porque ya no tiene ningún rol de equipo.
+ */
+export function useQuitarDelEquipo() {
+  const invalidar = useInvalidarEquipo();
+
+  return useMutation({
+    mutationFn: (userId: string) => quitarDelEquipo(userId),
     onSuccess: invalidar,
   });
 }

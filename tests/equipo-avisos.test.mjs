@@ -64,11 +64,7 @@ test('la pantalla del equipo avisa sus resultados con el aviso flotante del pane
 });
 
 test('crear una cuenta avisa «Cuenta creada» con la cuenta y el rechazo se queda en el modal', () => {
-  const alta = seccion(
-    EQUIPO,
-    'const crearCuenta = () => {',
-    '// Quitar un rol pierde capacidades',
-  );
+  const alta = seccion(EQUIPO, 'const crearCuenta = () => {', 'const abrirEdicion');
 
   assert.match(alta, /alta\.mutate\(/, 'el alta sigue creando la cuenta');
   assert.match(
@@ -96,11 +92,7 @@ test('S13: el rechazo del alta ocupa el lugar de la validación dentro del modal
     'el modal del alta tiene un único lugar inline para su error',
   );
 
-  const alta = seccion(
-    EQUIPO,
-    'const crearCuenta = () => {',
-    '// Quitar un rol pierde capacidades',
-  );
+  const alta = seccion(EQUIPO, 'const crearCuenta = () => {', 'const abrirEdicion');
   const codigo = sinEspacios(alta);
   const exito = codigo.slice(codigo.indexOf('onSuccess'), codigo.indexOf('onError'));
   const fallo = codigo.slice(codigo.indexOf('onError'));
@@ -118,53 +110,59 @@ test('S13: el rechazo del alta ocupa el lugar de la validación dentro del modal
   );
 });
 
-test('asignar un rol avisa «Rol asignado» con el rol y la persona', () => {
-  const asignacion = seccion(
-    EQUIPO,
-    'const alternarRol = (rol: string, activo: boolean) => {',
-    'const guardarFicha',
-  );
+test('editar los roles avisa «Roles actualizados» con la persona y los roles', () => {
+  const guardado = seccion(EQUIPO, 'const guardarCambios', 'const quitarEquipo');
 
-  assert.match(asignacion, /asignar\.mutate\(/, 'asignar el rol sigue saliendo directo del chip');
+  assert.match(guardado, /reemplazar\.mutate\(/, 'los roles se guardan en una sola llamada');
   assert.match(
-    asignacion,
-    /avisar\(\{ tono: 'exito', mensaje: 'Rol asignado', detalle: `\$\{nombreRol\} · \$\{persona\.nombre\}`,? \}\);/,
-    'asignar confirma con el nombre del rol y de la persona',
+    guardado,
+    /avisar\(\{ tono: 'exito', mensaje: 'Roles actualizados', detalle: `\$\{persona\.nombre\} · \$\{nombres\}`,? \}\);/,
+    'el resultado nombra a la persona y los roles que quedaron',
   );
   assert.match(
-    asignacion,
-    /avisar\(\{ tono: 'error', mensaje: 'No se pudo asignar el rol', detalle: fallo\.message,? \}\);/,
-    'el rechazo del servidor se avisa con su mensaje como detalle',
+    guardado,
+    /avisar\(\{ tono: 'error', mensaje: 'No se pudieron guardar los roles', detalle: fallo\.message,? \}\);/,
+    'el rechazo autorizado del servidor se avisa con su mensaje',
+  );
+  assert.equal(
+    contar(guardado, /cerrarEdicion\(\);/g),
+    2,
+    'el modal solo se cierra cuando el servidor confirmó, con o sin ficha',
+  );
+  assert.match(
+    guardado,
+    /mensaje: 'Se guardaron los roles, no la ficha'/,
+    'un fallo de la ficha no se presenta como un éxito',
   );
 });
 
-test('guardar la ficha avisa «Ficha actualizada» con la persona', () => {
-  const ficha = seccion(EQUIPO, 'const guardarFicha = () => {', 'if (cargando)');
+test('el resultado de la ficha se avisa con el mensaje del servidor', () => {
+  const guardado = seccion(EQUIPO, 'const guardarCambios', 'const quitarEquipo');
 
-  assert.match(ficha, /ficha\.mutate\(/, 'la ficha del coach se sigue guardando');
+  assert.match(guardado, /ficha\.mutate\(/, 'la ficha del coach se sigue guardando');
   assert.match(
-    ficha,
-    /avisar\(\{ tono: 'exito', mensaje: 'Ficha actualizada', detalle: persona\.nombre \}\);/,
-    'guardar la ficha confirma con el nombre de la persona',
+    guardado,
+    /avisar\(\{ tono: 'exito', mensaje: 'Roles y ficha actualizados', detalle: persona\.nombre,? \}\);/,
+    'la ficha guardada con los roles confirma con la persona',
   );
   assert.match(
-    ficha,
-    /avisar\(\{ tono: 'error', mensaje: 'No se pudo guardar la ficha', detalle: fallo\.message,? \}\);/,
-    'el rechazo del servidor se avisa con su mensaje como detalle',
+    guardado,
+    /avisar\(\{ tono: 'error', mensaje: 'Se guardaron los roles, no la ficha', detalle: fallo\.message,? \}\);/,
+    'el rechazo de la ficha se avisa con su mensaje y sin borrar lo que sí se guardó',
   );
 });
 
-test('quitar un rol avisa «Rol quitado» y cierra el diálogo también cuando falla', () => {
-  const quitar = seccion(EQUIPO, 'const quitarRol = useConfirmacionPanel', 'const alternarRol');
+test('quitar del equipo avisa el resultado y cierra el diálogo también cuando falla', () => {
+  const quitar = seccion(EQUIPO, 'const quitarEquipo = useConfirmacionPanel', 'const accionesDe');
 
   assert.match(
     quitar,
-    /avisar\(\{ tono: 'exito', mensaje: 'Rol quitado', detalle: `\$\{pendiente\.nombreRol\} · \$\{pendiente\.nombrePersona\}`,? \}\);/,
-    'quitar el rol confirma con el nombre del rol y de la persona',
+    /avisar\(\{ tono: 'exito', mensaje: 'Quitado del equipo', detalle: persona\.nombre \}\);/,
+    'quitar del equipo confirma con el nombre de la persona',
   );
   assert.match(
     quitar,
-    /avisar\(\{ tono: 'error', mensaje: 'No se pudo quitar el rol', detalle: fallo\.message,? \}\);/,
+    /avisar\(\{ tono: 'error', mensaje: 'No se pudo quitar del equipo', detalle: fallo\.message,? \}\);/,
     'el rechazo del servidor se avisa con su mensaje como detalle',
   );
   assert.equal(
@@ -172,11 +170,7 @@ test('quitar un rol avisa «Rol quitado» y cierra el diálogo también cuando f
     2,
     'el diálogo se cierra tanto si la mutación termina bien como si falla',
   );
-  assert.doesNotMatch(
-    quitar,
-    /setAviso/,
-    'el resultado no se escribe en el aviso inline que la pantalla tenía',
-  );
+  assert.doesNotMatch(quitar, /setAviso/, 'el resultado no se escribe en un aviso inline');
 });
 
 test('el error inline del equipo deja de repetir las mutaciones', () => {
@@ -201,18 +195,17 @@ test('PRESERVE: la validación del alta se queda inline dentro de su modal', () 
   assert.match(EQUIPO, /\{errorAlta \?/, 'el modal sigue mostrando su error de validación');
 });
 
-test('PRESERVE: el equipo conserva el alta, el diálogo y los chips bloqueados', () => {
-  assert.match(EQUIPO, /onPress=\{abrirAlta\}/, 'el alta sigue abriendo su modal');
-  assert.match(EQUIPO, /disabled=\{cambiando\}/, 'los chips se siguen bloqueando mientras mutan');
+test('PRESERVE: el equipo conserva el alta, el diálogo y el reintento', () => {
+  assert.match(EQUIPO, /alPresionar=\{abrirAlta\}/, 'el alta sigue abriendo su modal');
   assert.match(
     EQUIPO,
-    /cargando: quitar\.isPending/,
+    /cargando: baja\.isPending/,
     'la acción primaria del diálogo sigue mostrando la carga',
   );
   assert.match(
     EQUIPO,
-    /visible=\{quitarRol\.pendiente !== null\}/,
-    'el diálogo de quitar el rol sigue atado a su estado',
+    /visible=\{quitarEquipo\.pendiente !== null\}/,
+    'el diálogo de quitar del equipo sigue atado a su estado',
   );
   assert.match(
     EQUIPO,

@@ -243,64 +243,72 @@ test('T1: el estado pendiente de coaches se limpia cuando la mutación tiene éx
   );
 });
 
-test('T2: quitar un rol pasa por el diálogo y asignarlo sigue siendo directo', () => {
+test('T2: quitar del equipo pasa por el diálogo y editar abre su modal', () => {
   exigirModalDialogoImportado(EQUIPO);
   exigirHookDeConfirmacion(EQUIPO);
 
   assert.equal(contar(EQUIPO, /<ModalDialogo\b/g), 1, 'la pantalla dibuja un único diálogo');
 
-  const bloque = seccion(EQUIPO, 'const quitarRol = useConfirmacionPanel', 'const guardarFicha');
+  const bloque = seccion(EQUIPO, 'const quitarEquipo = useConfirmacionPanel', 'const accionesDe');
 
-  // Quitar el rol corre solo desde la acción confirmada.
+  // Quitar del equipo corre solo desde la acción confirmada.
   assert.equal(
-    contar(EQUIPO, /quitar\.mutate\(/g),
+    contar(EQUIPO, /baja\.mutate\(/g),
     1,
-    'la mutación que quita el rol se llama una sola vez',
+    'la mutación que quita del equipo se llama una sola vez',
   );
   assert.match(
     bloque,
-    /quitar\.mutate\(/,
-    'la mutación que quita el rol vive en la acción confirmada',
-  );
-
-  // Asignar no es destructivo: sigue directo desde el chip y no pasa por el diálogo.
-  assert.equal(contar(EQUIPO, /asignar\.mutate\(/g), 1, 'la asignación se llama una sola vez');
-  assert.match(bloque, /asignar\.mutate\(/, 'asignar el rol no pide confirmación');
-  assert.match(
-    bloque,
-    /quitarRol\.pedir\(\{/,
-    'quitar el rol abre el diálogo con la persona y el rol',
+    /baja\.mutate\(/,
+    'la mutación que quita del equipo vive en la acción confirmada',
   );
   assert.match(
     EQUIPO,
-    /onPress=\{\(\) => alternarRol\(rol\.id, !activo\)\}/,
-    'el chip del rol conserva su comportamiento: el diálogo decide adentro',
+    /alPresionar: \(\) => quitarEquipo\.pedir\(persona\)/,
+    'quitar del equipo abre el diálogo con la persona de la fila',
+  );
+
+  // Editar no toca la base desde la fila: abre el modal, que guarda al confirmar.
+  assert.match(
+    EQUIPO,
+    /\{ etiqueta: 'Editar', icono: 'editar', alPresionar: \(\) => abrirEdicion\(persona\) \}/,
+    'editar abre el modal de esa persona',
+  );
+  assert.match(EQUIPO, /<EquipoEdicionModal/, 'la edición vive en su modal');
+  assert.equal(
+    contar(EQUIPO, /reemplazar\.mutate\(/g),
+    1,
+    'los roles se guardan una sola vez, desde el modal',
   );
 });
 
 test('T2: el diálogo del equipo espera la mutación, usa el tono neutro y cierra sin mutar', () => {
   const etiqueta = dialogo(EQUIPO);
 
-  assert.match(etiqueta, /tono="neutral"/, 'quitar un rol es reversible: tono neutro');
+  assert.match(etiqueta, /tono="neutral"/, 'quitar del equipo es reversible: tono neutro');
   assert.match(
     etiqueta,
-    /cargando: quitar\.isPending/,
+    /cargando: baja\.isPending/,
     'la acción primaria muestra la carga mientras la mutación corre',
   );
   assert.match(
     etiqueta,
-    /alPresionar: quitarRol\.confirmar/,
+    /alPresionar: quitarEquipo\.confirmar/,
     'la acción primaria confirma la acción pendiente',
   );
-  assert.match(etiqueta, /alCerrar=\{quitarRol\.cerrar\}/, 'cerrar con fondo o atrás no muta');
+  assert.match(etiqueta, /alCerrar=\{quitarEquipo\.cerrar\}/, 'cerrar con fondo o atrás no muta');
   assert.match(etiqueta, /titulo: 'VOLVER', variante: 'secundario'/, 'la salida es secundaria');
-  assert.match(etiqueta, /visible=\{quitarRol\.pendiente !== null\}/, 'el diálogo sigue al estado');
-  assert.match(etiqueta, /'SÍ, QUITAR EL ROL'/, 'la acción destructiva conserva su texto');
+  assert.match(
+    etiqueta,
+    /visible=\{quitarEquipo\.pendiente !== null\}/,
+    'el diálogo sigue al estado',
+  );
+  assert.match(etiqueta, /'SÍ, QUITAR DEL EQUIPO'/, 'la acción destructiva conserva su texto');
   assert.doesNotMatch(etiqueta, /BotonIcono/, 'la acción destructiva nunca es un ícono suelto');
 });
 
 test('T2: el estado pendiente del equipo se limpia cuando la mutación tiene éxito', () => {
-  const bloque = seccion(EQUIPO, 'const quitarRol = useConfirmacionPanel', 'const guardarFicha');
+  const bloque = seccion(EQUIPO, 'const quitarEquipo = useConfirmacionPanel', 'const accionesDe');
 
   assert.match(
     bloque,
@@ -635,8 +643,8 @@ test('S3: si la mutación falla, el mensaje del servidor se ve en el aviso del p
   );
   assert.match(
     EQUIPO,
-    /mensaje: 'No se pudo quitar el rol', detalle: fallo\.message,? \}\);/,
-    'el rechazo al quitar el rol se ve en el aviso del panel',
+    /mensaje: 'No se pudo quitar del equipo', detalle: fallo\.message,? \}\);/,
+    'el rechazo al quitar del equipo se ve en el aviso del panel',
   );
 });
 
@@ -663,10 +671,14 @@ test('PRESERVE: el formulario de coaches sigue guardando la ficha y creando cuen
   );
 });
 
-test('PRESERVE: el equipo conserva el alta, la ficha y la asignación de roles', () => {
-  assert.match(EQUIPO, /onPress=\{abrirAlta\}/, 'el alta sigue abriendo su modal');
+test('PRESERVE: el equipo conserva el alta, la ficha y el guardado de roles', () => {
+  assert.match(EQUIPO, /alPresionar=\{abrirAlta\}/, 'el alta sigue abriendo su modal');
   assert.match(EQUIPO, /alta\.mutate\(/, 'el alta sigue creando la cuenta');
   assert.match(EQUIPO, /ficha\.mutate\(/, 'la ficha del coach se sigue guardando');
-  assert.match(EQUIPO, /mensaje: 'Rol asignado'/, 'asignar un rol sigue avisando sin diálogo');
-  assert.match(EQUIPO, /disabled=\{cambiando\}/, 'los chips se siguen bloqueando mientras mutan');
+  assert.match(EQUIPO, /reemplazar\.mutate\(/, 'los roles se siguen guardando desde la pantalla');
+  assert.match(
+    EQUIPO,
+    /guardando=\{reemplazar\.isPending \|\| ficha\.isPending\}/,
+    'el modal sigue bloqueado mientras la mutación corre',
+  );
 });

@@ -68,22 +68,28 @@ administración nunca se queda sin una operación por olvido.
 
 Sin una fila en `roles_personal`, el servidor responde que falta el permiso y no registra nada.
 
-| Operación                                            | Capacidad o regla                                    |
-| ---------------------------------------------------- | ---------------------------------------------------- |
-| Escribir `clases` y `planes_membresia`               | `editar_catalogo`. Leer está abierto.                |
-| Insertar o editar `sesiones_clase`                   | `programar_sesiones`.                                |
-| Sumar lugares con `abrir_cupos_sesion(...)`          | `abrir_cupos`.                                       |
-| Borrar `sesiones_clase`                              | `cancelar_sesion`.                                   |
-| Listar socios con `listar_socios_membresia()`        | `cobrar_membresia`.                                  |
-| Detalle de cobros con `detalle_cobros_mes(...)`      | `exportar_reportes`.                                 |
-| Cobrar con `registrar_membresia_y_pago(...)`         | Ser personal (`es_personal_autorizado()`).           |
-| `validar_pase_acceso(token)`                         | `registrar_ingreso`.                                 |
-| `registrar_acceso_gimnasio(user_id, ...)`            | `registrar_ingreso`.                                 |
-| `listar_personas()`, `asignar_rol()`, `quitar_rol()` | `gestionar_equipo`.                                  |
-| `listar_coaches()` y la tabla `coaches`              | `gestionar_equipo`, o la propia ficha.               |
-| Escribir `roles` y `rol_capacidad`                   | `gestionar_permisos`. Leer `roles` está abierto.     |
-| `cancelar_reserva(reserva)`                          | La propia reserva, o `cancelar_reserva` si es ajena. |
-| `registrar_asistencia_por_pase(...)`                 | Solo quien dicta la sesión: no es una capacidad.     |
+| Operación                                                                                    | Capacidad o regla                                    |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Escribir `clases` y `planes_membresia`                                                       | `editar_catalogo`. Leer está abierto.                |
+| Insertar o editar `sesiones_clase`                                                           | `programar_sesiones`.                                |
+| Sumar lugares con `abrir_cupos_sesion(...)`                                                  | `abrir_cupos`.                                       |
+| Borrar `sesiones_clase`                                                                      | `cancelar_sesion`.                                   |
+| Listar socios con `listar_socios_membresia()`                                                | `cobrar_membresia`.                                  |
+| Detalle de cobros con `detalle_cobros_mes(...)`                                              | `exportar_reportes`.                                 |
+| Cobrar con `registrar_membresia_y_pago(...)`                                                 | Ser personal (`es_personal_autorizado()`).           |
+| `validar_pase_acceso(token)`                                                                 | `registrar_ingreso`.                                 |
+| `registrar_acceso_gimnasio(user_id, ...)`                                                    | `registrar_ingreso`.                                 |
+| `listar_personas()`, `reemplazar_roles_equipo()`, `quitar_del_equipo()`                      | `gestionar_equipo`.                                  |
+| `asignar_rol()`, `quitar_rol()` (siguen existiendo; **la pantalla de Equipo ya no los usa**) | `gestionar_equipo`.                                  |
+| Cambiar el rol `admin` con `reemplazar_roles_equipo()` o `quitar_del_equipo()`               | `gestionar_permisos`.                                |
+| `listar_coaches()` y la tabla `coaches`                                                      | `gestionar_equipo`, o la propia ficha.               |
+| Escribir `roles` y `rol_capacidad`                                                           | `gestionar_permisos`. Leer `roles` está abierto.     |
+| `cancelar_reserva(reserva)`                                                                  | La propia reserva, o `cancelar_reserva` si es ajena. |
+| `registrar_asistencia_por_pase(...)`                                                         | Solo quien dicta la sesión: no es una capacidad.     |
+
+`asignar_rol()` y `quitar_rol()` quedan como funciones autorizadas de a un rol por llamada, pero
+la pantalla de Equipo no las usa: edita con `reemplazar_roles_equipo()` y da de baja con
+`quitar_del_equipo()`, las dos atómicas.
 
 El coach no tiene ninguna capacidad, así que no puede borrar sesiones: cancelar una sesión exige
 `cancelar_sesion`, que en la semilla tiene solo administración. Marcar la asistencia de su propia
@@ -203,16 +209,48 @@ Resultados posibles:
 El pase es de un solo uso: el segundo intento con el mismo código se rechaza y no crea un
 registro nuevo.
 
-## Quitar el rol
+## Editar y quitar del equipo
 
-Desde **Equipo**, elegí la persona y apagá el chip del rol. El servidor no deja quitar el último
-`admin` del gimnasio. También se puede hacer con credenciales elevadas:
+**Equipo** lista solo las cuentas con al menos un rol de equipo: quien únicamente es socio vive en
+Membresías. La barra de arriba busca por nombre o correo y el botón **Registrar usuario** abre el
+alta. Cada fila trae sus datos reales —nombre, correo, roles y ficha de coach— y sus tres puntos
+abren un menú con **Editar** y **Quitar del equipo**; las dos acciones se resuelven en un modal,
+no en otra pantalla.
+
+**Editar** deja la identidad quieta (el nombre y el correo los administra la propia cuenta) y
+ofrece los roles con un selector de varios: una cuenta puede tener administración y coach a la
+vez. El rol `socio` no se ofrece porque no es un rol de equipo, y la ficha de coach aparece solo
+cuando el rol de coach está marcado. Al guardar, los roles se reemplazan en una sola transacción
+con `reemplazar_roles_equipo(p_user_id, p_roles)`: si un rol no existe, no tiene capacidades o el
+cambio dejaría al gimnasio sin administración, la persona queda exactamente como estaba y el
+rechazo se muestra con el mensaje del servidor. La ficha se guarda en la misma acción solo si
+cambió; si la ficha falla después de que los roles quedaron, el aviso lo dice así y no se presenta
+como un éxito.
+
+**Quitar del equipo** pide confirmación y ejecuta `quitar_del_equipo(p_user_id)`, que revoca los
+roles de staff en una sola transacción. No borra la cuenta, ni el perfil, ni la ficha de coach, ni
+el historial (asistencias, reservas, pagos), y la marca de socio se conserva. El servidor no deja
+quitar el último `admin` del gimnasio, y cambiar o quitar administración exige
+`gestionar_permisos`, no solo `gestionar_equipo`.
+
+La baja es reversible en la base, pero **la pantalla de Equipo no ofrece reincorporar**: la cuenta
+deja de aparecer en la lista porque ya no tiene ningún rol de equipo. Para volver a sumarla hay que
+usar la vía autorizada de administración —asignarle un rol de `roles_personal` con credenciales
+elevadas, como el SQL de abajo sin el `delete`— y recién entonces vuelve a aparecer en Equipo con la
+ficha de coach que hubiera conservado.
+
+Los mismos cambios se pueden hacer con credenciales elevadas desde el SQL Editor:
 
 ```sql
+-- Quitar los roles de equipo sin tocar la cuenta ni el historial.
 delete from public.roles_personal
-where user_id = '<uid-de-la-persona>' and rol = 'staff';
+where user_id = '<uid-de-la-persona>' and rol <> 'socio';
+
+-- Volver a sumar a quien se quitó: la pantalla no lo ofrece, esta es la vía autorizada.
+insert into public.roles_personal (user_id, rol, asignado_por)
+values ('<uid-de-la-persona>', 'staff', '<uid-de-quien-asigna>')
+on conflict do nothing;
 ```
 
 La cuenta de Auth sigue existiendo; si además hay que darle de baja, se elimina desde
-**Authentication** → **Users**. La ficha de coach, si existía, no se borra: es un anexo que
-sobrevive a la baja del rol.
+**Authentication** → **Users**.
