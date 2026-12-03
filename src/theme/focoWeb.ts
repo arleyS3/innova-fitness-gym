@@ -17,6 +17,12 @@ const ID = 'innova-foco-campos';
  * ahí el anillo va sobre el contenedor marcado con `data-campo-foco` para que siga su radio.
  * El foco nunca pinta el borde del campo: ese canal comunica el estado de error.
  *
+ * El cuerpo desplazable de un diálogo es un puerto de scroll —recorta lo que se sale de su caja—
+ * y el relleno del diálogo vive en su contenido, no en el puerto. Ahí el anillo de afuera se corta
+ * arriba y abajo apenas el formulario se desplaza, así que el campo marcado con
+ * `data-foco-en-scroll-modal` dibuja el anillo hacia adentro. Sólo cambia adentro de ese cuerpo:
+ * el resto de los campos de la aplicación conserva el anillo separado del campo.
+ *
  * El cursor de inserción se pinta aparte: con `color-scheme: dark` el navegador usa el color del
  * texto de cada campo, y los que no lo declaran heredan uno oscuro sobre fondo oscuro —el cursor
  * se escribe pero no se ve—. La regla sólo fija `caret-color` con el token de texto del sistema;
@@ -50,6 +56,33 @@ textarea:focus-visible {
 
 [data-campo-foco="true"] input:focus,
 [data-campo-foco="true"] textarea:focus {
+  box-shadow: none;
+  outline: none;
+}
+
+/*
+ * El foco adentro del cuerpo desplazable de un diálogo.
+ *
+ * El puerto del ScrollView recorta por diseño; el anillo de 2 px con 2 px de separación se pinta
+ * por fuera de la caja del campo y ahí queda cortado arriba y abajo. Adentro de un cuerpo marcado
+ * con data-foco-en-scroll-modal no se inventa un anillo nuevo: se reusa el del sistema y se corre
+ * hacia adentro con outline-offset negativo, y el halo pasa a ser una sombra interna. Así el foco
+ * no depende del espacio de afuera y el scroll no lo puede recortar. El campo conserva relleno,
+ * radio, borde y el borde de error; fuera de estos cuerpos el foco sigue exactamente igual.
+ */
+[data-foco-en-scroll-modal="true"] input:focus-visible,
+[data-foco-en-scroll-modal="true"] textarea:focus-visible {
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px ${colors.selectionGlow};
+}
+
+[data-foco-en-scroll-modal="true"] [data-campo-foco="true"]:focus-within {
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px ${colors.selectionGlow};
+}
+
+[data-foco-en-scroll-modal="true"] [data-campo-foco="true"] input:focus,
+[data-foco-en-scroll-modal="true"] [data-campo-foco="true"] textarea:focus {
   box-shadow: none;
   outline: none;
 }
