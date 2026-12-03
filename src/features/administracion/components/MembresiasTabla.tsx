@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ComponentType,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import {
   Platform,
   Pressable,
@@ -6,12 +14,30 @@ import {
   Text,
   View,
   useWindowDimensions,
+  type PressableProps,
   type ViewInstance,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { TRAZOS, type IconoAccion } from '@/components/atoms/BotonIcono';
 import { colors, radii, spacing, typography } from '@/theme';
+
+/**
+ * Props del `Pressable` que la web entiende y los tipos de React Native todavía no declaran.
+ *
+ * `aria-haspopup` y `aria-expanded` no existen en `PressableProps` —`accessibilityState` ya no llega
+ * al documento en la web—, pero react-native-web reenvía las dos props al nodo real: son las que
+ * anuncian qué despliega el disparador y si su menú está abierto. El `ref` se declara acá porque el
+ * cast a `ComponentType` no conserva el `forwardRef`.
+ */
+type PropsPressableWeb = PressableProps & {
+  'aria-expanded'?: boolean;
+  'aria-haspopup'?: 'menu';
+  ref?: Ref<ComponentRef<typeof Pressable>>;
+};
+
+/** El `Pressable` con las props web del menú, sin cambiar el componente que se dibuja. */
+const PressableWeb = Pressable as unknown as ComponentType<PropsPressableWeb>;
 
 /** Ancho a partir del cual la tabla muestra todas sus columnas. */
 const ANCHO_TABLA_COMPLETA = 720;
@@ -91,7 +117,9 @@ type Props = {
  * capas peleando por el foco—, al volver a tocar los tres puntos y al tocar afuera. En la web el
  * clic afuera se escucha en el documento, así también cierra al escribir en el buscador, y `Escape`
  * lo cierra devolviendo el foco al disparador; en móvil, sin documento, una capa transparente sobre
- * la tabla cierra el menú al tocar cualquier otra parte de la lista. El pie solo dice en qué página
+ * la tabla cierra el menú al tocar cualquier otra parte de la lista. El disparador anuncia que
+ * despliega un menú y si está abierto: `aria-haspopup` y `aria-expanded` en la web, el mismo estado
+ * en `accessibilityState` para los lectores de pantalla del teléfono. El pie solo dice en qué página
  * está y ofrece «Anterior» y «Siguiente»: el total de páginas no se inventa cuando la lista no lo
  * conoce.
  *
@@ -248,11 +276,13 @@ export function MembresiasTabla({
               </View>
             ))}
             <View style={estilos.columnaAcciones}>
-              <Pressable
+              <PressableWeb
                 accessibilityLabel={`Acciones de ${fila.nombre}`}
                 accessibilityHint="Abre las acciones de la fila"
                 accessibilityRole="button"
                 accessibilityState={{ expanded: abierto }}
+                aria-expanded={abierto}
+                aria-haspopup="menu"
                 onPress={() => alternarMenu(fila.id)}
                 ref={abierto ? disparador : null}
                 style={({ pressed }) => [estilos.puntos, pressed && estilos.puntosPresionados]}
@@ -260,7 +290,7 @@ export function MembresiasTabla({
                 <View style={estilos.punto} />
                 <View style={estilos.punto} />
                 <View style={estilos.punto} />
-              </Pressable>
+              </PressableWeb>
 
               {abierto ? (
                 <View

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { QueryClient } from '@tanstack/react-query';
+import { transformSync } from 'esbuild';
+import { isValidElement } from 'react';
 
 import { SupabaseSocioRepository } from '../src/features/administracion/data/SupabaseSocioRepository.ts';
 
@@ -591,9 +593,74 @@ export function useMutation(opciones) {
 }
 `)}`;
 
+/**
+ * Doble de `react` para la tabla de membresías: guarda estado y referencias entre pasadas.
+ *
+ * La tabla se invoca como función, sin renderizador, y la prueba la vuelve a invocar después de
+ * disparar un toque. Sólo necesita `useState`, `useRef` y `useEffect`, que es lo que la tabla usa.
+ */
+const urlReactTabla = `data:text/javascript,${encodeURIComponent(`
+const montaje = { posicion: 0, referencias: [], valores: [] };
+
+export function reiniciarMontaje() {
+  montaje.posicion = 0;
+  montaje.referencias = [];
+  montaje.valores = [];
+}
+
+export function renderizar(componente, props) {
+  montaje.posicion = 0;
+  return componente(props);
+}
+
+export function useState(valorInicial) {
+  const indice = montaje.posicion++;
+
+  if (!(indice in montaje.valores)) {
+    montaje.valores[indice] = typeof valorInicial === 'function' ? valorInicial() : valorInicial;
+  }
+
+  return [
+    montaje.valores[indice],
+    (nuevo) => {
+      montaje.valores[indice] =
+        typeof nuevo === 'function' ? nuevo(montaje.valores[indice]) : nuevo;
+    },
+  ];
+}
+
+export function useRef(valorInicial) {
+  const indice = montaje.posicion++;
+
+  if (!(indice in montaje.referencias)) {
+    montaje.referencias[indice] = { current: valorInicial };
+  }
+
+  return montaje.referencias[indice];
+}
+
+export function useEffect() {
+  montaje.posicion += 1;
+}
+`)}`;
+
+/** Marcadores de React Native, de `react-native-svg` y del JSX, compartidos con otras pruebas. */
+const urlAyudasReactNative = new URL('./ayudas/reactNativeDePrueba.mjs', import.meta.url).href;
+const urlAyudasSvg = new URL('./ayudas/reactNativeSvgDePrueba.mjs', import.meta.url).href;
+const urlAyudasJsx = new URL('./ayudas/jsxRuntimeDePrueba.mjs', import.meta.url).href;
+
+/** Ruta de la tabla compartida por socios y planes, que la prueba dibuja de verdad. */
+const urlTablaMembresias = new URL(
+  '../src/features/administracion/components/MembresiasTabla.tsx',
+  import.meta.url,
+).href;
+
 const dobles = new Map([
   ['@/services/supabaseClient', urlClienteSupabase],
   ['@tanstack/react-query', urlReactQuery],
+  ['react-native', urlAyudasReactNative],
+  ['react-native-svg', urlAyudasSvg],
+  ['react/jsx-runtime', urlAyudasJsx],
 ]);
 
 /**
@@ -603,9 +670,17 @@ const dobles = new Map([
  * @returns {string | null} La ruta del archivo, o `null` si no existe.
  */
 function archivoDeModulo(base) {
-  const candidatos = [base, `${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts')];
+  const candidatos = [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    path.join(base, 'index.ts'),
+    path.join(base, 'index.tsx'),
+  ];
 
-  return candidatos.find((candidato) => existsSync(candidato)) ?? null;
+  return (
+    candidatos.find((candidato) => existsSync(candidato) && statSync(candidato).isFile()) ?? null
+  );
 }
 
 registerHooks({
@@ -614,6 +689,11 @@ registerHooks({
 
     if (doble) {
       return { shortCircuit: true, url: doble };
+    }
+
+    // La tabla se invoca como función, sin renderizador: usa el doble de `react` de la prueba.
+    if (especificador === 'react' && contexto.parentURL === urlTablaMembresias) {
+      return { shortCircuit: true, url: urlReactTabla };
     }
 
     const base = especificador.startsWith('@/')
@@ -626,6 +706,20 @@ registerHooks({
     return archivo
       ? siguiente(pathToFileURL(archivo).href, contexto)
       : siguiente(especificador, contexto);
+  },
+  load(url, contexto, siguiente) {
+    if (!url.endsWith('.ts') && !url.endsWith('.tsx')) {
+      return siguiente(url, contexto);
+    }
+
+    const fuente = readFileSync(fileURLToPath(url), 'utf8');
+    const { code } = transformSync(fuente, {
+      format: 'esm',
+      jsx: 'automatic',
+      loader: url.endsWith('.tsx') ? 'tsx' : 'ts',
+    });
+
+    return { format: 'module', shortCircuit: true, source: code };
   },
 });
 
@@ -998,4 +1092,215 @@ test('S2: el diálogo no cobra nada hasta registrar el pago', () => {
   assert.match(envio, /precio: plan\.precio/, 'el monto sigue siendo el del plan');
   assert.match(envio, /metodo: cobro\.metodo/, 'el método sigue siendo el elegido en el diálogo');
   assert.match(envio, /referencia: null/, 'el pago manual sigue sin referencia');
+});
+
+/**
+ * Tabla de membresías dibujada de verdad, con sus marcadores de React Native y el doble de `react`.
+ *
+ * El doble de `react` sólo existe para la tabla y para ningún otro archivo del grafo: el resto de
+ * los módulos sigue usando React de verdad.
+ */
+const tablaEnPrueba = {};
+
+/**
+ * Carga la tabla real con sus marcadores, una sola vez por proceso.
+ *
+ * @returns El componente, el doble de `react` y los marcadores de React Native.
+ */
+async function cargarTabla() {
+  tablaEnPrueba.reactNative ??= await import(urlAyudasReactNative);
+  tablaEnPrueba.react ??= await import(urlReactTabla);
+  tablaEnPrueba.modulo ??= await import(urlTablaMembresias);
+
+  return {
+    MembresiasTabla: tablaEnPrueba.modulo.MembresiasTabla,
+    react: tablaEnPrueba.react,
+    reactNative: tablaEnPrueba.reactNative,
+  };
+}
+
+/** Columnas de la tabla de prueba: una fila con nombre, estado y dos acciones. */
+const COLUMNAS_TABLA = [{ titulo: 'Socio', peso: 2 }, { titulo: 'Estado' }];
+
+/** Filas de la tabla de prueba. */
+const FILAS_TABLA = [
+  {
+    id: 'socio-1',
+    nombre: 'Lucía Ramírez',
+    celdas: ['Lucía Ramírez', 'vigente'],
+    acciones: [
+      { etiqueta: 'Renovar', icono: 'renovar', alPresionar() {} },
+      { etiqueta: 'Cobrar', icono: 'cobrar', alPresionar() {} },
+    ],
+  },
+];
+
+/**
+ * Dibuja la tabla como una pasada de render del montaje actual.
+ *
+ * @param {object} tabla - Componente y doble de `react` cargados.
+ * @returns {unknown} El árbol de elementos de la tabla.
+ */
+function dibujarTabla(tabla) {
+  return tabla.react.renderizar(tabla.MembresiasTabla, {
+    alAnterior() {},
+    alSiguiente() {},
+    columnas: COLUMNAS_TABLA,
+    filas: FILAS_TABLA,
+    hayPaginaAnterior: false,
+    hayPaginaSiguiente: false,
+    pagina: 0,
+  });
+}
+
+/**
+ * Recorre un árbol de elementos y devuelve todos sus elementos, en el orden en que se dibujan.
+ *
+ * @param {unknown} arbol - Árbol de la tabla.
+ * @returns {import('react').ReactElement[]} Los elementos encontrados.
+ */
+function elementosDelArbol(arbol) {
+  const encontrados = [];
+
+  /**
+   * Recorre un nodo y sus hijos.
+   *
+   * @param {unknown} nodo - Elemento, lista o texto.
+   */
+  function visitar(nodo) {
+    if (Array.isArray(nodo)) {
+      nodo.forEach(visitar);
+      return;
+    }
+
+    if (!isValidElement(nodo)) {
+      return;
+    }
+
+    encontrados.push(nodo);
+    visitar(nodo.props?.children);
+  }
+
+  visitar(arbol);
+
+  return encontrados;
+}
+
+/**
+ * Devuelve el disparador de acciones de la única fila de la tabla.
+ *
+ * @param {unknown} arbol - Árbol de la tabla.
+ * @returns {import('react').ReactElement} El disparador de la fila.
+ */
+function disparadorDeAcciones(arbol) {
+  const encontrados = elementosDelArbol(arbol).filter(
+    (nodo) =>
+      nodo.props?.accessibilityLabel === 'Acciones de Lucía Ramírez' &&
+      nodo.props?.accessibilityRole === 'button',
+  );
+
+  assert.equal(encontrados.length, 1, 'la fila dibuja un solo disparador de acciones');
+
+  return encontrados[0];
+}
+
+/**
+ * Devuelve los paneles de acciones abiertos en el árbol.
+ *
+ * @param {unknown} arbol - Árbol de la tabla.
+ * @returns {import('react').ReactElement[]} Los menús de fila dibujados.
+ */
+function menusAbiertos(arbol) {
+  return elementosDelArbol(arbol).filter((nodo) => nodo.props?.accessibilityRole === 'menu');
+}
+
+test('el disparador de acciones anuncia que despliega un menú y si está abierto', async () => {
+  const tabla = await cargarTabla();
+
+  tabla.react.reiniciarMontaje();
+
+  let arbol = dibujarTabla(tabla);
+  let disparador = disparadorDeAcciones(arbol);
+
+  assert.equal(
+    disparador.props['aria-haspopup'],
+    'menu',
+    'el disparador dice que despliega un menú',
+  );
+  assert.equal(
+    disparador.props['aria-expanded'],
+    false,
+    'cerrado, el disparador anuncia que el menú no está abierto',
+  );
+  assert.equal(
+    disparador.props.accessibilityState?.expanded,
+    false,
+    'en móvil el estado nativo también arranca cerrado',
+  );
+  assert.equal(
+    disparador.props.accessibilityHint,
+    'Abre las acciones de la fila',
+    'el disparador conserva su ayuda accesible',
+  );
+  assert.equal(
+    disparador.props.accessibilityLabel,
+    'Acciones de Lucía Ramírez',
+    'el disparador mantiene el nombre de la fila en su etiqueta',
+  );
+
+  const [objetivo] = disparador.props.style({ pressed: false });
+
+  assert.deepEqual(
+    { alto: objetivo.height, ancho: objetivo.width },
+    { alto: 44, ancho: 44 },
+    'el disparador conserva su objetivo táctil de 44 por 44',
+  );
+
+  disparador.props.onPress();
+
+  arbol = dibujarTabla(tabla);
+  disparador = disparadorDeAcciones(arbol);
+
+  assert.equal(
+    disparador.props['aria-expanded'],
+    true,
+    'abierto, el disparador anuncia que el menú está desplegado',
+  );
+  assert.equal(
+    disparador.props.accessibilityState?.expanded,
+    true,
+    'en móvil el estado nativo sigue al menú abierto',
+  );
+
+  const menus = menusAbiertos(arbol);
+
+  assert.equal(menus.length, 1, 'el menú abierto se dibuja como menú de la fila');
+  assert.equal(
+    elementosDelArbol(arbol).filter((nodo) => nodo.props?.accessibilityRole === 'menuitem').length,
+    2,
+    'cada acción del menú sigue siendo una opción del menú',
+  );
+  assert.deepEqual(
+    menus[0].props.style.map((estilo) => ({
+      anclaje: estilo.position,
+      derecha: estilo.right,
+      arriba: estilo.top,
+    })),
+    [
+      { anclaje: 'absolute', derecha: 0, arriba: undefined },
+      { anclaje: undefined, derecha: undefined, arriba: 46 },
+    ],
+    'el menú sigue anclado al borde derecho del disparador, sin empujar la tabla',
+  );
+
+  disparador.props.onPress();
+
+  arbol = dibujarTabla(tabla);
+
+  assert.equal(
+    disparadorDeAcciones(arbol).props['aria-expanded'],
+    false,
+    'al volver a tocar los tres puntos, el disparador anuncia que el menú se cerró',
+  );
+  assert.equal(menusAbiertos(arbol).length, 0, 'el menú cerrado no queda dibujado');
 });
