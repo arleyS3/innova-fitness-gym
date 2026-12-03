@@ -214,6 +214,8 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
 
 - Muestra **una semana de sesiones en tabla**, de lunes a domingo, con un solo encabezado de
   columnas —hora, clase, sala, instructor, estado, cupos y acciones— y un grupo por día debajo.
+  La ranura de acciones mide 56 px, así que no dibuja la palabra «ACCIONES» —se partiría al
+  medio— y conserva `Acciones` como nombre accesible, igual que Equipo.
   Arranca en la semana actual: las flechas del `SelectorFecha` mueven la semana y «Hoy» vuelve a
   la actual. Los días sin sesiones se omiten; el día de hoy se dibuja siempre, y si no tiene
   sesiones dice «Hoy no hay sesiones programadas».
@@ -231,10 +233,16 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
   sesiones no ofrecen acciones: la tabla no muta el pasado.
 - En pantallas angostas las columnas se apilan dentro de la fila —hora, clase, sala e instructor,
   estado y cupos—: la tabla nunca pide desplazamiento horizontal.
-- Cada fila ofrece sus acciones en un **menú de tres puntos**, con el nombre de la clase en la
-  cabecera de la hoja y una acción por línea con su icono y su texto: **Editar**, **Abrir cupos**
-  (solo con la capacidad) y **Cancelar sesión**. Elegir una acción cierra el menú antes de abrir su
-  formulario.
+- Cada fila ofrece sus acciones en un **menú de tres puntos** que se despliega **anclado al botón
+  de su fila**, igual que el de Clases: no es un modal ni una hoja, sino un panel junto al
+  disparador con el nombre de la clase en su cabecera y una acción por línea con su icono y su
+  texto: **Editar**, **Abrir cupos** (solo con la capacidad) y **Cancelar sesión**. El panel se
+  cierra al tocar fuera, con Escape o al elegir una acción —y en ese caso se cierra antes de abrir
+  el formulario o el diálogo que corresponda—, devuelve el foco al disparador y, si la fila está tan
+  abajo que el borde inferior lo recortaría, se abre hacia arriba. En pantallas angostas sigue
+  anclado a la columna de acciones, así que se alcanza sin desplazamiento horizontal. El panel se
+  dibuja sobre la **superficie elevada opaca** del tema —no un velo: la tabla de atrás no se lee a
+  través— y la fila abierta, con su banda de día, pasa por encima de las demás filas.
 - **Editar** (cupo, sala e instructor) y **Abrir cupos** se abren en una capa modal con la
   geometría del diálogo del sistema (`AgendaModalFormulario`, extensión local de la agenda
   mientras sea la única que edita una fila así), con los errores de validación y el rechazo del
@@ -258,6 +266,18 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
   por URL, recarga o llegada desde otra pantalla— se reemplaza por la agenda en la semana que
   lleva la ruta, y sin ese parámetro cae en la semana actual, que es la que la agenda muestra por
   defecto.
+- El alta **reparte sus campos en columnas**: clase e instructor comparten la primera fila, fecha,
+  hora y duración la segunda, y sala y cupo la tercera; la repetición con sus días y su corte, la
+  vista previa y la acción principal van debajo, a lo ancho. Las filas se envuelven solas, así que
+  en pantalla angosta cada campo baja a su propia línea en el mismo orden de lectura y nada
+  desborda el ancho. La tarjeta topa en 880 px y la lista de cada selector en cuatro filas.
+- Clase e instructor se eligen en un **selector buscable** (`SelectorBuscable`, extensión local del
+  alta): un filtro con su propio nombre accesible —«Filtrar clase», «Filtrar instructor»— y una
+  lista acotada con scroll propio, para que un catálogo largo o un equipo grande no empujen el
+  resto del formulario fuera de la pantalla. El filtro compara como el resto del panel
+  (`normalizarBusqueda`: sin acentos ni mayúsculas) sobre el nombre y el código de la clase;
+  vaciarlo devuelve la lista completa, la opción elegida se anuncia como seleccionada y, si nada
+  coincide, el mensaje conserva la consulta escrita para poder corregirla.
 - La tabla y el alta **comparten la guarda del módulo**: el armazón del panel asocia la ruta del
   alta al módulo de agenda, así que una cuenta sin agenda no entra por URL. Las mutaciones no se
   movieron: crear vive en el alta; editar, abrir cupos y cancelar siguen en la agenda con sus
@@ -524,3 +544,13 @@ Reglas que el panel respeta y que conviene revisar antes de agregar una pantalla
 - **Comentarios**: bloque `/** */` en toda exportación (componentes, hooks, claves de consulta y
   funciones de dominio), con `@param` por campo cuando recibe un objeto. Los comentarios dentro
   del cuerpo explican el _por qué_ de una decisión, no lo que el código ya dice.
+- **Foco de los campos**: el anillo sale de `src/theme/focoWeb.ts`, se inyecta una vez al arrancar
+  y se dibuja **por fuera** del campo (2 px de acento con 2 px de separación y un halo suave),
+  porque el borde del campo queda para el estado de error. La excepción son los cuerpos
+  desplazables de los diálogos —el de editar plan y el de cobro de membresía en Membresías—: el
+  `ScrollView` del diálogo recorta lo que se sale de su caja y el relleno de 24 px vive en su
+  contenido, así que el anillo exterior se cortaba arriba y abajo apenas el formulario se
+  desplazaba. Esos cuerpos se marcan con `dataSet={{ focoEnScrollModal: 'true' }}` y ahí el anillo
+  se dibuja **hacia adentro** (`outline-offset` negativo y halo como sombra interna), sin depender
+  del espacio de afuera. Fuera de esos cuerpos el foco no cambió. Un diálogo nuevo con formulario
+  desplazable lleva la misma marca; el campo conserva relleno, radio y borde.
