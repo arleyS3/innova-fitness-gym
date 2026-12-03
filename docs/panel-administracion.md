@@ -199,7 +199,27 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
 
 ## Membresías
 
+Las dos listas del panel —planes y socios— comparten la misma forma: una tarjeta con el buscador
+y las acciones arriba, y otra tarjeta con la tabla debajo. Cada fila termina en **tres puntos**
+que abren su menú de acciones; cada acción del menú lleva su icono y su texto, porque dentro de un
+menú un icono suelto no dice nada. El pie de la tabla ofrece **«Anterior» y «Siguiente»** y dice
+en qué página está: cuando la lista no conoce el total, no lo inventa.
+
+En pantallas angostas la tabla esconde las columnas de detalle (plan y vencimiento en socios,
+período y beneficios en planes) y ese detalle pasa debajo del nombre, así el nombre, el estado y
+las acciones quedan siempre a la vista.
+
 ### Planes
+
+La tabla muestra nombre, precio, período, cantidad de beneficios y estado. El buscador filtra por
+nombre o código sin distinguir tildes ni mayúsculas, y el catálogo se pagina **en el cliente** de
+diez en diez: son decenas de planes, no miles, así que no hace falta una consulta paginada. El
+botón **«Nuevo plan»** vive en la tarjeta del buscador, junto al filtro.
+
+Editar un plan abre un **modal centrado** con el mismo formulario (nombre, precio, meses,
+beneficios y disponibilidad); no hay panel al costado. Al guardar, la página elegida se conserva
+y se recorta al rango vigente del catálogo, así crear o filtrar nunca deja la tabla en una página
+vacía.
 
 Precio en soles con hasta dos decimales, período de 1 a 36 meses y beneficios escritos uno por
 línea (hasta 10, de 120 caracteres cada uno). La moneda la fija el servidor en `PEN`.
@@ -216,9 +236,30 @@ La lista sale de `public.listar_socios_membresia()`, una función del servidor q
 `cobrar_membresia` y devuelve solo lo necesario: nombre visible, plan, estado y último día
 cubierto.
 
+La tabla muestra socio, plan, vencimiento y estado. El **buscador** va por nombre o correo, como el
+buscador de Equipo: se escribe en el campo y se aplica con el botón **«Buscar»** o con **Enter**.
+Escribir no consulta la base —cada búsqueda pide una página de 50 socios—, así que la lista sigue
+mostrando el resultado anterior hasta que la búsqueda se aplica, y recién ahí vuelve a la primera
+página. El paginador pide **50 socios por página** a la base, con el desplazamiento de la página
+elegida, y una fila de más para saber si queda página siguiente. El cobro conserva la página que el
+mostrador está mirando: al registrar el pago solo se refrescan las consultas de socios. La pestaña
+de **Planes**, que se queda en decenas, sigue filtrando mientras se escribe.
+
+La acción de la fila se rotula según el estado real del socio: **«Activar membresía»** cuando nunca
+tuvo una, **«Renovar»** con la membresía vigente y **«Reactivar»** cuando ya venció. Renovar no se
+restringe por días restantes: se puede renovar el primer día del período y el servidor encadena el
+período nuevo al último día cubierto. Las tres acciones abren el mismo diálogo centrado.
+
+Las membresías que vencen **dentro de los próximos siete días de Lima** —la misma ventana de la
+cola de Hoy— muestran el aviso `Vence hoy`, `Vence mañana` o `Vence en N días` junto al
+vencimiento; en pantallas angostas el aviso viaja con el detalle de la fila. El aviso es solo
+información: no bloquea la renovación ni cambia el monto.
+
 Los socios que nunca tuvieron una membresía aparecen como `sin membresía`, así se les puede
-cobrar la primera. El personal (cualquier cuenta con fila en `roles_personal`) queda fuera del
-listado.
+cobrar la primera. Quien tiene membresía **y además** un rol de staff aparece en la lista; las
+cuentas solo-staff, sin ninguna membresía, siguen afuera. La lista y su conteo usan el mismo
+criterio (`listar_socios_membresia` y `contar_socios_membresia`); la pantalla todavía no pide el
+conteo, así que el pie no muestra un total.
 
 ### Cobro
 
@@ -230,6 +271,16 @@ El cobro usa `public.registrar_membresia_y_pago(...)`, que en una sola transacci
 4. Toma un bloqueo por socio para que dos cobros simultáneos no se solapen.
 
 Métodos aceptados por la base: `efectivo`, `transferencia`, `tarjeta`, `otro`.
+
+Antes de confirmar, el diálogo **muestra el período que va a quedar cubierto** sin cobrar nada:
+las fechas exactas y cuántos días cubre. Las fechas salen del último día cubierto que expone
+`listar_socios_membresia()` y del día de Lima, con el mismo cálculo de la RPC: el período empieza
+el día siguiente al último cubierto —o hoy si ya venció— y termina al sumar los meses del plan con
+el recorte de mes calendario de Postgres (el 31 de enero más un mes es el 28 de febrero, y el 29 de
+febrero más doce meses es el 28 de febrero del año siguiente). Los días cuentan el primero y el
+último, porque la membresía cubre los dos extremos. La acción se llama **«Registrar pago»** y es la
+única que escribe: abrir el diálogo, cambiar de plan o mirar la vista previa no dispara ningún
+cobro automático.
 
 El panel no escribe montos a mano: el total sale del plan elegido, así no hay forma de cobrar
 menos que el precio sin que el servidor lo rechace.
@@ -284,6 +335,11 @@ en [Panel de gestión: pruebas manuales](./panel-gestion-pruebas.md).
 
 ## Límites actuales
 
+- El menú de acciones de cada socio ofrece **«Activar membresía»**, **«Renovar»** o
+  **«Reactivar»** —las tres abren el mismo cobro— y no hay **«Anular»**. La base no tiene una
+  operación que deshaga una membresía o su pago, y decidir si corresponde anular, devolver o
+  revertir el cobro es una decisión de producto. Hasta que exista, el panel no muestra una acción
+  apagada que no hace nada.
 - La repetición no excluye feriados: si el gimnasio cierra un día, hay que cancelar esa sesión a mano.
 - Las cifras de Hoy alcanzan lo que el panel ya lee —la agenda del día y la lista de socios del
   mostrador—: los inscritos por sesión y los ingresos del día todavía no se muestran.
@@ -305,16 +361,18 @@ Medido en el proyecto hospedado el 25 de noviembre de 2026: 3 socios, 5 clases, 
 29 reservas, 19 asistencias, 2 membresías, 4 cuentas de equipo. Nada está cerca de cien, pero
 lo que crece con el gimnasio no es el catálogo.
 
-| Lista                                          | Crecimiento esperado | Patrón                                                                                                                                                                           |
-| ---------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Socios                                         | cientos o miles      | **Paginación en base** de 50 en 50 (`listar_socios_membresia(p_desde, p_limite, p_busqueda)`) con `contar_socios_membresia()` para el total, y lista virtualizada en la pantalla |
-| Reservas, asistencias, accesos, notificaciones | cientos por mes      | mismo patrón cuando el volumen lo pida: página en base y virtualización                                                                                                          |
-| Clases, planes, sesiones próximas              | decenas              | tabla simple, sin paginar                                                                                                                                                        |
-| Equipo y roles                                 | decenas              | lista simple, sin paginar                                                                                                                                                        |
+| Lista                                          | Crecimiento esperado | Patrón                                                                                                                                              |
+| ---------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Socios                                         | cientos o miles      | **Paginación en base** de 50 en 50 (`listar_socios_membresia(p_desde, p_limite, p_busqueda)`) con paginador «Anterior» y «Siguiente» en la pantalla |
+| Reservas, asistencias, accesos, notificaciones | cientos por mes      | mismo patrón cuando el volumen lo pida: página en base y paginador                                                                                  |
+| Clases, planes, sesiones próximas              | decenas              | tabla simple, paginada en el cliente cuando la lista ya está cargada                                                                                |
+| Equipo y roles                                 | decenas              | lista simple, sin paginar                                                                                                                           |
 
-Membresías ya usa esa paginación: buscador por nombre o correo, 50 socios por página y botón
-«Cargar más» cuando quedan. La lista muestra el total paginado (`3 socios`) sin traer las filas
-restantes, y el código del plan dejó de mostrarse al administrador. Los indicadores giratorios se reemplazaron por el átomo `Esqueleto`, que dibuja
+Membresías ya usa esa paginación: buscador por nombre o correo, 50 socios por página y paginador
+«Anterior» / «Siguiente» con la página en curso. La tabla solo dice en qué página está: el total
+de socios no se muestra porque el panel no pide `contar_socios_membresia()`, y el de planes no se
+inventa. Los planes, que se quedan en decenas, se paginan en el cliente de diez en diez. El
+código del plan dejó de mostrarse al administrador. Los indicadores giratorios se reemplazaron por el átomo `Esqueleto`, que dibuja
 la forma de la lista y respeta la preferencia de menos movimiento. El scroll usa los tokens del
 sistema: pulgar `surfaceOverlay`, pista transparente y radio de píldora, más `color-scheme: dark`
 para que el navegador dibuje sus propios widgets en oscuro.

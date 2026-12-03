@@ -213,6 +213,21 @@ const PANTALLA_MEMBRESIAS = leer(
   'src/features/administracion/screens/PantallaMembresiasAdministracion.tsx',
 );
 
+/**
+ * Trozo de fuente que va de una marca a otra, ya sin espacios repetidos.
+ *
+ * @param {string} codigo - Archivo completo.
+ * @param {string} desde - Marca inicial, incluida.
+ * @param {string} hasta - Marca final, excluida.
+ * @returns {string} El trozo pedido, o vacío si alguna marca no aparece.
+ */
+const tramo = (codigo, desde, hasta) => {
+  const inicio = codigo.indexOf(desde);
+  const fin = codigo.indexOf(hasta, inicio + desde.length);
+
+  return sinEspacios(inicio === -1 || fin === -1 ? '' : codigo.slice(inicio, fin));
+};
+
 /** Bloque de una función de la pantalla, desde su declaración hasta la llave que la cierra. */
 const bloque = (codigo, nombre) =>
   codigo.match(
@@ -226,6 +241,13 @@ const avisoCon = (codigo, texto) =>
     .find((llamada) => llamada.includes(texto)) ?? '';
 
 const ENVIAR_PLAN = bloque(PANTALLA_MEMBRESIAS, 'enviarPlan');
+
+/** Sección de la pestaña de planes, sin las pestañas ni los modales. */
+const SECCION_PLANES = tramo(
+  PANTALLA_MEMBRESIAS,
+  "pestana === 'planes' ?",
+  "pestana === 'socios' ?",
+);
 
 test('guardar un plan avisa el resultado con su nombre y según sea alta o edición', () => {
   const aviso = avisoCon(ENVIAR_PLAN, 'Plan creado');
@@ -286,5 +308,100 @@ test('la pantalla de membresías avisa con el proveedor compartido y no repite e
     pantalla,
     /Elegí un plan para cobrar/,
     'la validación del cobro sigue inline, junto al formulario',
+  );
+});
+
+test('la fila de plan edita desde el menú de tres puntos, con icono y texto', () => {
+  const accion = tramo(
+    tramo(PANTALLA_MEMBRESIAS, 'const filasPlanes', 'return ('),
+    'acciones: [',
+    ']',
+  );
+
+  assert.ok(accion, 'la fila de plan no declara sus acciones');
+  assert.match(accion, /etiqueta: 'Editar'/, 'la acción del menú se lee en español');
+  assert.match(accion, /icono: 'editar'/, 'la acción del menú lleva su icono');
+  assert.match(
+    accion,
+    /alPresionar: \(\) => abrirEdicionPlan\(plan\)/,
+    'el menú abre la edición del plan de la fila',
+  );
+});
+
+test('editar un plan abre un modal centrado y no una columna al costado', () => {
+  const pantalla = sinEspacios(PANTALLA_MEMBRESIAS);
+  const modal = tramo(PANTALLA_MEMBRESIAS, '{formularioPlan ? (', '{cobro ? (');
+
+  assert.ok(!pantalla.includes('columnaFormulario'), 'el formulario ya no vive al costado');
+  assert.ok(!pantalla.includes('cuerpoAncho'), 'la lista dejó de compartir el ancho con un panel');
+  assert.match(modal, /<Modal/, 'el plan se edita en un modal');
+  assert.match(modal, /transparent/, 'el modal deja ver la pantalla de atrás');
+  assert.match(modal, /estilos\.capaModal/, 'el modal se centra sobre la pantalla');
+  assert.match(modal, /accessibilityViewIsModal/, 'el modal se anuncia como modal');
+  assert.match(modal, /\{idPlan \? 'Editar plan' : 'Nuevo plan'\}/, 'el título dice qué se hace');
+  assert.match(modal, /titulo="Guardar"/, 'el modal conserva su acción de guardar');
+  assert.match(modal, /titulo="Cancelar"/, 'el modal conserva su salida sin guardar');
+});
+
+test('los planes se buscan y se paginan en el cliente, de a diez', () => {
+  const pantalla = sinEspacios(PANTALLA_MEMBRESIAS);
+  const planes = SECCION_PLANES;
+
+  assert.match(pantalla, /const FILAS_POR_PAGINA_PLANES = 10;/, 'la página de planes es de diez');
+  assert.match(planes, /Buscar plan/, 'la pestaña de planes tiene su propio buscador');
+  assert.match(
+    planes,
+    /onChangeText=\{\(texto\) => \{ setBusquedaPlanes\(texto\); setPaginaPlanes\(0\); \}\}/,
+    'escribir en el buscador vuelve a la primera página',
+  );
+  assert.match(
+    pantalla,
+    /const paginasPlanes = Math\.ceil\(planesFiltrados\.length \/ FILAS_POR_PAGINA_PLANES\);/,
+    'el total de páginas sale del catálogo ya cargado, no de la base',
+  );
+  assert.match(
+    pantalla,
+    /const totalPaginasPlanes = Math\.max\(1, paginasPlanes\);/,
+    'aun sin planes la tabla muestra una página',
+  );
+  assert.ok(!pantalla.includes('contar_planes'), 'el panel no pide un total de planes al servidor');
+});
+
+test('la búsqueda de planes ignora tildes y mayúsculas y mira nombre y código', () => {
+  const normalizar = tramo(PANTALLA_MEMBRESIAS, 'function normalizar', '\n}');
+  const filtrar = tramo(PANTALLA_MEMBRESIAS, 'function filtrarPlanes', '\n}');
+
+  assert.match(normalizar, /normalize\('NFD'\)/, 'la búsqueda quita las tildes');
+  assert.match(normalizar, /toLowerCase\(\)/, 'la búsqueda ignora las mayúsculas');
+  assert.match(filtrar, /normalizar\(plan\.nombre\)/, 'se busca por nombre');
+  assert.match(filtrar, /normalizar\(plan\.codigo\)/, 'se busca también por código');
+});
+
+test('guardar un plan conserva la página y la deja siempre válida', () => {
+  const enviar = sinEspacios(ENVIAR_PLAN);
+
+  assert.ok(!enviar.includes('setPaginaPlanes'), 'guardar no reinicia la página elegida');
+  assert.match(
+    sinEspacios(PANTALLA_MEMBRESIAS),
+    /const paginaPlanesValida = Math\.min\(paginaPlanes, totalPaginasPlanes - 1\)/,
+    'la página pedida se recorta al rango del catálogo vigente',
+  );
+});
+
+test('los planes siguen buscando mientras se escribe, sin botón Buscar', () => {
+  const planes = sinEspacios(SECCION_PLANES);
+
+  assert.match(
+    planes,
+    /onChangeText=\{\(texto\) => \{ setBusquedaPlanes\(texto\); setPaginaPlanes\(0\); \}\}/,
+    'el buscador de planes conserva su búsqueda al escribir',
+  );
+  assert.ok(
+    !planes.includes('aplicarBusquedaSocios'),
+    'la pestaña de planes no usa el buscador de socios',
+  );
+  assert.ok(
+    !planes.includes('Buscar socios'),
+    'la pestaña de planes no muestra el botón de socios',
   );
 });

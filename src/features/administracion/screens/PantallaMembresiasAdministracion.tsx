@@ -1,30 +1,53 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
-import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
+import { MembresiasTabla, type ColumnaTabla, type FilaTabla } from '../components/MembresiasTabla';
 import type { Plan } from '../domain/Plan';
 import type { MetodoPago, SocioMembresia } from '../domain/SocioMembresia';
+import {
+  accionMembresiaSocio,
+  avisoVencimiento,
+  fechaEnPalabras,
+  periodoProximo,
+} from '../domain/renovacionSocio';
 import type { CampoPlan } from '../domain/validacionPlan';
 import { codigoDesdeNombre, validarPlan } from '../domain/validacionPlan';
 import { useGuardarPlan, usePlanesAdministracion } from '../hooks/usePlanesAdministracion';
 import { useCobrarMembresia } from '../hooks/useSociosMembresia';
 import { useSociosPaginados } from '../hooks/useSociosPaginados';
 
-/** Ancho a partir del cual el panel muestra las listas y el formulario en dos columnas. */
-const ANCHO_DOS_COLUMNAS = 900;
+/** Filas de planes por página: el catálogo se queda en decenas, así que se pagina en el cliente. */
+const FILAS_POR_PAGINA_PLANES = 10;
 
 const METODOS: { valor: MetodoPago; etiqueta: string }[] = [
   { valor: 'efectivo', etiqueta: 'Efectivo' },
   { valor: 'transferencia', etiqueta: 'Transferencia' },
   { valor: 'tarjeta', etiqueta: 'Tarjeta' },
   { valor: 'otro', etiqueta: 'Otro' },
+];
+
+/** Columnas de la tabla de socios; en pantallas angostas quedan nombre, estado y acciones. */
+const COLUMNAS_SOCIOS: ColumnaTabla[] = [
+  { titulo: 'Socio', peso: 2.4 },
+  { titulo: 'Plan', peso: 1.2, ocultaEnAngosto: true },
+  { titulo: 'Vence', peso: 1, ocultaEnAngosto: true },
+  { titulo: 'Estado', peso: 0.9 },
+];
+
+/** Columnas de la tabla de planes, con el precio y el período a la vista. */
+const COLUMNAS_PLANES: ColumnaTabla[] = [
+  { titulo: 'Plan', peso: 2.2 },
+  { titulo: 'Precio', peso: 0.9, alineacion: 'derecha' },
+  { titulo: 'Período', peso: 0.9, ocultaEnAngosto: true },
+  { titulo: 'Beneficios', peso: 0.8, alineacion: 'derecha', ocultaEnAngosto: true },
+  { titulo: 'Estado', peso: 0.8 },
 ];
 
 type FormularioPlan = {
@@ -55,26 +78,80 @@ function formatearPrecio(precio: number): string {
 }
 
 /**
+ * Normaliza un texto para buscarlo sin distinguir tildes ni mayúsculas.
+ *
+ * @param texto - Texto escrito en el buscador.
+ * @returns El texto comparable.
+ */
+function normalizar(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+/**
+ * Filtra el catálogo de planes por nombre o código.
+ *
+ * @param planes - Catálogo leído del servidor.
+ * @param busqueda - Texto escrito en el buscador; vacío devuelve el catálogo completo.
+ * @returns Los planes que coinciden, en el orden del catálogo.
+ */
+function filtrarPlanes(planes: Plan[], busqueda: string): Plan[] {
+  const texto = normalizar(busqueda.trim());
+
+  if (texto === '') {
+    return planes;
+  }
+
+  return planes.filter(
+    (plan) => normalizar(plan.nombre).includes(texto) || normalizar(plan.codigo).includes(texto),
+  );
+}
+
+/** Período de un plan en palabras, para la tabla. */
+function periodoEnPalabras(periodoMeses: number): string {
+  return periodoMeses === 1 ? 'mensual' : `${periodoMeses} meses`;
+}
+
+/**
  * Panel de administración de membresías.
  *
- * Reúne los planes del catálogo y los socios con el estado de su membresía. El cobro se
- * registra con la operación del servidor `registrar_membresia_y_pago`, que extiende la
- * membresía desde el último día cubierto y deja el pago en el historial.
+ * Reúne los planes del catálogo y los socios con el estado de su membresía, cada lista con su
+ * propio buscador y su tabla. Los socios se paginan en la base de 50 en 50; los planes, que se
+ * quedan en decenas, se paginan en el cliente. Editar un plan y cobrar una membresía se hacen en
+ * un modal centrado, para que el formulario no le robe ancho a la lista.
+ *
+ * El cobro se registra con la operación del servidor `registrar_membresia_y_pago`, que extiende la
+ * membresía desde el último día cubierto y deja el pago en el historial. Cada socio trae el rótulo
+ * que le corresponde —«Activar membresía», «Renovar» o «Reactivar»— y el aviso de vencimiento
+ * próximo; el diálogo muestra el período que va a quedar cubierto antes de que nadie confirme el
+ * pago.
+ *
+ * El buscador de socios se aplica con su botón **Buscar** o con Enter: escribir no consulta la base,
+ * porque cada búsqueda pide una página de 50 socios. El buscador de planes, que son decenas,
+ * sigue filtrando mientras se escribe.
  *
  * @returns La pantalla de membresías del panel administrativo.
  */
 export function PantallaMembresiasAdministracion() {
   const margenes = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
 
   const planes = usePlanesAdministracion();
   const guardarPlan = useGuardarPlan();
   const [pestana, setPestana] = useState<'planes' | 'socios'>('socios');
-  const [busqueda, setBusqueda] = useState('');
-  const socios = useSociosPaginados(busqueda);
+  const [busquedaSocios, setBusquedaSocios] = useState('');
+  const [borradorSocios, setBorradorSocios] = useState('');
+  const [paginaSocios, setPaginaSocios] = useState(0);
+  const [busquedaPlanes, setBusquedaPlanes] = useState('');
+  const [paginaPlanes, setPaginaPlanes] = useState(0);
+  const socios = useSociosPaginados(busquedaSocios, paginaSocios);
   const cobrar = useCobrarMembresia();
   const { avisar } = useAvisos();
+
+  // El rótulo de cada acción y el aviso de vencimiento se miden con el reloj de Lima en cada
+  // dibujo: con la pantalla abierta, el día que manda es el de hoy y no el de la apertura.
+  const ahora = new Date();
 
   const [formularioPlan, setFormularioPlan] = useState<FormularioPlan | null>(null);
   const [idPlan, setIdPlan] = useState<string | null>(null);
@@ -90,6 +167,19 @@ export function PantallaMembresiasAdministracion() {
     setErroresPlan({});
     setErrorPlan(null);
     setErrorCobro(null);
+  };
+
+  // Escribir no consulta la base: una página pide 50 socios y no se busca a medio nombre. La
+  // búsqueda se aplica con el botón Buscar o con Enter, y solo entonces vuelve a la primera página.
+  const aplicarBusquedaSocios = () => {
+    const texto = borradorSocios.trim();
+
+    if (texto === busquedaSocios) {
+      return;
+    }
+
+    setBusquedaSocios(texto);
+    setPaginaSocios(0);
   };
 
   const abrirNuevoPlan = () => {
@@ -199,6 +289,94 @@ export function PantallaMembresiasAdministracion() {
 
   const planesActivos = (planes.data ?? []).filter((plan) => plan.activo);
   const planElegido = planes.data?.find((plan) => plan.id === cobro?.planId) ?? null;
+  const accionCobro = cobro ? accionMembresiaSocio(cobro.socio, ahora) : null;
+  const avisoCobro = cobro ? avisoVencimiento(cobro.socio, ahora) : null;
+  const periodoCobro =
+    cobro && planElegido ? periodoProximo(cobro.socio, planElegido.periodoMeses, ahora) : null;
+  const periodoTexto = periodoCobro
+    ? `Del ${fechaEnPalabras(periodoCobro.inicio)} al ${fechaEnPalabras(periodoCobro.fin)}`
+    : null;
+
+  // El catálogo se pagina en el cliente: son decenas de planes, no miles. La página pedida se
+  // recorta al rango vigente para que crear o filtrar no deje la tabla en una página vacía.
+  const planesFiltrados = useMemo(
+    () => filtrarPlanes(planes.data ?? [], busquedaPlanes),
+    [planes.data, busquedaPlanes],
+  );
+  const paginasPlanes = Math.ceil(planesFiltrados.length / FILAS_POR_PAGINA_PLANES);
+  const totalPaginasPlanes = Math.max(1, paginasPlanes);
+  const paginaPlanesValida = Math.min(paginaPlanes, totalPaginasPlanes - 1);
+  const planesPagina = planesFiltrados.slice(
+    paginaPlanesValida * FILAS_POR_PAGINA_PLANES,
+    (paginaPlanesValida + 1) * FILAS_POR_PAGINA_PLANES,
+  );
+
+  const filasPlanes: FilaTabla[] = planesPagina.map((plan) => ({
+    id: plan.id,
+    nombre: plan.nombre,
+    detalle: `${formatearPrecio(plan.precio)} · ${periodoEnPalabras(plan.periodoMeses)}`,
+    celdas: [
+      <Text key="nombre" style={estilos.nombreFila}>
+        {plan.nombre}
+      </Text>,
+      <Text key="precio" style={estilos.precio}>
+        {formatearPrecio(plan.precio)}
+      </Text>,
+      <Text key="periodo" style={estilos.metaFila}>
+        {periodoEnPalabras(plan.periodoMeses)}
+      </Text>,
+      <Text key="beneficios" style={estilos.metaFila}>
+        {plan.beneficios.length} beneficios
+      </Text>,
+      <Text key="estado" style={plan.activo ? estilos.estadoActiva : estilos.estadoInactiva}>
+        {plan.activo ? 'Activo' : 'Inactivo'}
+      </Text>,
+    ],
+    acciones: [{ etiqueta: 'Editar', icono: 'editar', alPresionar: () => abrirEdicionPlan(plan) }],
+  }));
+
+  const filasSocios: FilaTabla[] = socios.socios.map((socio) => {
+    const accionSocio = accionMembresiaSocio(socio, ahora);
+    const avisoSocio = avisoVencimiento(socio, ahora);
+    const detalleBase = socio.plan
+      ? `${socio.plan} · hasta ${socio.vigenteHasta ?? '—'}`
+      : 'Sin membresía';
+
+    return {
+      id: socio.userId,
+      nombre: socio.nombre,
+      detalle: avisoSocio ? `${detalleBase} · ${avisoSocio.texto}` : detalleBase,
+      celdas: [
+        <Text key="nombre" style={estilos.nombreFila}>
+          {socio.nombre}
+        </Text>,
+        <Text key="plan" style={estilos.metaFila}>
+          {socio.plan ?? 'Sin membresía'}
+        </Text>,
+        <View key="vence" style={estilos.celdaVence}>
+          <Text style={estilos.metaFila}>{socio.vigenteHasta ?? '—'}</Text>
+          {avisoSocio ? <Text style={estilos.avisoVencimiento}>{avisoSocio.texto}</Text> : null}
+        </View>,
+        <Text
+          key="estado"
+          style={[
+            estilos.estadoSocio,
+            socio.estado === 'vigente' && estilos.estadoActiva,
+            socio.estado === 'vencida' && estilos.estadoVencida,
+          ]}
+        >
+          {socio.estado}
+        </Text>,
+      ],
+      acciones: [
+        {
+          etiqueta: accionSocio.etiqueta,
+          icono: accionSocio.tipo === 'activar' ? 'cobrar' : 'renovar',
+          alPresionar: () => abrirCobro(socio),
+        },
+      ],
+    };
+  });
 
   return (
     <ScrollView
@@ -218,13 +396,6 @@ export function PantallaMembresiasAdministracion() {
             Planes del gimnasio y estado de cada socio. Los cobros se registran en mostrador.
           </Text>
         </View>
-        {pestana === 'planes' ? (
-          <Boton
-            etiquetaAccesible="Crear un plan"
-            alPresionar={abrirNuevoPlan}
-            titulo="Nuevo plan"
-          />
-        ) : null}
       </View>
 
       <View accessibilityRole="tablist" style={estilos.pestanas}>
@@ -253,304 +424,398 @@ export function PantallaMembresiasAdministracion() {
         })}
       </View>
 
-      <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
-        <View style={estilos.columnaLista}>
-          {pestana === 'planes' ? (
-            <>
-              <View style={estilos.filaSecundaria}>
-                <Text style={estilos.subtitulo}>Planes</Text>
-                <Text style={estilos.contador}>
-                  {planes.data ? `${planes.data.length} planes` : ''}
-                </Text>
-              </View>
+      {pestana === 'planes' ? (
+        <>
+          <View style={estilos.contenedorBusqueda}>
+            <View style={estilos.campoBusqueda}>
+              <Campo
+                etiqueta="Buscar plan"
+                onChangeText={(texto) => {
+                  setBusquedaPlanes(texto);
+                  setPaginaPlanes(0);
+                }}
+                placeholder="Nombre o código"
+                value={busquedaPlanes}
+              />
+            </View>
+            <Boton
+              etiquetaAccesible="Crear un plan"
+              alPresionar={abrirNuevoPlan}
+              estilo={estilos.accionBusqueda}
+              titulo="Nuevo plan"
+            />
+          </View>
 
-              {planes.isPending ? (
-                // El alto es el `minHeight` de `estilos.fila`: la lista no crece al llegar.
-                <Esqueleto altoFila={64} etiqueta="Cargando planes" filas={4} />
-              ) : null}
+          <View style={estilos.contenedorTabla}>
+            <View style={estilos.filaSecundaria}>
+              <Text style={estilos.subtitulo}>Planes</Text>
+              <Text style={estilos.contador}>
+                {planes.data ? `${planesFiltrados.length} de ${planes.data.length} planes` : ''}
+              </Text>
+            </View>
 
-              {planes.error ? (
-                <View style={estilos.bloqueError}>
-                  <Text style={estilos.errorGeneral}>No se pudieron leer los planes</Text>
-                  <Text style={estilos.detalleError}>{planes.error.message}</Text>
-                  <Boton
-                    alPresionar={() => void planes.refetch()}
-                    titulo="Reintentar"
-                    variante="secundario"
-                  />
-                </View>
-              ) : null}
+            {planes.isPending ? (
+              // El alto es el `minHeight` de `estilos.fila`: la lista no crece al llegar.
+              <Esqueleto altoFila={64} etiqueta="Cargando planes" filas={4} />
+            ) : null}
 
-              {planes.data?.length === 0 ? (
-                <Text style={estilos.vacio}>Todavía no hay planes. Creá el primero.</Text>
-              ) : null}
-
-              {planes.data?.map((plan) => (
-                <Pressable
-                  accessibilityLabel={`Editar plan ${plan.nombre}`}
-                  accessibilityRole="button"
-                  key={plan.id}
-                  onPress={() => abrirEdicionPlan(plan)}
-                  style={({ pressed }) => [estilos.fila, pressed && estilos.filaPresionada]}
-                >
-                  <View style={estilos.filaPrincipal}>
-                    <Text style={estilos.nombreFila}>{plan.nombre}</Text>
-                    <Text style={estilos.metaFila}>
-                      {plan.periodoMeses === 1 ? 'mensual' : `${plan.periodoMeses} meses`}
-                      {plan.beneficios.length > 0 ? ` · ${plan.beneficios.length} beneficios` : ''}
-                    </Text>
-                  </View>
-                  <View style={estilos.filaDerecha}>
-                    <Text style={estilos.precio}>{formatearPrecio(plan.precio)}</Text>
-                    <Text style={plan.activo ? estilos.estadoActiva : estilos.estadoInactiva}>
-                      {plan.activo ? 'Activo' : 'Inactivo'}
-                    </Text>
-                  </View>
-                </Pressable>
-              ))}
-            </>
-          ) : null}
-
-          {pestana === 'socios' ? (
-            <>
-              <View style={estilos.filaSecundaria}>
-                <Text style={estilos.subtitulo}>Socios</Text>
-                <Text style={estilos.contador}>
-                  {socios.cargando
-                    ? ''
-                    : `${socios.socios.length}${socios.hayMas ? '+' : ''} socios`}
-                </Text>
-              </View>
-
-              {socios.cargando ? (
-                // Misma fila de 64 px que los planes de la otra pestaña.
-                <Esqueleto altoFila={64} etiqueta="Cargando socios" filas={4} />
-              ) : null}
-
-              <View style={estilos.buscadorFila}>
-                <Campo
-                  etiqueta="Buscar socio"
-                  onChangeText={setBusqueda}
-                  placeholder="Nombre o correo"
-                  value={busqueda}
+            {planes.error ? (
+              <View style={estilos.bloqueError}>
+                <Text style={estilos.errorGeneral}>No se pudieron leer los planes</Text>
+                <Text style={estilos.detalleError}>{planes.error.message}</Text>
+                <Boton
+                  alPresionar={() => void planes.refetch()}
+                  titulo="Reintentar"
+                  variante="secundario"
                 />
               </View>
+            ) : null}
 
-              {socios.error ? (
-                <View style={estilos.bloqueError}>
-                  <Text style={estilos.errorGeneral}>No se pudieron leer los socios</Text>
-                  <Text style={estilos.detalleError}>{socios.error.message}</Text>
-                  <Boton
-                    alPresionar={() => void socios.recargar()}
-                    titulo="Reintentar"
-                    variante="secundario"
-                  />
+            {!planes.isPending && planes.error === null && planesFiltrados.length === 0 ? (
+              <Text style={estilos.vacio}>
+                {busquedaPlanes.trim() === ''
+                  ? 'Todavía no hay planes. Creá el primero.'
+                  : 'Ningún plan coincide con la búsqueda.'}
+              </Text>
+            ) : null}
+
+            <MembresiasTabla
+              alAnterior={() => setPaginaPlanes(Math.max(0, paginaPlanesValida - 1))}
+              alSiguiente={() => setPaginaPlanes(paginaPlanesValida + 1)}
+              columnas={COLUMNAS_PLANES}
+              filas={filasPlanes}
+              hayPaginaAnterior={paginaPlanesValida > 0}
+              hayPaginaSiguiente={paginaPlanesValida < totalPaginasPlanes - 1}
+              pagina={paginaPlanesValida}
+            />
+          </View>
+        </>
+      ) : null}
+
+      {pestana === 'socios' ? (
+        <>
+          <View style={estilos.contenedorBusqueda}>
+            <View style={estilos.campoBusqueda}>
+              <View style={estilos.grupoBusqueda}>
+                <Text style={estilos.etiquetaCampo}>Buscar socio</Text>
+                {/* El buscador no usa `Campo` porque necesita `onSubmitEditing` para que Enter
+                    busque, y el átomo compartido no reenvía esa prop. */}
+                <TextInput
+                  accessibilityLabel="Buscar socio"
+                  autoCapitalize="none"
+                  onChangeText={setBorradorSocios}
+                  onSubmitEditing={aplicarBusquedaSocios}
+                  placeholder="Nombre o correo"
+                  placeholderTextColor={colors.textMuted}
+                  returnKeyType="search"
+                  style={estilos.entradaBusqueda}
+                  value={borradorSocios}
+                />
+              </View>
+            </View>
+            <Boton
+              alPresionar={aplicarBusquedaSocios}
+              etiquetaAccesible="Buscar socios"
+              estilo={estilos.accionBusqueda}
+              titulo="Buscar"
+              variante="secundario"
+            />
+          </View>
+
+          <View style={estilos.contenedorTabla}>
+            <View style={estilos.filaSecundaria}>
+              <Text style={estilos.subtitulo}>Socios</Text>
+              <Text style={estilos.contador}>
+                {socios.cargando ? '' : `${socios.socios.length} en esta página`}
+              </Text>
+            </View>
+
+            {socios.cargando ? (
+              // Misma fila de 64 px que los planes de la otra pestaña.
+              <Esqueleto altoFila={64} etiqueta="Cargando socios" filas={4} />
+            ) : null}
+
+            {socios.error ? (
+              <View style={estilos.bloqueError}>
+                <Text style={estilos.errorGeneral}>No se pudieron leer los socios</Text>
+                <Text style={estilos.detalleError}>{socios.error.message}</Text>
+                <Boton
+                  alPresionar={() => void socios.recargar()}
+                  titulo="Reintentar"
+                  variante="secundario"
+                />
+              </View>
+            ) : null}
+
+            {!socios.cargando && socios.socios.length === 0 ? (
+              <Text style={estilos.vacio}>
+                {busquedaSocios.trim() === ''
+                  ? 'Todavía no hay socios registrados.'
+                  : 'Ningún socio coincide con la búsqueda.'}
+              </Text>
+            ) : null}
+
+            <MembresiasTabla
+              alAnterior={() => setPaginaSocios(Math.max(0, paginaSocios - 1))}
+              alSiguiente={() => setPaginaSocios(paginaSocios + 1)}
+              columnas={COLUMNAS_SOCIOS}
+              filas={filasSocios}
+              hayPaginaAnterior={socios.hayPaginaAnterior}
+              hayPaginaSiguiente={socios.hayPaginaSiguiente}
+              pagina={socios.pagina}
+            />
+          </View>
+        </>
+      ) : null}
+
+      {formularioPlan ? (
+        <Modal animationType="fade" onRequestClose={cerrarPaneles} transparent visible>
+          <View style={estilos.capaModal}>
+            <Pressable
+              accessibilityLabel="Cerrar el diálogo"
+              accessibilityRole="button"
+              onPress={cerrarPaneles}
+              style={estilos.fondoModal}
+            />
+            <View accessibilityViewIsModal style={estilos.modal}>
+              <ScrollView contentContainerStyle={estilos.modalCuerpo}>
+                <View style={estilos.modalCabecera}>
+                  <Text accessibilityRole="header" style={estilos.modalTitulo}>
+                    {idPlan ? 'Editar plan' : 'Nuevo plan'}
+                  </Text>
+                  <Pressable
+                    accessibilityLabel="Cerrar"
+                    accessibilityRole="button"
+                    onPress={cerrarPaneles}
+                  >
+                    <Text style={estilos.cerrarTexto}>×</Text>
+                  </Pressable>
                 </View>
-              ) : null}
 
-              {!socios.cargando && socios.socios.length === 0 ? (
-                <Text style={estilos.vacio}>Todavía no hay socios registrados.</Text>
-              ) : null}
+                <Campo
+                  error={erroresPlan.nombre}
+                  etiqueta="Nombre"
+                  onChangeText={(texto) => actualizarPlan('nombre', texto)}
+                  placeholder="Pro"
+                  value={formularioPlan.nombre}
+                />
 
-              {socios.socios.map((socio) => (
-                <View key={socio.userId} style={estilos.fila}>
-                  <View style={estilos.filaPrincipal}>
-                    <Text style={estilos.nombreFila}>{socio.nombre}</Text>
-                    <Text style={estilos.metaFila}>
-                      {socio.plan ? `${socio.plan} · hasta ${socio.vigenteHasta}` : 'Sin membresía'}
-                    </Text>
+                <Text style={estilos.metaFila}>
+                  Código: {codigoDesdeNombre(formularioPlan.nombre) || 'se genera con el nombre'}
+                </Text>
+                {erroresPlan.codigo ? (
+                  <Text style={estilos.errorGeneral}>{erroresPlan.codigo}</Text>
+                ) : null}
+
+                <View style={estilos.dosCampos}>
+                  <View style={estilos.campoMitad}>
+                    <Campo
+                      error={erroresPlan.precio}
+                      etiqueta="Precio (S/)"
+                      keyboardType="number-pad"
+                      onChangeText={(texto) => actualizarPlan('precio', texto)}
+                      placeholder="149"
+                      value={formularioPlan.precio}
+                    />
                   </View>
-                  <View style={estilos.filaDerecha}>
-                    <Text
-                      style={[
-                        estilos.estadoSocio,
-                        socio.estado === 'vigente' && estilos.estadoActiva,
-                        socio.estado === 'vencida' && estilos.estadoVencida,
-                      ]}
-                    >
-                      {socio.estado}
-                    </Text>
-                    <BotonIcono
-                      alPresionar={() => abrirCobro(socio)}
-                      etiqueta={`Cobrar membresía a ${socio.nombre}`}
-                      icono="cobrar"
-                      pista="Cobrar"
+                  <View style={estilos.campoMitad}>
+                    <Campo
+                      error={erroresPlan.periodoMeses}
+                      etiqueta="Meses"
+                      keyboardType="number-pad"
+                      onChangeText={(texto) => actualizarPlan('periodoMeses', texto)}
+                      placeholder="1"
+                      value={formularioPlan.periodoMeses}
                     />
                   </View>
                 </View>
-              ))}
-            </>
-          ) : null}
-        </View>
 
-        {formularioPlan ? (
-          <View style={estilos.columnaFormulario}>
-            <Text style={estilos.subtitulo}>{idPlan ? 'Editar plan' : 'Nuevo plan'}</Text>
-
-            <Campo
-              error={erroresPlan.nombre}
-              etiqueta="Nombre"
-              onChangeText={(texto) => actualizarPlan('nombre', texto)}
-              placeholder="Pro"
-              value={formularioPlan.nombre}
-            />
-
-            <Text style={estilos.metaFila}>
-              Código: {codigoDesdeNombre(formularioPlan.nombre) || 'se genera con el nombre'}
-            </Text>
-            {erroresPlan.codigo ? (
-              <Text style={estilos.errorGeneral}>{erroresPlan.codigo}</Text>
-            ) : null}
-
-            <View style={estilos.dosCampos}>
-              <View style={estilos.campoMitad}>
                 <Campo
-                  error={erroresPlan.precio}
-                  etiqueta="Precio (S/)"
-                  keyboardType="number-pad"
-                  onChangeText={(texto) => actualizarPlan('precio', texto)}
-                  placeholder="149"
-                  value={formularioPlan.precio}
+                  error={erroresPlan.beneficios}
+                  etiqueta="Beneficios, uno por línea"
+                  multiline
+                  onChangeText={(texto) => actualizarPlan('beneficios', texto)}
+                  placeholder={'Clases ilimitadas\nAcceso total'}
+                  value={formularioPlan.beneficios}
                 />
-              </View>
-              <View style={estilos.campoMitad}>
-                <Campo
-                  error={erroresPlan.periodoMeses}
-                  etiqueta="Meses"
-                  keyboardType="number-pad"
-                  onChangeText={(texto) => actualizarPlan('periodoMeses', texto)}
-                  placeholder="1"
-                  value={formularioPlan.periodoMeses}
-                />
-              </View>
-            </View>
 
-            <Campo
-              error={erroresPlan.beneficios}
-              etiqueta="Beneficios, uno por línea"
-              multiline
-              onChangeText={(texto) => actualizarPlan('beneficios', texto)}
-              placeholder={'Clases ilimitadas\nAcceso total'}
-              value={formularioPlan.beneficios}
-            />
-
-            <Pressable
-              accessibilityLabel="El plan está activo"
-              accessibilityRole="switch"
-              accessibilityState={{ checked: formularioPlan.activo }}
-              onPress={() => actualizarPlan('activo', !formularioPlan.activo)}
-              style={estilos.interruptor}
-            >
-              <View style={[estilos.casilla, formularioPlan.activo && estilos.casillaMarcada]}>
-                {formularioPlan.activo ? <Text style={estilos.tilde}>✓</Text> : null}
-              </View>
-              <Text style={estilos.textoInterruptor}>Disponible para los socios</Text>
-            </Pressable>
-
-            {errorPlan ? <Text style={estilos.errorGeneral}>{errorPlan}</Text> : null}
-
-            <View style={estilos.acciones}>
-              <Boton
-                alPresionar={enviarPlan}
-                cargando={guardarPlan.isPending}
-                etiquetaAccesible="Guardar plan"
-                estilo={estilos.accionPrincipal}
-                titulo="Guardar"
-              />
-              <Boton alPresionar={cerrarPaneles} titulo="Cancelar" variante="secundario" />
-            </View>
-          </View>
-        ) : null}
-
-        {cobro ? (
-          <View style={estilos.columnaFormulario}>
-            <Text style={estilos.subtitulo}>Cobrar membresía</Text>
-            <Text style={estilos.metaFila}>{cobro.socio.nombre}</Text>
-
-            {planesActivos.length === 0 ? (
-              <Text style={estilos.vacio}>
-                No hay planes activos. Activá uno antes de cobrar una membresía.
-              </Text>
-            ) : (
-              <>
-                <View style={estilos.grupo}>
-                  <Text style={estilos.etiquetaCampo}>Plan</Text>
-                  <View style={estilos.opcionesColumna}>
-                    {planesActivos.map((plan) => {
-                      const activo = cobro.planId === plan.id;
-
-                      return (
-                        <Pressable
-                          accessibilityLabel={`Plan ${plan.nombre}`}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: activo }}
-                          key={plan.id}
-                          onPress={() =>
-                            setCobro((actual) =>
-                              actual === null ? actual : { ...actual, planId: plan.id },
-                            )
-                          }
-                          style={[estilos.opcionPlan, activo && estilos.opcionActiva]}
-                        >
-                          <Text style={[estilos.textoOpcion, activo && estilos.textoOpcionActiva]}>
-                            {plan.nombre}
-                          </Text>
-                          <Text style={estilos.metaFila}>{formatearPrecio(plan.precio)}</Text>
-                        </Pressable>
-                      );
-                    })}
+                <Pressable
+                  accessibilityLabel="El plan está activo"
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: formularioPlan.activo }}
+                  onPress={() => actualizarPlan('activo', !formularioPlan.activo)}
+                  style={estilos.interruptor}
+                >
+                  <View style={[estilos.casilla, formularioPlan.activo && estilos.casillaMarcada]}>
+                    {formularioPlan.activo ? <Text style={estilos.tilde}>✓</Text> : null}
                   </View>
-                </View>
+                  <Text style={estilos.textoInterruptor}>Disponible para los socios</Text>
+                </Pressable>
 
-                <View style={estilos.grupo}>
-                  <Text style={estilos.etiquetaCampo}>Método de pago</Text>
-                  <View style={estilos.opciones}>
-                    {METODOS.map((metodo) => {
-                      const activo = cobro.metodo === metodo.valor;
-
-                      return (
-                        <Pressable
-                          accessibilityLabel={`Método ${metodo.etiqueta}`}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: activo }}
-                          key={metodo.valor}
-                          onPress={() =>
-                            setCobro((actual) =>
-                              actual === null ? actual : { ...actual, metodo: metodo.valor },
-                            )
-                          }
-                          style={[estilos.opcion, activo && estilos.opcionActiva]}
-                        >
-                          <Text style={[estilos.textoOpcion, activo && estilos.textoOpcionActiva]}>
-                            {metodo.etiqueta}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-
-                <Text style={estilos.total}>
-                  Total a cobrar: {planElegido ? formatearPrecio(planElegido.precio) : '—'}
-                </Text>
-
-                {errorCobro ? <Text style={estilos.errorGeneral}>{errorCobro}</Text> : null}
+                {errorPlan ? <Text style={estilos.errorGeneral}>{errorPlan}</Text> : null}
 
                 <View style={estilos.acciones}>
                   <Boton
-                    alPresionar={enviarCobro}
-                    cargando={cobrar.isPending}
-                    etiquetaAccesible="Registrar cobro"
+                    alPresionar={enviarPlan}
+                    cargando={guardarPlan.isPending}
+                    etiquetaAccesible="Guardar plan"
                     estilo={estilos.accionPrincipal}
-                    titulo="Registrar cobro"
+                    titulo="Guardar"
                   />
                   <Boton alPresionar={cerrarPaneles} titulo="Cancelar" variante="secundario" />
                 </View>
-              </>
-            )}
+              </ScrollView>
+            </View>
           </View>
-        ) : null}
-      </View>
+        </Modal>
+      ) : null}
+
+      {cobro ? (
+        <Modal animationType="fade" onRequestClose={cerrarPaneles} transparent visible>
+          <View style={estilos.capaModal}>
+            <Pressable
+              accessibilityLabel="Cerrar el diálogo"
+              accessibilityRole="button"
+              onPress={cerrarPaneles}
+              style={estilos.fondoModal}
+            />
+            <View accessibilityViewIsModal style={estilos.modal}>
+              <ScrollView contentContainerStyle={estilos.modalCuerpo}>
+                <View style={estilos.modalCabecera}>
+                  <View style={estilos.modalCabeceraTexto}>
+                    <Text accessibilityRole="header" style={estilos.modalTitulo}>
+                      {accionCobro?.etiqueta ?? 'Membresía'}
+                    </Text>
+                    <Text style={estilos.metaFila}>{cobro.socio.nombre}</Text>
+                    {avisoCobro ? (
+                      <Text style={estilos.avisoVencimiento}>{avisoCobro.texto}</Text>
+                    ) : null}
+                  </View>
+                  <Pressable
+                    accessibilityLabel="Cerrar"
+                    accessibilityRole="button"
+                    onPress={cerrarPaneles}
+                  >
+                    <Text style={estilos.cerrarTexto}>×</Text>
+                  </Pressable>
+                </View>
+
+                {planesActivos.length === 0 ? (
+                  <Text style={estilos.vacio}>
+                    No hay planes activos. Activá uno antes de cobrar una membresía.
+                  </Text>
+                ) : (
+                  <>
+                    <View style={estilos.grupo}>
+                      <Text style={estilos.etiquetaCampo}>Plan</Text>
+                      <View style={estilos.opcionesColumna}>
+                        {planesActivos.map((plan) => {
+                          const activo = cobro.planId === plan.id;
+
+                          return (
+                            <Pressable
+                              accessibilityLabel={`Plan ${plan.nombre}`}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected: activo }}
+                              key={plan.id}
+                              onPress={() =>
+                                setCobro((actual) =>
+                                  actual === null ? actual : { ...actual, planId: plan.id },
+                                )
+                              }
+                              style={[estilos.opcionPlan, activo && estilos.opcionActiva]}
+                            >
+                              <Text
+                                style={[estilos.textoOpcion, activo && estilos.textoOpcionActiva]}
+                              >
+                                {plan.nombre}
+                              </Text>
+                              <Text style={estilos.metaFila}>{formatearPrecio(plan.precio)}</Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+
+                    <View style={estilos.grupo}>
+                      <Text style={estilos.etiquetaCampo}>Período que se cobra</Text>
+                      {periodoCobro ? (
+                        <View style={estilos.vistaPrevia}>
+                          <Text style={estilos.vistaPreviaTitulo}>{periodoTexto}</Text>
+                          <Text style={estilos.metaFila}>
+                            {periodoCobro.dias} días cubiertos, contando el primero y el último.
+                          </Text>
+                          {periodoCobro.motivo === 'renovacion' ? (
+                            <Text style={estilos.metaFila}>
+                              Empieza el día siguiente al último día cubierto: no se pierde nada de
+                              la membresía actual.
+                            </Text>
+                          ) : null}
+                        </View>
+                      ) : (
+                        <Text style={estilos.metaFila}>
+                          Elegí un plan para ver el período que se cobra.
+                        </Text>
+                      )}
+                    </View>
+
+                    <View style={estilos.grupo}>
+                      <Text style={estilos.etiquetaCampo}>Método de pago</Text>
+                      <View style={estilos.opciones}>
+                        {METODOS.map((metodo) => {
+                          const activo = cobro.metodo === metodo.valor;
+
+                          return (
+                            <Pressable
+                              accessibilityLabel={`Método ${metodo.etiqueta}`}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected: activo }}
+                              key={metodo.valor}
+                              onPress={() =>
+                                setCobro((actual) =>
+                                  actual === null ? actual : { ...actual, metodo: metodo.valor },
+                                )
+                              }
+                              style={[estilos.opcion, activo && estilos.opcionActiva]}
+                            >
+                              <Text
+                                style={[estilos.textoOpcion, activo && estilos.textoOpcionActiva]}
+                              >
+                                {metodo.etiqueta}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+
+                    <Text style={estilos.total}>
+                      Total a cobrar: {planElegido ? formatearPrecio(planElegido.precio) : '—'}
+                    </Text>
+
+                    <Text style={estilos.notaCobro}>
+                      No se cobra nada hasta que confirmes el pago.
+                    </Text>
+
+                    {errorCobro ? <Text style={estilos.errorGeneral}>{errorCobro}</Text> : null}
+
+                    <View style={estilos.acciones}>
+                      <Boton
+                        alPresionar={enviarCobro}
+                        cargando={cobrar.isPending}
+                        etiquetaAccesible="Registrar pago"
+                        estilo={estilos.accionPrincipal}
+                        titulo="Registrar pago"
+                      />
+                      <Boton alPresionar={cerrarPaneles} titulo="Cancelar" variante="secundario" />
+                    </View>
+                  </>
+                )}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
+      ) : null}
     </ScrollView>
   );
 }
@@ -600,27 +865,48 @@ const estilos = StyleSheet.create({
     ...typography.label,
     color: colors.textMuted,
   },
-  cuerpo: {
-    gap: spacing.lg,
-  },
-  cuerpoAncho: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-  },
-  columnaLista: {
-    flex: 2,
-    gap: spacing.sm,
-    minWidth: 0,
-  },
-  columnaFormulario: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.xl,
+  // El buscador y sus acciones viven en su propia tarjeta, arriba de la tabla y separados de
+  // ella: son dos bloques con borde, no uno solo con el buscador adentro de la lista.
+  contenedorBusqueda: {
+    alignItems: 'flex-end',
+    backgroundColor: colors.surfaceBar,
+    borderColor: colors.divider,
+    borderRadius: radii.lg,
     borderWidth: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    padding: spacing.md,
+  },
+  campoBusqueda: {
     flex: 1,
-    gap: spacing.md,
-    minWidth: 300,
-    padding: spacing.lg,
+    minWidth: 220,
+  },
+  grupoBusqueda: {
+    gap: spacing.xs,
+  },
+  // Mismos tokens que el átomo `Campo`, que este buscador no usa por `onSubmitEditing`.
+  entradaBusqueda: {
+    ...typography.body,
+    backgroundColor: colors.surfaceOverlay,
+    borderColor: colors.divider,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    color: colors.text,
+    minHeight: 44,
+    paddingHorizontal: spacing.smPlus,
+    paddingVertical: spacing.sm,
+  },
+  accionBusqueda: {
+    paddingHorizontal: spacing.lg,
+  },
+  contenedorTabla: {
+    backgroundColor: colors.surfaceBar,
+    borderColor: colors.divider,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    gap: spacing.xs,
+    padding: spacing.md,
   },
   filaSecundaria: {
     alignItems: 'baseline',
@@ -628,13 +914,9 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing.xs,
   },
-  buscadorFila: {
-    marginBottom: spacing.sm,
-  },
   pestanas: {
     flexDirection: 'row',
     gap: spacing.sm,
-    marginBottom: spacing.sm,
   },
   pestana: {
     borderColor: colors.divider,
@@ -664,27 +946,6 @@ const estilos = StyleSheet.create({
     ...typography.label,
     color: colors.textMuted,
   },
-  fila: {
-    alignItems: 'center',
-    borderBottomColor: colors.divider,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    gap: spacing.md,
-    justifyContent: 'space-between',
-    minHeight: 64,
-    paddingVertical: spacing.smPlus,
-  },
-  filaPresionada: {
-    backgroundColor: colors.surface,
-  },
-  filaPrincipal: {
-    flexShrink: 1,
-    gap: spacing.xxs,
-  },
-  filaDerecha: {
-    alignItems: 'flex-end',
-    gap: spacing.xs,
-  },
   nombreFila: {
     ...typography.body,
     color: colors.text,
@@ -699,6 +960,7 @@ const estilos = StyleSheet.create({
     ...typography.body,
     color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
+    textAlign: 'right',
   },
   estadoActiva: {
     ...typography.label,
@@ -715,6 +977,14 @@ const estilos = StyleSheet.create({
     ...typography.label,
     color: colors.textMuted,
     textTransform: 'capitalize',
+  },
+  celdaVence: {
+    gap: spacing.xxs,
+  },
+  avisoVencimiento: {
+    ...typography.label,
+    color: colors.gold,
+    fontWeight: '600',
   },
   vacio: {
     ...typography.body,
@@ -781,6 +1051,25 @@ const estilos = StyleSheet.create({
     ...typography.subtitle,
     color: colors.text,
   },
+  // Vista previa del período: se lee como un recuadro, separada del monto que recién se cobra al
+  // confirmar.
+  vistaPrevia: {
+    backgroundColor: colors.surfaceOverlay,
+    borderColor: colors.divider,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    gap: spacing.xxs,
+    padding: spacing.smPlus,
+  },
+  vistaPreviaTitulo: {
+    ...typography.body,
+    color: colors.text,
+    fontWeight: '600',
+  },
+  notaCobro: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
   interruptor: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -817,5 +1106,52 @@ const estilos = StyleSheet.create({
   },
   accionPrincipal: {
     flex: 1,
+  },
+  capaModal: {
+    alignItems: 'center',
+    backgroundColor: colors.backdrop,
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xl,
+  },
+  fondoModal: {
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+  },
+  modal: {
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    borderWidth: 1,
+    maxHeight: '100%',
+    maxWidth: 460,
+    width: '100%',
+  },
+  modalCuerpo: {
+    gap: spacing.md,
+    padding: spacing.lg,
+  },
+  modalCabecera: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.md,
+    justifyContent: 'space-between',
+  },
+  modalCabeceraTexto: {
+    flexShrink: 1,
+    gap: spacing.xxs,
+  },
+  modalTitulo: {
+    ...typography.subtitle,
+    color: colors.text,
+  },
+  cerrarTexto: {
+    color: colors.textMuted,
+    fontSize: 22,
+    lineHeight: 24,
   },
 });

@@ -120,6 +120,25 @@ const sinEspacios = (texto) => texto.replace(/\s+/g, ' ');
 const PANTALLA_SOCIOS = leer(
   'src/features/administracion/screens/PantallaMembresiasAdministracion.tsx',
 );
+const TABLA_MEMBRESIAS = leer('src/features/administracion/components/MembresiasTabla.tsx');
+
+/**
+ * Trozo de fuente que va de una marca a otra, ya sin espacios repetidos.
+ *
+ * @param {string} codigo - Archivo completo.
+ * @param {string} desde - Marca inicial, incluida.
+ * @param {string} hasta - Marca final, excluida.
+ * @returns {string} El trozo pedido, o vacío si alguna marca no aparece.
+ */
+const tramo = (codigo, desde, hasta) => {
+  const inicio = codigo.indexOf(desde);
+  const fin = codigo.indexOf(hasta, inicio + desde.length);
+
+  return sinEspacios(inicio === -1 || fin === -1 ? '' : codigo.slice(inicio, fin));
+};
+
+/** Sección de la pestaña de socios, sin las pestañas ni los modales. */
+const SECCION_SOCIOS = tramo(PANTALLA_SOCIOS, "pestana === 'socios' ?", 'formularioPlan ?');
 
 /** Bloque de una función de la pantalla, desde su declaración hasta la llave que la cierra. */
 const bloque = (codigo, nombre) =>
@@ -200,31 +219,310 @@ test('la validación del cobro se queda inline y no sube al aviso', () => {
   );
 });
 
-test('la fila de socio cobra con el botón de icono y conserva el nombre accesible', () => {
-  const accion = sinEspacios(PANTALLA_SOCIOS).match(/<BotonIcono ([\s\S]*?)\/>/);
+test('S2: la fila de socio rotula su acción según el estado real', () => {
+  const filas = sinEspacios(tramo(PANTALLA_SOCIOS, 'const filasSocios', 'return ('));
+  const accion = tramo(tramo(PANTALLA_SOCIOS, 'const filasSocios', 'return ('), 'acciones: [', ']');
 
-  assert.ok(accion, 'la fila de socio no dibuja un BotonIcono');
-  assert.match(accion[1], /icono="cobrar"/, 'la acción de la fila es cobrar');
+  assert.ok(accion, 'la fila de socio no declara sus acciones');
   assert.match(
-    accion[1],
-    /etiqueta=\{`Cobrar membresía a \$\{socio\.nombre\}`\}/,
-    'el nombre accesible nombra al socio de la fila',
+    filas,
+    /const accionSocio = accionMembresiaSocio\(socio, ahora\)/,
+    'el rótulo sale del estado real del socio, no de un texto fijo',
   );
-  assert.match(accion[1], /alPresionar=\{\(\) => abrirCobro\(socio\)\}/, 'abre el cobro del socio');
+  assert.match(accion, /etiqueta: accionSocio\.etiqueta/, 'la acción muestra el rótulo del estado');
   assert.match(
-    accion[1],
-    /pista="Cobrar"/,
-    'el tooltip tiene que decir la acción en una palabra, no el nombre del socio',
+    accion,
+    /icono: accionSocio\.tipo === 'activar' \? 'cobrar' : 'renovar'/,
+    'cada acción del menú lleva su icono',
+  );
+  assert.match(
+    accion,
+    /alPresionar: \(\) => abrirCobro\(socio\)/,
+    'el menú abre el cobro del socio de la fila',
+  );
+  assert.ok(!sinEspacios(accion).includes("etiqueta: 'Cobrar'"), 'el rótulo fijo «Cobrar» se fue');
+});
+
+test('la fila de socio conserva su estado y no pierde el nombre accesible del menú', () => {
+  const texto = sinEspacios(PANTALLA_SOCIOS);
+
+  assert.match(texto, /\{socio\.estado\}/, 'el estado de la membresía sigue en la fila');
+  assert.match(
+    texto,
+    /nombre: socio\.nombre/,
+    'el menú de la fila se anuncia con el nombre del socio',
+  );
+  assert.ok(!texto.includes('>Cobrar</Text>'), 'la acción de la fila no es un texto suelto');
+  assert.ok(!texto.includes('textoCobrar'), 'estilos.textoCobrar ya no se usa');
+  assert.ok(!texto.includes('estilos.cobrar,'), 'estilos.cobrar ya no se usa');
+});
+
+test('la tabla abre las acciones de una fila desde tres puntos accesibles', () => {
+  const tabla = sinEspacios(TABLA_MEMBRESIAS);
+  const disparador = tramo(
+    TABLA_MEMBRESIAS,
+    'accessibilityLabel={`Acciones de',
+    'style={({ pressed }) => [estilos.puntos',
+  );
+
+  assert.ok(disparador, 'la fila no dibuja un disparador de acciones');
+  assert.match(
+    disparador,
+    /accessibilityLabel=\{`Acciones de \$\{fila\.nombre\}`\}/,
+    'el disparador se anuncia con el nombre de la fila',
+  );
+  assert.match(disparador, /accessibilityRole="button"/, 'el disparador es un botón');
+  assert.match(
+    disparador,
+    /accessibilityState=\{\{ expanded:/,
+    'el disparador anuncia si el menú está abierto',
+  );
+  assert.equal(
+    (TABLA_MEMBRESIAS.match(/<View style=\{estilos\.punto\} \/>/g) ?? []).length,
+    3,
+    'los tres puntos se dibujan como tres marcas, no como un texto',
+  );
+  assert.match(
+    tramo(TABLA_MEMBRESIAS, 'puntos: {', '}'),
+    /flexDirection: 'column'/,
+    'los tres puntos van en vertical, como el disparador de un menú',
+  );
+  assert.doesNotMatch(tabla, /<Modal/, 'el menú no se abre en un modal');
+  assert.match(tabla, /accessibilityRole="menu"/, 'el menú se anuncia como menú de la fila');
+});
+
+test('las acciones del menú se leen con su icono y su texto en español', () => {
+  const menu = tramo(TABLA_MEMBRESIAS, 'fila.acciones.map((accion) => (', '))}');
+
+  assert.ok(menu, 'el menú no recorre las acciones de la fila');
+  assert.match(menu, /d=\{TRAZOS\[accion\.icono\]\}/, 'cada acción dibuja su icono');
+  assert.match(menu, /\{accion\.etiqueta\}/, 'cada acción muestra su texto, no solo el icono');
+  assert.match(menu, /accessibilityRole="menuitem"/, 'cada acción del menú es una opción del menú');
+});
+
+test('el menú se ancla al botón de su fila y no vela ni empuja la tabla', () => {
+  const tabla = sinEspacios(TABLA_MEMBRESIAS);
+  const menu = tramo(TABLA_MEMBRESIAS, 'menu: {', '}');
+  const abajo = tramo(TABLA_MEMBRESIAS, 'menuAbajo: {', '}');
+  const arriba = tramo(TABLA_MEMBRESIAS, 'menuArriba: {', '}');
+  const fila = tramo(TABLA_MEMBRESIAS, 'filaConMenuAbierto: {', '}');
+
+  assert.match(menu, /position: 'absolute'/, 'el menú se dibuja sobre la tabla, sin ocupar lugar');
+  assert.match(menu, /right: 0/, 'el menú cuelga del borde derecho del botón de la fila');
+  assert.match(abajo, /top: 46/, 'el menú se abre debajo del botón, pegado a su fila');
+  assert.match(
+    arriba,
+    /bottom: 46/,
+    'en las últimas filas el menú se abre hacia arriba para no quedar recortado',
+  );
+  assert.match(fila, /zIndex: 10/, 'la fila con el menú abierto pasa por encima de las demás');
+  assert.match(
+    tabla,
+    /abierto && estilos\.filaConMenuAbierto/,
+    'la fila del menú abierto es la que se eleva',
+  );
+  assert.match(
+    tabla,
+    /abreHaciaArriba \? estilos\.menuArriba : estilos\.menuAbajo/,
+    'la fila decide si el menú se abre arriba o abajo',
+  );
+  assert.doesNotMatch(tabla, /colors\.backdrop/, 'el menú no vela la pantalla');
+});
+
+test('el menú se cierra al tocar afuera, con Escape y al elegir una acción', () => {
+  const tabla = sinEspacios(TABLA_MEMBRESIAS);
+
+  assert.match(
+    tabla,
+    /document\.addEventListener\('pointerdown', alSenalar\)/,
+    'un clic fuera del menú lo cierra',
+  );
+  assert.match(
+    tabla,
+    /document\.addEventListener\('keydown', alTeclear\)/,
+    'el teclado también puede cerrar el menú',
+  );
+  assert.match(tabla, /evento\.key !== 'Escape'/, 'Escape cierra el menú');
+  assert.match(
+    tabla,
+    /document\.addEventListener\('focusin', alEnfocar\)/,
+    'cuando el foco se va del menú, el menú se cierra',
+  );
+  assert.match(tabla, /disparador\.current/, 'el cierre con Escape devuelve el foco al disparador');
+  assert.match(tabla, /\?\.focus\(\)/, 'el disparador recupera el foco del teclado');
+  assert.match(
+    tabla,
+    /const elegir = \(accion: AccionFila\) => \{ cerrarMenu\(\); accion\.alPresionar\(\); \}/,
+    'elegir una acción cierra el menú antes de abrir el formulario',
   );
 });
 
-test('la fila de socio ya no repite «Cobrar» como texto y conserva su estado', () => {
+test('el encabezado y las celdas comparten la ranura y la alineación de cada columna', () => {
+  const encabezado = tramo(TABLA_MEMBRESIAS, '<View style={estilos.encabezado}>', '{filas.map');
+  const estilos = tramo(TABLA_MEMBRESIAS, 'const estilos = StyleSheet.create({', '});');
+  const derecha = tramo(TABLA_MEMBRESIAS, 'tituloALaDerecha: {', '}');
+
+  assert.match(
+    encabezado,
+    /\[ estilos\.celda, \{ flex: columna\.peso \?\? 1 \}/,
+    'el encabezado usa la misma ranura que las celdas',
+  );
+  assert.match(
+    encabezado,
+    /columna\.alineacion === 'derecha' && estilos\.aLaDerecha/,
+    'la ranura del encabezado se alinea a la derecha igual que la celda',
+  );
+  assert.match(
+    encabezado,
+    /columna\.alineacion === 'derecha' && estilos\.tituloALaDerecha/,
+    'el título alinea su texto, no su caja',
+  );
+  assert.doesNotMatch(
+    encabezado,
+    /tituloColumna[\s\S]*estilos\.aLaDerecha/,
+    'el título no recibe la alineación de la ranura',
+  );
+  assert.match(
+    derecha,
+    /textAlign: 'right'/,
+    'el título de una columna de cifras se lee a la derecha',
+  );
+  assert.match(
+    estilos,
+    /aLaDerecha: \{ alignItems: 'flex-end', \}/,
+    'la alineación de la ranura es de la caja',
+  );
+  assert.match(
+    encabezado,
+    /<View style=\{estilos\.columnaAcciones\} \/>/,
+    'el encabezado reserva la misma ranura de acciones que las filas',
+  );
+});
+
+test('los formularios de Editar y Cobrar siguen siendo diálogos centrados', () => {
   const texto = sinEspacios(PANTALLA_SOCIOS);
 
-  assert.ok(!texto.includes('>Cobrar</Text>'), 'la acción de la fila ya no es texto');
-  assert.ok(!texto.includes('textoCobrar'), 'estilos.textoCobrar ya no se usa');
-  assert.ok(!texto.includes('estilos.cobrar,'), 'estilos.cobrar ya no se usa');
-  assert.match(texto, /\{socio\.estado\}/, 'el estado de la membresía sigue junto a la acción');
+  assert.equal(
+    (texto.match(/<Modal animationType="fade"/g) ?? []).length,
+    2,
+    'los dos formularios reales siguen en su modal',
+  );
+  assert.equal(
+    (texto.match(/style=\{estilos\.capaModal\}/g) ?? []).length,
+    2,
+    'los dos formularios siguen centrados en su capa',
+  );
+});
+
+test('la tabla pagina con Anterior y Siguiente explícitos, sin inventar totales', () => {
+  const tabla = sinEspacios(TABLA_MEMBRESIAS);
+
+  assert.match(tabla, />Anterior</, 'el paginador tiene su botón Anterior');
+  assert.match(tabla, />Siguiente</, 'el paginador tiene su botón Siguiente');
+  assert.match(tabla, /accessibilityLabel="Página anterior"/, 'Anterior se anuncia');
+  assert.match(tabla, /accessibilityLabel="Página siguiente"/, 'Siguiente se anuncia');
+  assert.match(
+    tabla,
+    /accessibilityState=\{\{ disabled: !hayPaginaAnterior \}\}/,
+    'Anterior se apaga en la primera página',
+  );
+  assert.match(
+    tabla,
+    /accessibilityState=\{\{ disabled: !hayPaginaSiguiente \}\}/,
+    'Siguiente se apaga en la última página',
+  );
+  assert.match(tabla, /Página \{pagina \+ 1\}/, 'el pie dice en qué página está');
+  assert.doesNotMatch(tabla, /de \d+ páginas?/, 'el pie no inventa un total de páginas');
+});
+
+test('S2: el buscador de socios tiene su botón Buscar y no consulta al escribir', () => {
+  const texto = sinEspacios(PANTALLA_SOCIOS);
+  const entrada = tramo(PANTALLA_SOCIOS, 'accessibilityLabel="Buscar socio"', '/>');
+
+  assert.ok(entrada, 'el buscador de socios no declara su entrada');
+  assert.match(texto, /etiquetaAccesible="Buscar socios"/, 'el botón Buscar se anuncia');
+  assert.match(texto, /titulo="Buscar"/, 'el botón Buscar se lee en la pantalla');
+  assert.match(
+    texto,
+    /alPresionar=\{aplicarBusquedaSocios\}/,
+    'el botón Buscar aplica la búsqueda',
+  );
+  assert.match(entrada, /onChangeText=\{setBorradorSocios\}/, 'escribir solo cambia el borrador');
+  assert.ok(
+    !entrada.includes('setBusquedaSocios') && !entrada.includes('setPaginaSocios'),
+    'escribir no consulta la base ni reinicia la página',
+  );
+  assert.ok(
+    !texto.includes('onChangeText={(texto) => { setBusquedaSocios(texto); setPaginaSocios(0); }}'),
+    'el buscador de socios ya no busca mientras se escribe',
+  );
+});
+
+test('S2: el buscador de socios también se aplica con Enter', () => {
+  const entrada = tramo(PANTALLA_SOCIOS, 'accessibilityLabel="Buscar socio"', '/>');
+
+  assert.match(entrada, /onSubmitEditing=\{aplicarBusquedaSocios\}/, 'Enter aplica la búsqueda');
+  assert.match(entrada, /returnKeyType="search"/, 'el teclado ofrece la tecla de búsqueda');
+});
+
+test('S2: aplicar la búsqueda usa el borrador, reinicia la página y conserva el filtro real', () => {
+  const aplicar = sinEspacios(bloque(PANTALLA_SOCIOS, 'aplicarBusquedaSocios'));
+  const texto = sinEspacios(PANTALLA_SOCIOS);
+
+  assert.ok(aplicar, 'la pantalla no declara cómo aplicar la búsqueda');
+  assert.match(
+    aplicar,
+    /const texto = borradorSocios\.trim\(\)/,
+    'se aplica el borrador recortado',
+  );
+  assert.match(
+    aplicar,
+    /if \(texto === busquedaSocios\) \{ return; \}/,
+    'reenviar lo mismo no recarga',
+  );
+  assert.match(aplicar, /setBusquedaSocios\(texto\)/, 'la búsqueda aplicada es la que se consulta');
+  assert.match(aplicar, /setPaginaSocios\(0\)/, 'aplicar la búsqueda vuelve a la primera página');
+  assert.ok(!aplicar.includes('setBorradorSocios'), 'aplicar no borra lo escrito en el buscador');
+  assert.match(
+    texto,
+    /const socios = useSociosPaginados\(busquedaSocios, paginaSocios\)/,
+    'la consulta recibe la búsqueda aplicada, que va por nombre o correo',
+  );
+  assert.ok(
+    !sinEspacios(ENVIAR_COBRO).includes('setPaginaSocios'),
+    'cobrar no reinicia la página: el socio cobrado sigue a la vista',
+  );
+});
+
+test('cada pestaña separa el buscador de la tabla y la de socios esconden el detalle', () => {
+  const texto = sinEspacios(PANTALLA_SOCIOS);
+  const socios = SECCION_SOCIOS;
+
+  assert.equal(
+    (texto.match(/style=\{estilos\.contenedorBusqueda\}/g) ?? []).length,
+    2,
+    'cada lista tiene su propio contenedor de búsqueda',
+  );
+  assert.equal(
+    (texto.match(/style=\{estilos\.contenedorTabla\}/g) ?? []).length,
+    2,
+    'cada lista tiene su propio contenedor de tabla',
+  );
+  assert.ok(
+    socios.includes('Buscar socio') && socios.includes('estilos.contenedorTabla'),
+    'la búsqueda de socios vive en su contenedor, arriba de la tabla',
+  );
+  const columnas = tramo(PANTALLA_SOCIOS, 'COLUMNAS_SOCIOS', '];');
+  assert.equal(
+    (columnas.match(/ocultaEnAngosto: true/g) ?? []).length,
+    2,
+    'en pantallas angostas la tabla conserva solo nombre, estado y acciones',
+  );
+  assert.match(
+    sinEspacios(TABLA_MEMBRESIAS),
+    /width >= ANCHO_TABLA_COMPLETA/,
+    'la tabla decide qué columnas mostrar según el ancho',
+  );
 });
 
 /**
@@ -238,8 +536,25 @@ const raizFuentes = fileURLToPath(new URL('../src', import.meta.url));
 
 /** Cliente de Supabase falso: la prueba no habla con la red. */
 const urlClienteSupabase = `data:text/javascript,${encodeURIComponent(`
+const estado = { filas: [], error: null, llamadas: [] };
+
+export function configurarRpc({ filas = [], error = null } = {}) {
+  estado.filas = filas;
+  estado.error = error;
+  estado.llamadas.length = 0;
+}
+
+export function llamadasRpc() {
+  return estado.llamadas;
+}
+
 export function obtenerClienteSupabase() {
-  return { rpc: async () => ({ data: [], error: null }) };
+  return {
+    rpc: async (nombre, argumentos) => {
+      estado.llamadas.push([nombre, argumentos]);
+      return estado.error ? { data: null, error: estado.error } : { data: estado.filas, error: null };
+    },
+  };
 }
 `)}`;
 
@@ -316,8 +631,11 @@ registerHooks({
 
 const { useCobrarMembresia, claveSociosMembresia } =
   await import('../src/features/administracion/hooks/useSociosMembresia.ts');
-const { claveSociosPaginados } =
+const { claveSociosPaginados, TAMANO_PAGINA_SOCIOS, traerPaginaSocios } =
   await import('../src/features/administracion/hooks/useSociosPaginados.ts');
+const { accionMembresiaSocio, avisoVencimiento, fechaEnPalabras, periodoProximo } =
+  await import('../src/features/administracion/domain/renovacionSocio.ts');
+const { configurarRpc, llamadasRpc } = await import(urlClienteSupabase);
 const { clavePlanesAdministracion } =
   await import('../src/features/administracion/hooks/usePlanesAdministracion.ts');
 const { invalidacionesDePrueba, reiniciarInvalidaciones } = await import(urlReactQuery);
@@ -357,6 +675,7 @@ test('un cobro refresca la lista de socios que lee la pantalla y no los planes',
   const alcanzadas = await consultasAlcanzadas(invalidacionesDePrueba(), [
     [...claveSociosPaginados, ''],
     [...claveSociosPaginados, 'ramírez'],
+    [...claveSociosPaginados, '', 1],
     claveSociosMembresia,
     clavePlanesAdministracion,
     ['administracion', 'roles'],
@@ -388,4 +707,295 @@ test('un cobro refresca la lista de socios que lee la pantalla y no los planes',
     false,
     'un cobro no vuelve a pedir los roles ni el resto del panel',
   );
+});
+
+test('la página de socios se trae de 50 en 50 con el desplazamiento de la página elegida', async () => {
+  assert.equal(TAMANO_PAGINA_SOCIOS, 50, 'cada página de socios trae 50 filas');
+  configurarRpc();
+
+  await traerPaginaSocios('', 2);
+
+  assert.deepEqual(
+    llamadasRpc()[0],
+    [
+      'listar_socios_membresia',
+      { p_busqueda: null, p_desde: 100, p_limite: TAMANO_PAGINA_SOCIOS + 1 },
+    ],
+    'la tercera página empieza en la fila 100 y pide una fila de más para saber si hay siguiente',
+  );
+});
+
+test('una página completa avisa que hay siguiente y traduce las filas al dominio', async () => {
+  const filas = Array.from({ length: 51 }, (_, indice) => ({
+    ...FILA_SOCIO,
+    user_id: `socio-${indice}`,
+  }));
+  filas[0] = {
+    ...FILA_SOCIO,
+    user_id: 'socio-0',
+    plan: null,
+    estado: 'sin membresía',
+    vigente_hasta: null,
+  };
+  configurarRpc({ filas });
+
+  const pagina = await traerPaginaSocios('  ramírez ', 0);
+
+  assert.equal(pagina.socios.length, 50, 'la fila de sondeo no se muestra');
+  assert.equal(pagina.haySiguiente, true, 'con 51 filas queda una página más');
+  assert.equal(llamadasRpc()[0][1].p_busqueda, 'ramírez', 'la búsqueda se recorta antes de salir');
+  assert.deepEqual(pagina.socios[0], {
+    userId: 'socio-0',
+    nombre: 'Lucía Ramírez',
+    plan: null,
+    estado: 'sin membresía',
+    vigenteHasta: null,
+  });
+});
+
+test('la última página no anuncia siguiente', async () => {
+  configurarRpc({ filas: [FILA_SOCIO, { ...FILA_SOCIO, user_id: 'socio-2' }] });
+
+  const pagina = await traerPaginaSocios('', 3);
+
+  assert.equal(pagina.socios.length, 2, 'la última página trae solo lo que hay');
+  assert.equal(pagina.haySiguiente, false, 'sin una fila de más no hay página siguiente');
+});
+
+test('un rechazo del servidor se propaga con su mensaje', async () => {
+  configurarRpc({ error: { message: 'falta el permiso cobrar_membresia' } });
+
+  await assert.rejects(() => traerPaginaSocios('', 0), /cobrar_membresia/);
+});
+
+/**
+ * Socio con la forma que devuelve `listar_socios_membresia`, para los casos de renovación.
+ *
+ * @param {object} cambios - Campos que el caso reemplaza.
+ * @returns {object} El socio de prueba.
+ */
+const socio = (cambios = {}) => ({
+  userId: 'socio-1',
+  nombre: 'Lucía Ramírez',
+  plan: 'Pro',
+  estado: 'vigente',
+  vigenteHasta: '2026-11-20',
+  ...cambios,
+});
+
+/** Reloj de referencia: 12 de noviembre de 2026, media mañana en Lima. */
+const HOY_LIMA = new Date('2026-11-12T15:00:00Z');
+
+/** Noche del 12 en Lima, ya 13 en UTC: el día que manda es el de Lima. */
+const NOCHE_EN_LIMA = new Date('2026-11-13T02:00:00Z');
+
+test('S2: sin membresía la acción es «Activar membresía»', () => {
+  assert.deepEqual(
+    accionMembresiaSocio(
+      socio({ plan: null, estado: 'sin membresía', vigenteHasta: null }),
+      HOY_LIMA,
+    ),
+    { tipo: 'activar', etiqueta: 'Activar membresía' },
+  );
+});
+
+test('S2: una membresía vigente se renueva aunque falten muchos días', () => {
+  assert.deepEqual(accionMembresiaSocio(socio({ vigenteHasta: '2026-12-27' }), HOY_LIMA), {
+    tipo: 'renovar',
+    etiqueta: 'Renovar',
+  });
+});
+
+test('S2: el día del vencimiento todavía se renueva', () => {
+  assert.equal(
+    accionMembresiaSocio(socio({ vigenteHasta: '2026-11-12' }), HOY_LIMA).etiqueta,
+    'Renovar',
+  );
+});
+
+test('S2: una membresía vencida se reactiva', () => {
+  assert.deepEqual(
+    accionMembresiaSocio(socio({ estado: 'vencida', vigenteHasta: '2026-11-05' }), HOY_LIMA),
+    { tipo: 'reactivar', etiqueta: 'Reactivar' },
+  );
+});
+
+test('S2: el aviso de vencimiento próximo usa la ventana de siete días de Lima', () => {
+  assert.deepEqual(avisoVencimiento(socio({ vigenteHasta: '2026-11-12' }), HOY_LIMA), {
+    dias: 0,
+    texto: 'Vence hoy',
+  });
+  assert.deepEqual(avisoVencimiento(socio({ vigenteHasta: '2026-11-13' }), HOY_LIMA), {
+    dias: 1,
+    texto: 'Vence mañana',
+  });
+  assert.deepEqual(avisoVencimiento(socio({ vigenteHasta: '2026-11-19' }), HOY_LIMA), {
+    dias: 7,
+    texto: 'Vence en 7 días',
+  });
+  assert.equal(
+    avisoVencimiento(socio({ vigenteHasta: '2026-11-20' }), HOY_LIMA),
+    null,
+    'a ocho días la membresía todavía no entra en el aviso',
+  );
+  assert.equal(
+    avisoVencimiento(socio({ estado: 'vencida', vigenteHasta: '2026-11-05' }), HOY_LIMA),
+    null,
+    'lo vencido no es un vencimiento próximo',
+  );
+  assert.equal(
+    avisoVencimiento(socio({ plan: null, estado: 'sin membresía', vigenteHasta: null }), HOY_LIMA),
+    null,
+    'sin membresía no hay nada por vencer',
+  );
+  assert.equal(
+    avisoVencimiento(socio({ vigenteHasta: '2026-11-19' }), NOCHE_EN_LIMA)?.dias,
+    7,
+    'la ventana se mide en el día de Lima, no en UTC',
+  );
+});
+
+test('S2: la renovación anticipada empieza el día siguiente al último día cubierto', () => {
+  assert.deepEqual(periodoProximo(socio({ vigenteHasta: '2026-11-20' }), 1, HOY_LIMA), {
+    inicio: '2026-11-21',
+    fin: '2026-12-21',
+    dias: 31,
+    motivo: 'renovacion',
+  });
+});
+
+test('S2: una membresía vencida empieza hoy y no hacia atrás', () => {
+  assert.deepEqual(
+    periodoProximo(socio({ estado: 'vencida', vigenteHasta: '2026-11-01' }), 1, HOY_LIMA),
+    { inicio: '2026-11-12', fin: '2026-12-12', dias: 31, motivo: 'hoy' },
+  );
+});
+
+test('S2: sin membresía el período empieza hoy', () => {
+  assert.deepEqual(
+    periodoProximo(socio({ plan: null, estado: 'sin membresía', vigenteHasta: null }), 3, HOY_LIMA),
+    { inicio: '2026-11-12', fin: '2027-02-12', dias: 93, motivo: 'hoy' },
+  );
+});
+
+test('S2: el mes calendario se recorta al último día del mes destino, como Postgres', () => {
+  assert.deepEqual(
+    periodoProximo(socio({ vigenteHasta: '2026-01-30' }), 1, new Date('2026-01-30T15:00:00Z')),
+    { inicio: '2026-01-31', fin: '2026-02-28', dias: 29, motivo: 'renovacion' },
+  );
+});
+
+test('S2: el recorte del mes respeta el año bisiesto', () => {
+  assert.deepEqual(
+    periodoProximo(socio({ vigenteHasta: '2028-01-30' }), 1, new Date('2028-01-30T15:00:00Z')),
+    { inicio: '2028-01-31', fin: '2028-02-29', dias: 30, motivo: 'renovacion' },
+  );
+  assert.deepEqual(
+    periodoProximo(socio({ vigenteHasta: '2028-02-28' }), 12, new Date('2028-02-28T15:00:00Z')),
+    { inicio: '2028-02-29', fin: '2029-02-28', dias: 366, motivo: 'renovacion' },
+  );
+});
+
+test('S2: el período se mide en el día de Lima, no en UTC', () => {
+  assert.equal(
+    periodoProximo(socio({ estado: 'vencida', vigenteHasta: '2026-11-10' }), 1, NOCHE_EN_LIMA)
+      .inicio,
+    '2026-11-12',
+    'a las 21:00 del 12 en Lima el período arranca el 12, no el 13 de UTC',
+  );
+});
+
+test('rechaza un período de plan que no es de al menos un mes', () => {
+  assert.throws(() => periodoProximo(socio(), 0, HOY_LIMA), RangeError);
+  assert.throws(() => periodoProximo(socio(), 1.5, HOY_LIMA), RangeError);
+});
+
+test('escribe la fecha del período en palabras para la vista previa', () => {
+  assert.equal(fechaEnPalabras('2026-11-21'), '21 nov 2026');
+  assert.equal(fechaEnPalabras('2026-12-01'), '1 dic 2026');
+  assert.equal(fechaEnPalabras('sin fecha'), 'sin fecha');
+});
+
+test('S2: la fila de socio muestra el aviso de vencimiento próximo', () => {
+  const filas = sinEspacios(tramo(PANTALLA_SOCIOS, 'const filasSocios', 'return ('));
+
+  assert.match(
+    filas,
+    /const avisoSocio = avisoVencimiento\(socio, ahora\)/,
+    'la fila calcula el aviso con el reloj de la pantalla',
+  );
+  assert.match(
+    filas,
+    /detalle: avisoSocio \? `\$\{detalleBase\} · \$\{avisoSocio\.texto\}` : detalleBase/,
+    'en pantallas angostas el aviso viaja con el detalle de la fila',
+  );
+  assert.match(
+    filas,
+    /avisoSocio \? .{0,80}?\{avisoSocio\.texto\}<\/Text>/,
+    'el aviso se dibuja junto al vencimiento',
+  );
+});
+
+test('S2: el diálogo muestra monto, método y el período próximo exacto', () => {
+  const pantalla = sinEspacios(PANTALLA_SOCIOS);
+  const dialogo = sinEspacios(tramo(PANTALLA_SOCIOS, '{cobro ? (', '</ScrollView>'));
+
+  assert.ok(dialogo, 'la pantalla no declara su diálogo de cobro');
+  assert.match(
+    pantalla,
+    /const periodoCobro = cobro && planElegido \? periodoProximo\(cobro\.socio, planElegido\.periodoMeses, ahora\) : null/,
+    'el período sale del plan elegido y de la cobertura real del socio',
+  );
+  assert.match(dialogo, /Período que se cobra/, 'el diálogo nombra el período que se cobra');
+  assert.match(
+    pantalla,
+    /const periodoTexto = periodoCobro \? `Del \$\{fechaEnPalabras\(periodoCobro\.inicio\)\} al \$\{fechaEnPalabras\(periodoCobro\.fin\)\}` : null/,
+    'la vista previa arma las dos fechas exactas del período',
+  );
+  assert.match(
+    dialogo,
+    /<Text style=\{estilos\.vistaPreviaTitulo\}>\{periodoTexto\}<\/Text>/,
+    'el diálogo muestra el período calculado',
+  );
+  assert.match(
+    dialogo,
+    /\{periodoCobro\.dias\} días cubiertos/,
+    'la vista previa dice cuántos días cubre',
+  );
+  assert.match(dialogo, /Método de pago/, 'el diálogo conserva el método de pago');
+  assert.match(
+    dialogo,
+    /Total a cobrar: \{planElegido \? formatearPrecio\(planElegido\.precio\) : '—'\}/,
+    'el diálogo muestra el monto que cobra el plan',
+  );
+  assert.match(
+    dialogo,
+    /etiquetaAccesible="Registrar pago"/,
+    'la acción se anuncia como Registrar pago',
+  );
+  assert.match(dialogo, /titulo="Registrar pago"/, 'la acción se lee como Registrar pago');
+});
+
+test('S2: el diálogo no cobra nada hasta registrar el pago', () => {
+  const dialogo = sinEspacios(tramo(PANTALLA_SOCIOS, '{cobro ? (', '</ScrollView>'));
+  const envio = sinEspacios(ENVIAR_COBRO);
+
+  assert.ok(
+    !dialogo.includes('cobrar.mutate('),
+    'abrir el diálogo no escribe: el cobro solo sale de la acción de registrar',
+  );
+  assert.match(dialogo, /alPresionar=\{enviarCobro\}/, 'registrar el pago es una acción explícita');
+  assert.match(
+    dialogo,
+    /No se cobra nada hasta que confirmes el pago/,
+    'el diálogo dice que la vista previa no cobra',
+  );
+  assert.match(
+    dialogo,
+    /\{accionCobro\?\.etiqueta \?\? 'Membresía'\}/,
+    'el diálogo se titula con la acción del estado real',
+  );
+  assert.match(envio, /precio: plan\.precio/, 'el monto sigue siendo el del plan');
+  assert.match(envio, /metodo: cobro\.metodo/, 'el método sigue siendo el elegido en el diálogo');
+  assert.match(envio, /referencia: null/, 'el pago manual sigue sin referencia');
 });

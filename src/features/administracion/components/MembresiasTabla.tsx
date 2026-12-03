@@ -1,0 +1,496 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  type ViewInstance,
+} from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+
+import { TRAZOS, type IconoAccion } from '@/components/atoms/BotonIcono';
+import { colors, radii, spacing, typography } from '@/theme';
+
+/** Ancho a partir del cual la tabla muestra todas sus columnas. */
+const ANCHO_TABLA_COMPLETA = 720;
+
+/** Ranura de acciones: la comparten el encabezado y las filas, así las columnas coinciden. */
+const ANCHO_ACCIONES = 56;
+
+/** Columna de una tabla de membresías. */
+export type ColumnaTabla = {
+  /** Título que encabeza la columna. */
+  titulo: string;
+  /** Reparto del ancho disponible; por defecto una parte. */
+  peso?: number;
+  /** Alineación de la columna; las cifras van a la derecha. */
+  alineacion?: 'izquierda' | 'derecha';
+  /** Indica si la columna se esconde en pantallas angostas. */
+  ocultaEnAngosto?: boolean;
+};
+
+/** Acción de una fila, dentro de su menú de tres puntos. */
+export type AccionFila = {
+  /** Texto visible de la acción, en una palabra o dos. */
+  etiqueta: string;
+  /** Icono que acompaña al texto. */
+  icono: IconoAccion;
+  /** Qué hace la acción al elegirla. */
+  alPresionar: () => void;
+};
+
+/** Fila de una tabla de membresías. */
+export type FilaTabla = {
+  /** Identificador de la fila. */
+  id: string;
+  /** Nombre que anuncia el menú de acciones de la fila. */
+  nombre: string;
+  /** Celdas en el orden de las columnas. */
+  celdas: ReactNode[];
+  /** Detalle que acompaña a la primera celda cuando la tabla está angosta. */
+  detalle?: string;
+  /** Acciones que ofrece el menú de la fila. */
+  acciones: AccionFila[];
+};
+
+type Props = {
+  /** Columnas, en el orden en que se dibujan. */
+  columnas: ColumnaTabla[];
+  /** Filas de la página. */
+  filas: FilaTabla[];
+  /** Página que se está viendo, desde cero. */
+  pagina: number;
+  /** Indica si hay una página anterior. */
+  hayPaginaAnterior: boolean;
+  /** Indica si hay una página siguiente. */
+  hayPaginaSiguiente: boolean;
+  /** Qué hace «Anterior». */
+  alAnterior: () => void;
+  /** Qué hace «Siguiente». */
+  alSiguiente: () => void;
+};
+
+/**
+ * Tabla de membresías con menú de acciones por fila y paginador.
+ *
+ * Comparte geometría entre las dos listas del panel —socios y planes—: el encabezado usa las
+ * mismas ranuras horizontales que las celdas —el mismo reparto de ancho, la misma alineación y la
+ * misma ranura de acciones—, hay una fila por registro y el paginador va al pie. En pantallas
+ * angostas esconde las columnas marcadas `ocultaEnAngosto` y el detalle de cada fila pasa debajo de
+ * su nombre, así el nombre, el estado y las acciones nunca quedan fuera de vista.
+ *
+ * Las acciones de la fila viven detrás de los tres puntos verticales del borde derecho: se abren en
+ * un menú compacto anclado a la propia fila, con el icono y el texto de cada acción. No es un modal:
+ * no vela la pantalla, no empuja las filas y no encierra el foco, así que un menú abierto no deja la
+ * tabla a oscuras ni mueve lo que el usuario estaba leyendo. Las últimas filas lo abren hacia arriba
+ * para no quedar recortadas contra el pie del contenedor.
+ *
+ * El menú se cierra al elegir una acción —antes de abrir el formulario, para que no queden dos
+ * capas peleando por el foco—, al volver a tocar los tres puntos y al tocar afuera. En la web el
+ * clic afuera se escucha en el documento, así también cierra al escribir en el buscador, y `Escape`
+ * lo cierra devolviendo el foco al disparador; en móvil, sin documento, una capa transparente sobre
+ * la tabla cierra el menú al tocar cualquier otra parte de la lista. El pie solo dice en qué página
+ * está y ofrece «Anterior» y «Siguiente»: el total de páginas no se inventa cuando la lista no lo
+ * conoce.
+ *
+ * @param props - Opciones de la tabla.
+ * @param props.columnas - Columnas, en el orden en que se dibujan.
+ * @param props.filas - Filas de la página.
+ * @param props.pagina - Página que se está viendo, desde cero.
+ * @param props.hayPaginaAnterior - Indica si hay una página anterior.
+ * @param props.hayPaginaSiguiente - Indica si hay una página siguiente.
+ * @param props.alAnterior - Qué hace «Anterior».
+ * @param props.alSiguiente - Qué hace «Siguiente».
+ * @returns La tabla con sus filas, su menú de acciones y su paginador.
+ */
+export function MembresiasTabla({
+  columnas,
+  filas,
+  pagina,
+  hayPaginaAnterior,
+  hayPaginaSiguiente,
+  alAnterior,
+  alSiguiente,
+}: Props) {
+  const { width } = useWindowDimensions();
+  const completa = width >= ANCHO_TABLA_COMPLETA;
+  const esWeb = Platform.OS === 'web';
+  // Identificador de la fila con su menú abierto. El menú no guarda copia de las acciones: se
+  // dibujan desde la fila, que es la misma que las declara.
+  const [menuAbierto, setMenuAbierto] = useState<string | null>(null);
+  // Nodos del disparador y del menú abiertos, para cerrar al tocar afuera y devolver el foco.
+  const disparador = useRef<ViewInstance | null>(null);
+  const panelMenu = useRef<ViewInstance | null>(null);
+
+  const visibles = columnas
+    .map((columna, indice) => ({ columna, indice }))
+    .filter(({ columna }) => completa || !columna.ocultaEnAngosto);
+
+  const alternarMenu = (id: string) => {
+    setMenuAbierto((actual) => (actual === id ? null : id));
+  };
+
+  const cerrarMenu = () => {
+    setMenuAbierto(null);
+  };
+
+  // El menú se cierra antes de correr la acción: si la acción abre un formulario o un diálogo, no
+  // quedan dos capas peleando por el foco.
+  const elegir = (accion: AccionFila) => {
+    cerrarMenu();
+    accion.alPresionar();
+  };
+
+  // En la web el menú no atrapa el foco: se cierra al tocar fuera del menú y de su disparador, y
+  // `Escape` lo cierra devolviendo el foco al disparador. El oyente vive solo mientras hay un menú
+  // abierto.
+  useEffect(() => {
+    if (!esWeb || menuAbierto === null || typeof document === 'undefined') {
+      return;
+    }
+
+    const contiene = (contenedor: ViewInstance | null, objetivo: EventTarget | null) =>
+      (contenedor as unknown as HTMLElement | null)?.contains(objetivo as Node | null) ?? false;
+
+    const alSenalar = (evento: PointerEvent) => {
+      if (
+        contiene(panelMenu.current, evento.target) ||
+        contiene(disparador.current, evento.target)
+      ) {
+        return;
+      }
+
+      setMenuAbierto(null);
+    };
+
+    // Si el foco se va del menú con Tab, se cierra: el menú no encierra el teclado.
+    const alEnfocar = (evento: FocusEvent) => {
+      if (
+        contiene(panelMenu.current, evento.target) ||
+        contiene(disparador.current, evento.target)
+      ) {
+        return;
+      }
+
+      setMenuAbierto(null);
+    };
+
+    const alTeclear = (evento: KeyboardEvent) => {
+      if (evento.key !== 'Escape') {
+        return;
+      }
+
+      setMenuAbierto(null);
+      (disparador.current as unknown as HTMLElement | null)?.focus();
+    };
+
+    document.addEventListener('pointerdown', alSenalar);
+    document.addEventListener('focusin', alEnfocar);
+    document.addEventListener('keydown', alTeclear);
+
+    return () => {
+      document.removeEventListener('pointerdown', alSenalar);
+      document.removeEventListener('focusin', alEnfocar);
+      document.removeEventListener('keydown', alTeclear);
+    };
+  }, [esWeb, menuAbierto]);
+
+  return (
+    <View style={estilos.tabla}>
+      <View style={estilos.encabezado}>
+        {visibles.map(({ columna }) => (
+          <View
+            key={columna.titulo}
+            style={[
+              estilos.celda,
+              { flex: columna.peso ?? 1 },
+              columna.alineacion === 'derecha' && estilos.aLaDerecha,
+            ]}
+          >
+            <Text
+              accessibilityRole="header"
+              style={[
+                estilos.tituloColumna,
+                columna.alineacion === 'derecha' && estilos.tituloALaDerecha,
+              ]}
+            >
+              {columna.titulo}
+            </Text>
+          </View>
+        ))}
+        {/* La ranura de acciones del encabezado mide lo mismo que la de cada fila. */}
+        <View style={estilos.columnaAcciones} />
+      </View>
+
+      {filas.map((fila, posicion) => {
+        const abierto = menuAbierto === fila.id;
+        // Las filas de la mitad inferior abren el menú hacia arriba: así no se sale por el pie del
+        // contenedor y no hace falta medir nada.
+        const abreHaciaArriba = posicion >= Math.ceil(filas.length / 2);
+
+        return (
+          <View key={fila.id} style={[estilos.fila, abierto && estilos.filaConMenuAbierto]}>
+            {visibles.map(({ columna, indice }) => (
+              <View
+                key={columna.titulo}
+                style={[
+                  estilos.celda,
+                  { flex: columna.peso ?? 1 },
+                  columna.alineacion === 'derecha' && estilos.aLaDerecha,
+                ]}
+              >
+                {fila.celdas[indice]}
+                {indice === 0 && !completa && fila.detalle ? (
+                  <Text style={estilos.detalleDesplegado}>{fila.detalle}</Text>
+                ) : null}
+              </View>
+            ))}
+            <View style={estilos.columnaAcciones}>
+              <Pressable
+                accessibilityLabel={`Acciones de ${fila.nombre}`}
+                accessibilityHint="Abre las acciones de la fila"
+                accessibilityRole="button"
+                accessibilityState={{ expanded: abierto }}
+                onPress={() => alternarMenu(fila.id)}
+                ref={abierto ? disparador : null}
+                style={({ pressed }) => [estilos.puntos, pressed && estilos.puntosPresionados]}
+              >
+                <View style={estilos.punto} />
+                <View style={estilos.punto} />
+                <View style={estilos.punto} />
+              </Pressable>
+
+              {abierto ? (
+                <View
+                  accessibilityLabel={`Acciones de ${fila.nombre}`}
+                  accessibilityRole="menu"
+                  ref={panelMenu}
+                  style={[estilos.menu, abreHaciaArriba ? estilos.menuArriba : estilos.menuAbajo]}
+                >
+                  {fila.acciones.map((accion) => (
+                    <Pressable
+                      accessibilityLabel={accion.etiqueta}
+                      accessibilityRole="menuitem"
+                      key={accion.etiqueta}
+                      onPress={() => elegir(accion)}
+                      style={({ pressed }) => [estilos.accion, pressed && estilos.accionPresionada]}
+                    >
+                      <Svg height={16} viewBox="0 0 24 24" width={16}>
+                        <Path
+                          d={TRAZOS[accion.icono]}
+                          fill="none"
+                          stroke={colors.text}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.8}
+                        />
+                      </Svg>
+                      <Text style={estilos.accionTexto}>{accion.etiqueta}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          </View>
+        );
+      })}
+
+      {/* En móvil, sin documento donde escuchar el clic, esta capa transparente cierra el menú al
+          tocar otra parte de la lista. No vela nada y la fila abierta queda por encima. */}
+      {!esWeb && menuAbierto !== null ? (
+        <Pressable
+          accessible={false}
+          onPress={cerrarMenu}
+          style={estilos.capaCierre}
+          testID="cerrar-menu-acciones"
+        />
+      ) : null}
+
+      <View style={estilos.pie}>
+        <Pressable
+          accessibilityLabel="Página anterior"
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !hayPaginaAnterior }}
+          disabled={!hayPaginaAnterior}
+          onPress={alAnterior}
+          style={({ pressed }) => [
+            estilos.pagina,
+            !hayPaginaAnterior && estilos.paginaApagada,
+            pressed && hayPaginaAnterior && estilos.paginaPresionada,
+          ]}
+        >
+          <Text style={estilos.paginaTexto}>Anterior</Text>
+        </Pressable>
+
+        <Text style={estilos.paginaNumero}>Página {pagina + 1}</Text>
+
+        <Pressable
+          accessibilityLabel="Página siguiente"
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !hayPaginaSiguiente }}
+          disabled={!hayPaginaSiguiente}
+          onPress={alSiguiente}
+          style={({ pressed }) => [
+            estilos.pagina,
+            !hayPaginaSiguiente && estilos.paginaApagada,
+            pressed && hayPaginaSiguiente && estilos.paginaPresionada,
+          ]}
+        >
+          <Text style={estilos.paginaTexto}>Siguiente</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  tabla: {
+    gap: spacing.xxs,
+  },
+  encabezado: {
+    alignItems: 'center',
+    borderBottomColor: colors.divider,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    minHeight: 36,
+    paddingHorizontal: spacing.xs,
+  },
+  tituloColumna: {
+    ...typography.label,
+    color: colors.textMuted,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  tituloALaDerecha: {
+    textAlign: 'right',
+  },
+  celda: {
+    gap: spacing.xxs,
+    justifyContent: 'center',
+    minWidth: 0,
+  },
+  aLaDerecha: {
+    alignItems: 'flex-end',
+  },
+  columnaAcciones: {
+    alignItems: 'flex-end',
+    flexShrink: 0,
+    position: 'relative',
+    width: ANCHO_ACCIONES,
+  },
+  fila: {
+    alignItems: 'center',
+    borderBottomColor: colors.divider,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    // El alto es el mismo que dibuja `Esqueleto` mientras la página viaja.
+    minHeight: 64,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.smPlus,
+    position: 'relative',
+  },
+  // El menú se dibuja fuera de la caja de la fila: la fila abierta se eleva para pasar por encima
+  // de las siguientes en vez de quedar tapada por ellas.
+  filaConMenuAbierto: {
+    zIndex: 10,
+  },
+  detalleDesplegado: {
+    ...typography.label,
+    color: colors.textMuted,
+  },
+  puntos: {
+    alignItems: 'center',
+    borderRadius: radii.sm,
+    flexDirection: 'column',
+    gap: 3,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  puntosPresionados: {
+    backgroundColor: colors.surfaceElevated,
+  },
+  punto: {
+    backgroundColor: colors.textSecondary,
+    borderRadius: radii.pill,
+    height: 4,
+    width: 4,
+  },
+  // Anclado al borde derecho del disparador: cuelga de su fila sin ocupar lugar ni empujar nada y
+  // sin velar la pantalla. La superficie es opaca para que el texto se lea sobre la fila de abajo.
+  menu: {
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.divider,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    gap: spacing.xxs,
+    minWidth: 168,
+    padding: spacing.xs,
+    position: 'absolute',
+    right: 0,
+    zIndex: 20,
+  },
+  menuAbajo: {
+    top: 46,
+  },
+  menuArriba: {
+    bottom: 46,
+  },
+  accion: {
+    alignItems: 'center',
+    borderRadius: radii.sm,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+  },
+  accionPresionada: {
+    backgroundColor: colors.surfaceElevated,
+  },
+  accionTexto: {
+    ...typography.body,
+    color: colors.text,
+  },
+  capaCierre: {
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    zIndex: 5,
+  },
+  pie: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.sm,
+    justifyContent: 'space-between',
+    paddingTop: spacing.sm,
+  },
+  pagina: {
+    borderColor: colors.divider,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+    paddingHorizontal: spacing.md,
+  },
+  paginaApagada: {
+    opacity: 0.4,
+  },
+  paginaPresionada: {
+    backgroundColor: colors.surfaceElevated,
+  },
+  paginaTexto: {
+    ...typography.button,
+    color: colors.text,
+  },
+  paginaNumero: {
+    ...typography.label,
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+});
