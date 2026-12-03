@@ -104,7 +104,10 @@ export function EquipoEdicionModal({ persona, roles, guardando, alCerrar, alGuar
             Personal del equipo. El nombre y el correo los administra la propia cuenta.
           </Text>
 
-          <ScrollView contentContainerStyle={estilos.cuerpo}>
+          <ScrollView
+            contentContainerStyle={estilos.cuerpo}
+            dataSet={{ focoEnScrollModal: 'true' }}
+          >
             <Text style={estilos.etiqueta}>Nombre</Text>
             <Text style={estilos.identidad}>{persona.nombre}</Text>
 
