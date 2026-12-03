@@ -405,3 +405,24 @@ test('los planes siguen buscando mientras se escribe, sin botón Buscar', () => 
     'la pestaña de planes no muestra el botón de socios',
   );
 });
+
+test('las dos tablas de membresías —planes y socios— reciben el mismo panel de acciones', () => {
+  const pantalla = sinEspacios(PANTALLA_MEMBRESIAS);
+  const tabla = sinEspacios(leer('src/features/administracion/components/MembresiasTabla.tsx'));
+
+  assert.equal(
+    (pantalla.match(/<MembresiasTabla/g) ?? []).length,
+    2,
+    'planes y socios se dibujan con la misma tabla',
+  );
+  assert.ok(
+    !pantalla.includes('accessibilityRole="menu"'),
+    'la pantalla no arma un panel propio para ninguna de las dos listas',
+  );
+  assert.equal(
+    (tabla.match(/accessibilityRole="menu"/g) ?? []).length,
+    1,
+    'el panel de acciones se declara una sola vez, para ambas listas',
+  );
+  assert.match(tabla, /estilos\.menuTitulo/, 'las dos listas reciben el panel titulado');
+});

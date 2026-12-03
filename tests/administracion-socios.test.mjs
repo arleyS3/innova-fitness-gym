@@ -311,10 +311,14 @@ test('el menú se ancla al botón de su fila y no vela ni empuja la tabla', () =
 
   assert.match(menu, /position: 'absolute'/, 'el menú se dibuja sobre la tabla, sin ocupar lugar');
   assert.match(menu, /right: 0/, 'el menú cuelga del borde derecho del botón de la fila');
-  assert.match(abajo, /top: 46/, 'el menú se abre debajo del botón, pegado a su fila');
+  assert.match(
+    abajo,
+    /top: ALTO_DISPARADOR \+ SEPARACION_MENU/,
+    'el menú se abre debajo del botón, con la separación de la tarjeta de Clases',
+  );
   assert.match(
     arriba,
-    /bottom: 46/,
+    /bottom: ALTO_DISPARADOR \+ SEPARACION_MENU/,
     'en las últimas filas el menú se abre hacia arriba para no quedar recortado',
   );
   assert.match(fila, /zIndex: 10/, 'la fila con el menú abierto pasa por encima de las demás');
@@ -733,6 +737,8 @@ const { configurarRpc, llamadasRpc } = await import(urlClienteSupabase);
 const { clavePlanesAdministracion } =
   await import('../src/features/administracion/hooks/usePlanesAdministracion.ts');
 const { invalidacionesDePrueba, reiniciarInvalidaciones } = await import(urlReactQuery);
+/** Paleta real: el panel de acciones se compara contra el mismo color que dibuja la app. */
+const { colors: PALETA } = await import('../src/theme/colors.ts');
 
 /**
  * Corre las claves que el hook pidió invalidar sobre un cliente de consultas real y devuelve, por
@@ -1139,14 +1145,15 @@ const FILAS_TABLA = [
  * Dibuja la tabla como una pasada de render del montaje actual.
  *
  * @param {object} tabla - Componente y doble de `react` cargados.
+ * @param {Array} [filas] - Filas a dibujar; por defecto la fila de prueba.
  * @returns {unknown} El árbol de elementos de la tabla.
  */
-function dibujarTabla(tabla) {
+function dibujarTabla(tabla, filas = FILAS_TABLA) {
   return tabla.react.renderizar(tabla.MembresiasTabla, {
     alAnterior() {},
     alSiguiente() {},
     columnas: COLUMNAS_TABLA,
-    filas: FILAS_TABLA,
+    filas,
     hayPaginaAnterior: false,
     hayPaginaSiguiente: false,
     pagina: 0,
@@ -1190,12 +1197,13 @@ function elementosDelArbol(arbol) {
  * Devuelve el disparador de acciones de la única fila de la tabla.
  *
  * @param {unknown} arbol - Árbol de la tabla.
+ * @param {string} [nombre] - Nombre de la fila; por defecto el de la fila de prueba.
  * @returns {import('react').ReactElement} El disparador de la fila.
  */
-function disparadorDeAcciones(arbol) {
+function disparadorDeAcciones(arbol, nombre = 'Lucía Ramírez') {
   const encontrados = elementosDelArbol(arbol).filter(
     (nodo) =>
-      nodo.props?.accessibilityLabel === 'Acciones de Lucía Ramírez' &&
+      nodo.props?.accessibilityLabel === `Acciones de ${nombre}` &&
       nodo.props?.accessibilityRole === 'button',
   );
 
@@ -1288,9 +1296,9 @@ test('el disparador de acciones anuncia que despliega un menú y si está abiert
     })),
     [
       { anclaje: 'absolute', derecha: 0, arriba: undefined },
-      { anclaje: undefined, derecha: undefined, arriba: 46 },
+      { anclaje: undefined, derecha: undefined, arriba: 50 },
     ],
-    'el menú sigue anclado al borde derecho del disparador, sin empujar la tabla',
+    'el panel sigue anclado al borde derecho del disparador, sin empujar la tabla',
   );
 
   disparador.props.onPress();
@@ -1303,4 +1311,237 @@ test('el disparador de acciones anuncia que despliega un menú y si está abiert
     'al volver a tocar los tres puntos, el disparador anuncia que el menú se cerró',
   );
   assert.equal(menusAbiertos(arbol).length, 0, 'el menú cerrado no queda dibujado');
+});
+
+/**
+ * Dibuja la tabla y abre el panel de su única fila, en ese orden.
+ *
+ * @param {object} tabla - Componente y doble de `react` cargados.
+ * @param {Array} [filas] - Filas a dibujar; por defecto la fila de prueba.
+ * @returns {unknown} El árbol con el panel de la fila abierto.
+ */
+function panelAbierto(tabla, filas = FILAS_TABLA) {
+  tabla.react.reiniciarMontaje();
+  disparadorDeAcciones(dibujarTabla(tabla, filas), filas[0].nombre).props.onPress();
+
+  return dibujarTabla(tabla, filas);
+}
+
+/**
+ * Hijos elementos directos de un elemento del árbol, sin listas ni textos.
+ *
+ * @param {import('react').ReactElement} elemento - Elemento del que se leen sus hijos.
+ * @returns {import('react').ReactElement[]} Los hijos dibujados, en orden.
+ */
+function hijosDe(elemento) {
+  const hijos = [];
+
+  /**
+   * Recorre una lista de hijos y guarda los elementos.
+   *
+   * @param {unknown} nodo - Hijo o lista de hijos.
+   */
+  function visitar(nodo) {
+    if (Array.isArray(nodo)) {
+      nodo.forEach(visitar);
+      return;
+    }
+
+    if (isValidElement(nodo)) {
+      hijos.push(nodo);
+    }
+  }
+
+  visitar(elemento.props?.children);
+
+  return hijos;
+}
+
+/**
+ * Camino de elementos desde la raíz del árbol hasta el elemento buscado.
+ *
+ * @param {unknown} arbol - Árbol de la tabla.
+ * @param {import('react').ReactElement} buscado - Elemento a ubicar.
+ * @returns {import('react').ReactElement[]} El camino, raíz incluida; vacío si no aparece.
+ */
+function caminoHasta(arbol, buscado) {
+  const camino = [];
+
+  /**
+   * Busca el elemento en un nodo y en sus descendientes.
+   *
+   * @param {unknown} nodo - Elemento, lista o texto.
+   * @param {import('react').ReactElement[]} pila - Ancestros del nodo.
+   * @returns {boolean} Si el nodo contiene al elemento buscado.
+   */
+  function visitar(nodo, pila) {
+    if (Array.isArray(nodo)) {
+      return nodo.some((hijo) => visitar(hijo, pila));
+    }
+
+    if (!isValidElement(nodo)) {
+      return false;
+    }
+
+    const siguiente = [...pila, nodo];
+
+    if (nodo === buscado) {
+      camino.push(...siguiente);
+      return true;
+    }
+
+    return visitar(nodo.props?.children, siguiente);
+  }
+
+  visitar(arbol, []);
+
+  return camino;
+}
+
+/**
+ * Junta los estilos de un elemento tal como los recibe el marcador.
+ *
+ * @param {import('react').ReactElement} elemento - Elemento con su prop `style`.
+ * @returns {object} Los estilos aplanados, en el orden en que se aplican.
+ */
+function estiloDe(elemento) {
+  const estilos = Array.isArray(elemento.props?.style)
+    ? elemento.props.style
+    : [elemento.props?.style];
+
+  return Object.assign({}, ...estilos.filter(Boolean));
+}
+
+test('el panel de acciones se dibuja dentro de la tabla y fuera de cualquier modal', async () => {
+  const tabla = await cargarTabla();
+
+  tabla.react.reiniciarMontaje();
+
+  const arbol = panelAbierto(tabla);
+  const [menu] = menusAbiertos(arbol);
+  const camino = caminoHasta(arbol, menu);
+
+  assert.ok(menu, 'la fila abierta dibuja su panel de acciones');
+  assert.equal(camino[0], arbol, 'el panel cuelga de la tabla, no de una capa aparte');
+  assert.ok(camino.length >= 3, 'el panel se dibuja dentro de su fila, no suelto en la tabla');
+  assert.ok(
+    camino.every((nodo) => nodo.type === tabla.reactNative.View),
+    'el panel se dibuja con las vistas de la tabla: ningún diálogo ni modal lo envuelve',
+  );
+  assert.ok(
+    !elementosDelArbol(arbol).some((nodo) => String(nodo.type?.name ?? '').includes('Modal')),
+    'la tabla no abre el panel en un modal',
+  );
+});
+
+test('el panel de acciones se ancla a la fila que lo abrió', async () => {
+  const tabla = await cargarTabla();
+
+  tabla.react.reiniciarMontaje();
+
+  const arbol = panelAbierto(tabla);
+  const [menu] = menusAbiertos(arbol);
+  const camino = caminoHasta(arbol, menu);
+  const fila = camino.at(-2);
+  const hermanos = hijosDe(fila);
+  const panel = estiloDe(menu);
+
+  assert.ok(
+    hermanos.includes(disparadorDeAcciones(arbol)),
+    'el panel y su disparador cuelgan de la misma fila',
+  );
+  assert.ok(hermanos.includes(menu), 'el panel se dibuja junto al disparador de su fila');
+  assert.equal(panel.position, 'absolute', 'el panel se superpone a la tabla sin ocupar lugar');
+  assert.equal(panel.right, 0, 'el panel cuelga del borde derecho del disparador');
+  assert.equal(
+    menu.props.accessibilityLabel,
+    'Acciones de Lucía Ramírez',
+    'el panel se anuncia con el nombre de su fila',
+  );
+});
+
+test('el panel de acciones titula con la fila y después lista sus acciones en orden', async () => {
+  const tabla = await cargarTabla();
+
+  tabla.react.reiniciarMontaje();
+
+  const arbol = panelAbierto(tabla);
+  const [menu] = menusAbiertos(arbol);
+  const hijos = hijosDe(menu);
+  const acciones = hijos
+    .filter((nodo) => nodo.props?.accessibilityRole === 'menuitem')
+    .map((nodo) => nodo.props.accessibilityLabel);
+
+  assert.equal(hijos.length, FILAS_TABLA[0].acciones.length + 1, 'el panel suma su título');
+  assert.equal(
+    hijos[0].props.children,
+    'Lucía Ramírez',
+    'el panel arranca con el nombre de la fila que lo abrió',
+  );
+  assert.equal(hijos[0].props.accessibilityRole, undefined, 'el título no es una acción');
+  assert.deepEqual(
+    acciones,
+    ['Renovar', 'Cobrar'],
+    'las acciones van después del título y en orden',
+  );
+  assert.ok(
+    hijos.slice(1).every((nodo) => nodo.props.accessibilityRole === 'menuitem'),
+    'debajo del título sólo quedan las acciones',
+  );
+});
+
+test('el panel de acciones usa la superficie elevada y opaca, con borde y sombra', async () => {
+  const tabla = await cargarTabla();
+
+  tabla.react.reiniciarMontaje();
+
+  const arbol = panelAbierto(tabla);
+  const [menu] = menusAbiertos(arbol);
+  const panel = estiloDe(menu);
+
+  assert.equal(panel.backgroundColor, PALETA.surfaceRaised, 'el panel se eleva sobre la tabla');
+  assert.ok(
+    !String(panel.backgroundColor).startsWith('rgba'),
+    'la superficie del panel es opaca, no deja ver las filas de atrás',
+  );
+  assert.equal(panel.borderWidth, 1, 'el panel se recorta con un borde');
+  assert.equal(panel.borderColor, PALETA.divider, 'el borde es el divisor del panel');
+  assert.ok(panel.elevation > 0, 'el panel se despega de la tabla en Android');
+  assert.ok(panel.shadowRadius > 0 && panel.shadowOpacity > 0, 'el panel proyecta su sombra');
+  assert.equal(panel.shadowColor, PALETA.shadow, 'la sombra es la del tema');
+});
+
+test('elegir una acción cierra el panel antes de correr la acción', async () => {
+  const tabla = await cargarTabla();
+
+  tabla.react.reiniciarMontaje();
+
+  let corridas = 0;
+  let panelesAlCorrer = -1;
+  const filas = [
+    {
+      ...FILAS_TABLA[0],
+      acciones: [
+        {
+          etiqueta: 'Renovar',
+          icono: 'renovar',
+          alPresionar() {
+            corridas += 1;
+            panelesAlCorrer = menusAbiertos(dibujarTabla(tabla, filas)).length;
+          },
+        },
+      ],
+    },
+  ];
+
+  const arbol = panelAbierto(tabla, filas);
+  const [accion] = elementosDelArbol(arbol).filter(
+    (nodo) => nodo.props?.accessibilityRole === 'menuitem',
+  );
+
+  accion.props.onPress();
+
+  assert.equal(corridas, 1, 'la acción elegida corre una sola vez');
+  assert.equal(panelesAlCorrer, 0, 'la acción corre con el panel ya cerrado');
+  assert.equal(menusAbiertos(dibujarTabla(tabla, filas)).length, 0, 'el panel no queda abierto');
 });

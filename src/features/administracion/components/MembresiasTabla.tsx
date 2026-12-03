@@ -45,6 +45,15 @@ const ANCHO_TABLA_COMPLETA = 720;
 /** Ranura de acciones: la comparten el encabezado y las filas, así las columnas coinciden. */
 const ANCHO_ACCIONES = 56;
 
+/** Ancho del panel de acciones de una fila, el mismo que el de Clases. */
+const ANCHO_MENU = 200;
+
+/** Alto del disparador de acciones, que decide dónde se ancla el panel. */
+const ALTO_DISPARADOR = 44;
+
+/** Separación entre el disparador de tres puntos y su panel. */
+const SEPARACION_MENU = 6;
+
 /** Columna de una tabla de membresías. */
 export type ColumnaTabla = {
   /** Título que encabeza la columna. */
@@ -108,10 +117,12 @@ type Props = {
  * su nombre, así el nombre, el estado y las acciones nunca quedan fuera de vista.
  *
  * Las acciones de la fila viven detrás de los tres puntos verticales del borde derecho: se abren en
- * un menú compacto anclado a la propia fila, con el icono y el texto de cada acción. No es un modal:
- * no vela la pantalla, no empuja las filas y no encierra el foco, así que un menú abierto no deja la
- * tabla a oscuras ni mueve lo que el usuario estaba leyendo. Las últimas filas lo abren hacia arriba
- * para no quedar recortadas contra el pie del contenedor.
+ * la misma tarjeta elevada que usa Clases, anclada a la propia fila, con el nombre de la fila arriba
+ * y una acción por línea con su icono y su texto. La superficie es opaca, con borde y sombra, para
+ * que el texto se lea sobre la fila de abajo. No es un modal: no vela la pantalla, no empuja las
+ * filas y no encierra el foco, así que un panel abierto no deja la tabla a oscuras ni mueve lo que
+ * el usuario estaba leyendo. La fila abierta se eleva sobre sus hermanas y las últimas filas abren
+ * el panel hacia arriba para no quedar recortadas contra el pie del contenedor.
  *
  * El menú se cierra al elegir una acción —antes de abrir el formulario, para que no queden dos
  * capas peleando por el foco—, al volver a tocar los tres puntos y al tocar afuera. En la web el
@@ -299,6 +310,9 @@ export function MembresiasTabla({
                   ref={panelMenu}
                   style={[estilos.menu, abreHaciaArriba ? estilos.menuArriba : estilos.menuAbajo]}
                 >
+                  <Text numberOfLines={1} style={estilos.menuTitulo}>
+                    {fila.nombre}
+                  </Text>
                   {fila.acciones.map((accion) => (
                     <Pressable
                       accessibilityLabel={accion.etiqueta}
@@ -451,24 +465,37 @@ const estilos = StyleSheet.create({
     width: 4,
   },
   // Anclado al borde derecho del disparador: cuelga de su fila sin ocupar lugar ni empujar nada y
-  // sin velar la pantalla. La superficie es opaca para que el texto se lea sobre la fila de abajo.
+  // sin velar la pantalla. Es la tarjeta de acciones de las tablas del panel —superficie opaca
+  // elevada, borde y sombra—, y el título de arriba dice de qué fila son las acciones.
   menu: {
     backgroundColor: colors.surfaceRaised,
     borderColor: colors.divider,
     borderRadius: radii.md,
     borderWidth: 1,
-    gap: spacing.xxs,
-    minWidth: 168,
-    padding: spacing.xs,
+    elevation: 8,
+    gap: spacing.xs,
+    padding: spacing.sm,
     position: 'absolute',
     right: 0,
+    shadowColor: colors.shadow,
+    shadowOffset: { height: 12, width: 0 },
+    shadowOpacity: 0.45,
+    shadowRadius: 24,
+    width: ANCHO_MENU,
     zIndex: 20,
   },
   menuAbajo: {
-    top: 46,
+    top: ALTO_DISPARADOR + SEPARACION_MENU,
   },
   menuArriba: {
-    bottom: 46,
+    bottom: ALTO_DISPARADOR + SEPARACION_MENU,
+  },
+  menuTitulo: {
+    color: colors.textMuted,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
   },
   accion: {
     alignItems: 'center',
