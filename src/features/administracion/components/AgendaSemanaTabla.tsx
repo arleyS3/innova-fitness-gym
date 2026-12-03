@@ -1,8 +1,22 @@
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ComponentType,
+  type Ref,
+} from 'react';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  type PressableProps,
+} from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { Boton } from '@/components/atoms/Boton';
 import { TRAZOS, type IconoAccion } from '@/components/atoms/BotonIcono';
 import { Etiqueta } from '@/components/atoms/Etiqueta';
 import { colors, radii, spacing, typography } from '@/theme';
@@ -19,6 +33,44 @@ import {
 
 /** Ancho a partir del cual la tabla muestra todas sus columnas. */
 const ANCHO_TABLA_COMPLETA = 860;
+
+/** Ancho del panel de acciones de una sesión. */
+const ANCHO_MENU = 200;
+
+/** Alto estimado del panel, para decidir si entra debajo de la fila o arriba de ella. */
+const ALTO_MENU = 176;
+
+/** Alto del disparador de tres puntos, que también separa el panel de la fila. */
+const ALTO_DISPARADOR = 44;
+
+/** Separación entre el disparador de tres puntos y su panel. */
+const SEPARACION_MENU = 6;
+
+/** Nodo de web que la prueba de tipos no conoce, pero el navegador sí dibuja. */
+type NodoWeb = {
+  /** Indica si el nodo contiene al objetivo del evento. */
+  contains?: (objetivo: Node) => boolean;
+  /** Devuelve el foco al nodo. */
+  focus?: () => void;
+  /** Rectángulo del nodo en coordenadas de la ventana. */
+  getBoundingClientRect?: () => { bottom: number; top: number };
+  /** Busca un descendiente por su selector. */
+  querySelector?: (selector: string) => { focus?: () => void } | null;
+};
+
+/**
+ * Props del `Pressable` que la web entiende y los tipos de React Native todavía no declaran.
+ *
+ * `aria-haspopup` no existe en `PressableProps`, pero react-native-web lo reenvía al nodo real.
+ * El `ref` se declara acá porque el cast a `ComponentType` no conserva el `forwardRef`.
+ */
+type PropsPressableWeb = PressableProps & {
+  'aria-haspopup'?: 'menu';
+  ref?: Ref<ComponentRef<typeof Pressable>>;
+};
+
+/** El `Pressable` con la prop web del menú, sin cambiar el componente que se dibuja. */
+const PressableWeb = Pressable as unknown as ComponentType<PropsPressableWeb>;
 
 /** Tono de la píldora de estado; el texto siempre acompaña al color. */
 const TONO_ESTADO: Record<EstadoSesionAgenda, 'neutral' | 'marca' | 'exito'> = {
@@ -70,11 +122,12 @@ type Props = {
  * una señal de forma y la píldora dice «Hoy» con texto. El filo usa `supportBlue` y no el cobalto
  * de selección porque sobre el fondo oscuro el cobalto no llega a 3:1.
  *
- * Las acciones de una sesión viven detrás de los tres puntos: se abren en una hoja con el nombre
- * de la clase y cada acción lleva su icono y su texto, porque dentro de un menú un icono suelto no
- * dice nada. El menú se cierra antes de correr la acción, así no quedan dos capas modales peleando
- * por el foco. Las sesiones que ya terminaron —los días pasados de la semana— se muestran sin
- * menú: la tabla deja leer el pasado, pero no lo muta.
+ * Las acciones de una sesión viven detrás de los tres puntos: se abren en un panel anclado al
+ * botón de la fila —no en un modal ni en una hoja—, con el nombre de la clase y cada acción con su
+ * icono y su texto, porque dentro de un menú un icono suelto no dice nada. El panel se cierra al
+ * tocar fuera, con Escape o al elegir una acción, y en ese último caso se cierra antes de correrla,
+ * así no quedan dos capas peleando por el foco. Las sesiones que ya terminaron —los días pasados de
+ * la semana— se muestran sin menú: la tabla deja leer el pasado, pero no lo muta.
  *
  * @param props - Opciones de la tabla.
  * @param props.grupos - Días con sus sesiones, en orden.
@@ -95,12 +148,43 @@ export function AgendaSemanaTabla({
   alAbrirCupos,
   alCancelar,
 }: Props) {
-  const { width } = useWindowDimensions();
+  const { height: altoVentana, width } = useWindowDimensions();
   const completa = width >= ANCHO_TABLA_COMPLETA;
   const [menu, setMenu] = useState<SesionAgenda | null>(null);
+  const [abreArriba, setAbreArriba] = useState(false);
+  const refsDisparador = useRef(new Map<string, NodoWeb | null>());
+  const refMenu = useRef<ComponentRef<typeof View> | null>(null);
+
+  // La última sesión de la semana no tiene filas debajo que la empujen: sin medidas del
+  // navegador el panel se abre hacia arriba para no salir del scroll.
+  const ultimaSesion = grupos.reduce<SesionAgenda | null>(
+    (ultima, grupo) => grupo.sesiones[grupo.sesiones.length - 1] ?? ultima,
+    null,
+  );
+
+  /**
+   * Abre el panel de una fila y decide si entra debajo o arriba de ella.
+   *
+   * En web se mide el disparador contra la ventana; en móvil, donde no hay medidas del navegador,
+   * el panel de la última sesión de la semana se abre hacia arriba.
+   *
+   * @param sesion - Sesión de la fila.
+   */
+  const abrirMenu = (sesion: SesionAgenda) => {
+    const caja = refsDisparador.current.get(sesion.id)?.getBoundingClientRect?.() ?? null;
+    const sinEspacioAbajo = caja !== null && caja.bottom + ALTO_MENU + spacing.md > altoVentana;
+
+    setAbreArriba(caja === null ? ultimaSesion?.id === sesion.id : sinEspacioAbajo);
+    setMenu(sesion);
+  };
 
   const alternarMenu = (sesion: SesionAgenda) => {
-    setMenu((actual) => (actual?.id === sesion.id ? null : sesion));
+    if (menu?.id === sesion.id) {
+      setMenu(null);
+      return;
+    }
+
+    abrirMenu(sesion);
   };
 
   const cerrarMenu = () => {
@@ -143,6 +227,55 @@ export function AgendaSemanaTabla({
     accion.alPresionar();
   };
 
+  // En web, un clic fuera del panel o de su disparador lo cierra aunque el foco esté en otra
+  // parte del panel; Escape lo cierra y devuelve el foco al botón de la fila.
+  useEffect(() => {
+    if (menu === null || Platform.OS !== 'web' || typeof document === 'undefined') {
+      return;
+    }
+
+    const disparador = refsDisparador.current.get(menu.id);
+
+    const alSeñalar = (evento: Event) => {
+      const objetivo = evento.target as Node | null;
+      const panel = refMenu.current as unknown as NodoWeb | null;
+
+      if (objetivo === null || panel?.contains?.(objetivo) || disparador?.contains?.(objetivo)) {
+        return;
+      }
+
+      setMenu(null);
+    };
+
+    const alTeclear = (evento: KeyboardEvent) => {
+      if (evento.key !== 'Escape') {
+        return;
+      }
+
+      disparador?.focus?.();
+      setMenu(null);
+    };
+
+    document.addEventListener('pointerdown', alSeñalar);
+    document.addEventListener('keydown', alTeclear);
+
+    return () => {
+      document.removeEventListener('pointerdown', alSeñalar);
+      document.removeEventListener('keydown', alTeclear);
+    };
+  }, [menu]);
+
+  // Al abrir con teclado o con puntero, el foco entra en la primera acción del panel: la
+  // siguiente tecla ya opera sobre «Editar» y Escape sabe a dónde volver.
+  useEffect(() => {
+    if (menu === null || Platform.OS !== 'web') {
+      return;
+    }
+
+    const panel = refMenu.current as unknown as NodoWeb | null;
+    panel?.querySelector?.('[role="menuitem"]')?.focus?.();
+  }, [menu]);
+
   return (
     <View style={estilos.tabla}>
       {completa ? (
@@ -165,169 +298,211 @@ export function AgendaSemanaTabla({
           <Text accessibilityRole="header" style={[estilos.tituloColumna, estilos.colCupos]}>
             Cupos
           </Text>
-          <Text accessibilityRole="header" style={[estilos.tituloColumna, estilos.colAcciones]}>
-            Acciones
-          </Text>
+          <Text
+            accessibilityLabel="Acciones"
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={[estilos.tituloColumna, estilos.colAcciones]}
+          />
         </View>
       ) : null}
 
-      {grupos.map(({ dia, sesiones }) => (
-        <View key={dia.clave} style={[estilos.grupo, dia.esHoy && estilos.grupoHoy]}>
-          <View style={estilos.cabeceraDia}>
-            <View style={estilos.cabeceraTitulo}>
-              <Text
-                accessibilityRole="header"
-                style={[estilos.tituloDia, dia.esHoy && estilos.tituloDiaHoy]}
-              >
-                {dia.etiqueta}
-              </Text>
-              {dia.esHoy ? (
-                <Etiqueta
-                  colorFondo={colors.selectionVeilStrong}
-                  colorTexto={colors.supportBlue}
-                  estilo={estilos.pildoraHoy}
-                  titulo="Hoy"
-                  tono="neutral"
-                  transformarTexto="ninguna"
-                />
-              ) : null}
-            </View>
-            <Text style={estilos.contadorDia}>
-              {sesiones.length === 1 ? '1 sesión' : `${sesiones.length} sesiones`}
-            </Text>
-          </View>
+      {/* En móvil no hay `pointerdown` del navegador: una capa transparente cierra el panel al
+          tocar cualquier otra parte de la tabla. */}
+      {menu !== null && Platform.OS !== 'web' ? (
+        <Pressable
+          accessibilityLabel="Cerrar las acciones de la sesión"
+          accessibilityRole="button"
+          onPress={cerrarMenu}
+          style={estilos.fondoMenu}
+        />
+      ) : null}
 
-          {sesiones.length === 0 ? (
-            <Text style={estilos.vacioDia}>Hoy no hay sesiones programadas.</Text>
-          ) : (
-            sesiones.map((sesion) => (
-              <View key={sesion.id} style={[estilos.fila, !completa && estilos.filaApilada]}>
-                <View style={[estilos.celda, completa ? estilos.colHora : estilos.horaApilada]}>
-                  <Text style={estilos.hora}>{horaLima(sesion.inicio)}</Text>
-                </View>
+      {grupos.map(({ dia, sesiones }) => {
+        // Las filas viven dentro de la banda de su día: la que tiene el panel abierto la eleva,
+        // si no la banda del día siguiente pinta encima del panel en la web.
+        const grupoConMenu = menu !== null && sesiones.some((sesion) => sesion.id === menu.id);
 
-                <View
-                  style={[estilos.celda, completa ? estilos.colClase : estilos.colClaseApilada]}
+        return (
+          <View
+            key={dia.clave}
+            style={[
+              estilos.grupo,
+              dia.esHoy && estilos.grupoHoy,
+              grupoConMenu && estilos.grupoConMenu,
+            ]}
+          >
+            <View style={estilos.cabeceraDia}>
+              <View style={estilos.cabeceraTitulo}>
+                <Text
+                  accessibilityRole="header"
+                  style={[estilos.tituloDia, dia.esHoy && estilos.tituloDiaHoy]}
                 >
-                  <Text style={estilos.nombre}>{sesion.claseNombre}</Text>
-                  {!completa ? (
-                    <Text style={estilos.meta}>
-                      {[sesion.sala ?? 'Sin sala', nombreCoach(sesion.instructorId)].join(' · ')}
-                    </Text>
-                  ) : null}
-                </View>
-
-                {completa ? (
-                  <View style={[estilos.celda, estilos.colSala]}>
-                    <Text style={estilos.celdaTexto}>{sesion.sala ?? 'Sin sala'}</Text>
-                  </View>
-                ) : null}
-
-                {completa ? (
-                  <View style={[estilos.celda, estilos.colInstructor]}>
-                    <Text style={estilos.celdaTexto}>{nombreCoach(sesion.instructorId)}</Text>
-                  </View>
-                ) : null}
-
-                <View style={[estilos.celda, completa ? estilos.colEstado : estilos.estadoApilado]}>
+                  {dia.etiqueta}
+                </Text>
+                {dia.esHoy ? (
                   <Etiqueta
-                    titulo={estadoSesion(sesion, ahora)}
-                    tono={TONO_ESTADO[estadoSesion(sesion, ahora)]}
+                    colorFondo={colors.selectionVeilStrong}
+                    colorTexto={colors.supportBlue}
+                    estilo={estilos.pildoraHoy}
+                    titulo="Hoy"
+                    tono="neutral"
                     transformarTexto="ninguna"
                   />
-                  {!completa ? (
-                    <Text style={estilos.celdaTexto}>{textoCupos(sesion.cupo)}</Text>
-                  ) : null}
-                </View>
-
-                {completa ? (
-                  <View style={[estilos.celda, estilos.colCupos]}>
-                    <Text style={estilos.celdaTexto}>{textoCupos(sesion.cupo)}</Text>
-                  </View>
                 ) : null}
+              </View>
+              <Text style={estilos.contadorDia}>
+                {sesiones.length === 1 ? '1 sesión' : `${sesiones.length} sesiones`}
+              </Text>
+            </View>
 
-                <View
-                  style={[estilos.celda, completa ? estilos.colAcciones : estilos.accionesApiladas]}
-                >
-                  {admiteAcciones(sesion, ahora) ? (
-                    <Pressable
-                      accessibilityHint="Abre las acciones de la sesión"
-                      accessibilityLabel={`Acciones de ${sesion.claseNombre}`}
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: menu?.id === sesion.id }}
-                      onPress={() => alternarMenu(sesion)}
-                      style={({ pressed }) => [
-                        estilos.puntos,
-                        pressed && estilos.puntosPresionados,
+            {sesiones.length === 0 ? (
+              <Text style={estilos.vacioDia}>Hoy no hay sesiones programadas.</Text>
+            ) : (
+              sesiones.map((sesion) => {
+                const menuAbierto = menu?.id === sesion.id;
+
+                return (
+                  <View
+                    key={sesion.id}
+                    style={[
+                      estilos.fila,
+                      !completa && estilos.filaApilada,
+                      menuAbierto && estilos.filaConMenu,
+                    ]}
+                  >
+                    <View style={[estilos.celda, completa ? estilos.colHora : estilos.horaApilada]}>
+                      <Text style={estilos.hora}>{horaLima(sesion.inicio)}</Text>
+                    </View>
+
+                    <View
+                      style={[estilos.celda, completa ? estilos.colClase : estilos.colClaseApilada]}
+                    >
+                      <Text style={estilos.nombre}>{sesion.claseNombre}</Text>
+                      {!completa ? (
+                        <Text style={estilos.meta}>
+                          {[sesion.sala ?? 'Sin sala', nombreCoach(sesion.instructorId)].join(
+                            ' · ',
+                          )}
+                        </Text>
+                      ) : null}
+                    </View>
+
+                    {completa ? (
+                      <View style={[estilos.celda, estilos.colSala]}>
+                        <Text style={estilos.celdaTexto}>{sesion.sala ?? 'Sin sala'}</Text>
+                      </View>
+                    ) : null}
+
+                    {completa ? (
+                      <View style={[estilos.celda, estilos.colInstructor]}>
+                        <Text style={estilos.celdaTexto}>{nombreCoach(sesion.instructorId)}</Text>
+                      </View>
+                    ) : null}
+
+                    <View
+                      style={[estilos.celda, completa ? estilos.colEstado : estilos.estadoApilado]}
+                    >
+                      <Etiqueta
+                        titulo={estadoSesion(sesion, ahora)}
+                        tono={TONO_ESTADO[estadoSesion(sesion, ahora)]}
+                        transformarTexto="ninguna"
+                      />
+                      {!completa ? (
+                        <Text style={estilos.celdaTexto}>{textoCupos(sesion.cupo)}</Text>
+                      ) : null}
+                    </View>
+
+                    {completa ? (
+                      <View style={[estilos.celda, estilos.colCupos]}>
+                        <Text style={estilos.celdaTexto}>{textoCupos(sesion.cupo)}</Text>
+                      </View>
+                    ) : null}
+
+                    <View
+                      style={[
+                        estilos.celda,
+                        completa ? estilos.colAcciones : estilos.accionesApiladas,
                       ]}
                     >
-                      <View style={estilos.punto} />
-                      <View style={estilos.punto} />
-                      <View style={estilos.punto} />
-                    </Pressable>
-                  ) : (
-                    <Text style={estilos.sinAcciones}>—</Text>
-                  )}
-                </View>
-              </View>
-            ))
-          )}
-        </View>
-      ))}
+                      {admiteAcciones(sesion, ahora) ? (
+                        <PressableWeb
+                          aria-expanded={menuAbierto}
+                          aria-haspopup="menu"
+                          accessibilityHint="Abre las acciones de la sesión"
+                          accessibilityLabel={`Acciones de ${sesion.claseNombre}`}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: menuAbierto }}
+                          nativeID={`acciones-sesion-${sesion.id}`}
+                          onPress={() => alternarMenu(sesion)}
+                          ref={(nodo: ComponentRef<typeof Pressable> | null) => {
+                            if (nodo) {
+                              refsDisparador.current.set(sesion.id, nodo as unknown as NodoWeb);
+                            } else {
+                              refsDisparador.current.delete(sesion.id);
+                            }
+                          }}
+                          style={({ pressed }) => [
+                            estilos.puntos,
+                            pressed && estilos.puntosPresionados,
+                          ]}
+                        >
+                          <View style={estilos.punto} />
+                          <View style={estilos.punto} />
+                          <View style={estilos.punto} />
+                        </PressableWeb>
+                      ) : (
+                        <Text style={estilos.sinAcciones}>—</Text>
+                      )}
 
-      <Modal
-        animationType="fade"
-        onRequestClose={cerrarMenu}
-        statusBarTranslucent
-        transparent
-        visible={menu !== null}
-      >
-        {menu ? (
-          <View style={estilos.capaMenu}>
-            <Pressable
-              accessibilityLabel="Cerrar las acciones de la sesión"
-              accessibilityRole="button"
-              onPress={cerrarMenu}
-              style={StyleSheet.absoluteFill}
-            />
-            <View accessibilityViewIsModal style={estilos.hoja}>
-              <Text accessibilityRole="header" style={estilos.hojaTitulo}>
-                {menu.claseNombre}
-              </Text>
-              <Text style={estilos.hojaAyuda}>Acciones</Text>
+                      {menuAbierto ? (
+                        <View
+                          accessibilityLabel={`Acciones de ${sesion.claseNombre}`}
+                          accessibilityRole="menu"
+                          ref={refMenu}
+                          style={[
+                            estilos.menu,
+                            abreArriba ? estilos.menuArriba : estilos.menuAbajo,
+                          ]}
+                        >
+                          <Text numberOfLines={1} style={estilos.menuTitulo}>
+                            {sesion.claseNombre}
+                          </Text>
 
-              {accionesDe(menu).map((accion) => (
-                <Pressable
-                  accessibilityLabel={accion.etiquetaAccesible}
-                  accessibilityRole="button"
-                  key={accion.etiqueta}
-                  onPress={() => elegir(accion)}
-                  style={({ pressed }) => [estilos.accion, pressed && estilos.accionPresionada]}
-                >
-                  <Svg height={18} viewBox="0 0 24 24" width={18}>
-                    <Path
-                      d={TRAZOS[accion.icono]}
-                      fill="none"
-                      stroke={colors.text}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1.8}
-                    />
-                  </Svg>
-                  <Text style={estilos.accionTexto}>{accion.etiqueta}</Text>
-                </Pressable>
-              ))}
-
-              <Boton
-                alPresionar={cerrarMenu}
-                etiquetaAccesible="Cerrar las acciones de la sesión"
-                titulo="Volver"
-                variante="secundario"
-              />
-            </View>
+                          {accionesDe(sesion).map((accion) => (
+                            <Pressable
+                              accessibilityLabel={accion.etiquetaAccesible}
+                              accessibilityRole="menuitem"
+                              key={accion.etiqueta}
+                              onPress={() => elegir(accion)}
+                              style={({ pressed }) => [
+                                estilos.accion,
+                                pressed && estilos.accionPresionada,
+                              ]}
+                            >
+                              <Svg height={18} viewBox="0 0 24 24" width={18}>
+                                <Path
+                                  d={TRAZOS[accion.icono]}
+                                  fill="none"
+                                  stroke={colors.textSecondary}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={1.8}
+                                />
+                              </Svg>
+                              <Text style={estilos.accionTexto}>{accion.etiqueta}</Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      ) : null}
+                    </View>
+                  </View>
+                );
+              })
+            )}
           </View>
-        ) : null}
-      </Modal>
+        );
+      })}
     </View>
   );
 }
@@ -353,6 +528,11 @@ const estilos = StyleSheet.create({
   },
   grupo: {
     gap: spacing.xxs,
+    position: 'relative',
+  },
+  // La banda del día con el panel abierto pasa por encima de las bandas siguientes.
+  grupoConMenu: {
+    zIndex: 10,
   },
   // Banda del día de hoy: veladura de selección, filo izquierdo y esquinas derechas redondeadas.
   // El filo es una señal de forma; la píldora pone el texto, así el resaltado no depende del color.
@@ -410,6 +590,7 @@ const estilos = StyleSheet.create({
     minHeight: 56,
     paddingHorizontal: spacing.xs,
     paddingVertical: spacing.xs,
+    position: 'relative',
   },
   filaApilada: {
     alignItems: 'flex-start',
@@ -500,45 +681,56 @@ const estilos = StyleSheet.create({
     height: 4,
     width: 4,
   },
-  capaMenu: {
-    alignItems: 'center',
-    backgroundColor: colors.backdrop,
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
+  // Capa transparente que cierra el panel al tocar cualquier otra parte de la tabla en móvil.
+  fondoMenu: {
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    zIndex: 10,
   },
-  hoja: {
+  filaConMenu: { zIndex: 20 },
+  // El panel se ancla a la columna de acciones de su fila, no a la pantalla: se abre debajo del
+  // disparador o arriba de él cuando la fila está tan abajo que el borde inferior lo recortaría.
+  // La superficie es opaca —no un velo— para que la tabla de atrás no se lea a través del panel,
+  // y su `zIndex`/`elevation` lo deja por encima de las otras filas.
+  menu: {
     backgroundColor: colors.surfaceRaised,
-    borderColor: colors.border,
-    borderRadius: radii.xl,
-    borderWidth: 1,
-    gap: spacing.sm,
-    maxWidth: 342,
-    padding: spacing.lg,
-    width: '100%',
-  },
-  hojaTitulo: {
-    ...typography.subtitle,
-    color: colors.text,
-  },
-  hojaAyuda: {
-    ...typography.label,
-    color: colors.textMuted,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  accion: {
-    alignItems: 'center',
     borderColor: colors.divider,
     borderRadius: radii.md,
     borderWidth: 1,
+    elevation: 8,
+    gap: spacing.xs,
+    padding: spacing.sm,
+    position: 'absolute',
+    right: 0,
+    shadowColor: colors.shadow,
+    shadowOffset: { height: 12, width: 0 },
+    shadowOpacity: 0.45,
+    shadowRadius: 24,
+    width: ANCHO_MENU,
+    zIndex: 30,
+  },
+  menuAbajo: { top: ALTO_DISPARADOR + SEPARACION_MENU },
+  menuArriba: { bottom: ALTO_DISPARADOR + SEPARACION_MENU },
+  menuTitulo: {
+    color: colors.textMuted,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  accion: {
+    alignItems: 'center',
+    borderRadius: radii.sm,
     flexDirection: 'row',
-    gap: spacing.smPlus,
-    minHeight: 48,
-    paddingHorizontal: spacing.smPlus,
+    gap: spacing.sm,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
   },
   accionPresionada: {
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.surfaceOverlay,
   },
   accionTexto: {
     ...typography.body,

@@ -98,6 +98,19 @@ export function useCallback(funcion) {
   return funcion;
 }
 
+export function useRef(valorInicial) {
+  const indice = contadores.get(claveActual) ?? 0;
+  contadores.set(claveActual, indice + 1);
+
+  const lista = ranurasDe(claveActual);
+
+  if (!(indice in lista)) {
+    lista[indice] = { valor: { current: valorInicial } };
+  }
+
+  return lista[indice].valor;
+}
+
 export function useEffect() {}
 
 function dibujarHijos(hijos, ruta) {
@@ -534,6 +547,76 @@ function menuDe(elementos, sesion) {
 }
 
 /**
+ * Busca el panel de acciones que la tabla abre junto a la fila.
+ *
+ * @param elementos - Elementos del árbol.
+ * @returns El `View` con rol de menú, o `undefined` si no hay panel abierto.
+ */
+function panelDe(elementos) {
+  return elementos.find((elemento) => elemento.props?.accessibilityRole === 'menu');
+}
+
+/**
+ * Indica si un elemento está dentro del subárbol de otro.
+ *
+ * @param padre - Elemento cuyo subárbol se recorre.
+ * @param buscado - Elemento que se busca entre sus descendientes.
+ * @returns `true` si `buscado` cuelga de `padre`.
+ */
+function contieneElemento(padre, buscado) {
+  const pendientes = [padre.props?.children];
+
+  while (pendientes.length > 0) {
+    const nodo = pendientes.pop();
+
+    if (Array.isArray(nodo)) {
+      pendientes.push(...nodo);
+      continue;
+    }
+
+    if (!nodo || typeof nodo !== 'object' || !isValidElement(nodo)) {
+      continue;
+    }
+
+    if (nodo === buscado) {
+      return true;
+    }
+
+    pendientes.push(nodo.props?.children);
+  }
+
+  return false;
+}
+
+/**
+ * Junta en un solo objeto los estilos de un elemento.
+ *
+ * @param estilo - Objeto, lista de objetos o valor falsy recibido en `style`.
+ * @returns El estilo aplanado, listo para leer una propiedad.
+ */
+function aplanar(estilo) {
+  if (Array.isArray(estilo)) {
+    return estilo.reduce((acumulado, parte) => Object.assign(acumulado, aplanar(parte)), {});
+  }
+
+  return estilo ?? {};
+}
+
+/**
+ * Busca las filas de sesión de la tabla.
+ *
+ * @param elementos - Elementos del árbol.
+ * @returns Los `View` que dibujan una fila, en orden de aparición.
+ */
+function filasDeTabla(elementos) {
+  return elementos.filter((elemento) => {
+    const estilo = aplanar(elemento.props?.style);
+
+    return elemento.type === View && estilo.minHeight === 56 && estilo.flexDirection === 'row';
+  });
+}
+
+/**
  * Presiona un control y vuelve a dibujar la tabla.
  *
  * @param vista - Función que entrega la vista actual.
@@ -553,7 +636,7 @@ test('la tabla dibuja un solo encabezado y los días en orden, sin los días vac
 
   const encabezados = elementos
     .filter((elemento) => elemento.type === Text && elemento.props.accessibilityRole === 'header')
-    .map((elemento) => elemento.props.children);
+    .map((elemento) => elemento.props.accessibilityLabel ?? elemento.props.children);
 
   assert.deepEqual(
     encabezados.filter((titulo) =>
@@ -566,6 +649,19 @@ test('la tabla dibuja un solo encabezado y los días en orden, sin los días vac
     1,
     'el encabezado de columnas se dibuja una sola vez, no por grupo',
   );
+
+  // La ranura de acciones mide 56 px y «ACCIONES» no cabe: si se dibuja, la web parte la palabra.
+  const cabeceraAcciones = elementos.find(
+    (elemento) => elemento.type === Text && elemento.props.accessibilityLabel === 'Acciones',
+  );
+
+  assert.ok(cabeceraAcciones, 'la columna de acciones perdió su nombre accesible');
+  assert.equal(
+    cabeceraAcciones.props.children,
+    undefined,
+    'la cabecera de acciones vuelve a dibujar la palabra que se parte al medio («ACCION / ES»)',
+  );
+  assert.equal(cabeceraAcciones.props.numberOfLines, 1);
 
   const textos = textosDe(elementos);
 
@@ -609,10 +705,7 @@ test('cada fila tiene un solo menú accesible y las acciones se abren adentro', 
 
   elementos = presionar(vista, proxima);
 
-  const hoja = elementos.find((elemento) => elemento.type === Modal);
-
-  assert.ok(hoja, 'el menú se dibuja en un modal del sistema');
-  assert.equal(hoja.props.visible, true);
+  assert.ok(panelDe(elementos), 'la fila no abre el panel de acciones de la sesión');
   assert.equal(menuDe(elementos, 'Spinning').props.accessibilityState.expanded, true);
 
   const textos = textosDe(elementos);
@@ -638,8 +731,8 @@ test('elegir una acción cierra el menú y dispara la acción de la sesión', ()
 
   assert.deepEqual(llamadas, [['editar', 'sesion-proxima']]);
   assert.equal(
-    elementos.find((elemento) => elemento.type === Modal).props.visible,
-    false,
+    panelDe(elementos),
+    undefined,
     'la acción cierra el menú antes de abrir su formulario',
   );
 
@@ -654,6 +747,129 @@ test('elegir una acción cierra el menú y dispara la acción de la sesión', ()
   assert.ok(cancelar, 'el menú no expone «Cancelar sesión» con el nombre accesible de la sesión');
   presionar(vista, cancelar);
   assert.deepEqual(llamadas.at(-1), ['cancelar', 'sesion-proxima']);
+});
+
+test('el panel de acciones se ancla a su fila, fuera de un modal, y se cierra antes de actuar', () => {
+  const { llamadas, props, vista } = montar();
+  const observado = [];
+
+  // La acción espía dibuja la tabla en el momento de correr: si el panel sigue abierto, se ve.
+  props.alEditar = () => {
+    observado.push({
+      accionesAntesDeDisparar: llamadas.length,
+      panelAbierto: panelDe(vista()) !== undefined,
+    });
+    llamadas.push(['editar', 'sesion-proxima']);
+  };
+
+  let elementos = presionar(vista, menuDe(vista(), 'Spinning'));
+
+  assert.equal(
+    elementos.some((elemento) => elemento.type === Modal),
+    false,
+    'las acciones de la fila no se dibujan en un modal',
+  );
+
+  const panel = panelDe(elementos);
+  const disparador = menuDe(elementos, 'Spinning');
+
+  assert.ok(panel, 'la fila no abre su panel de acciones');
+  assert.ok(
+    elementos.some(
+      (elemento) =>
+        elemento.type === View &&
+        contieneElemento(elemento, disparador) &&
+        contieneElemento(elemento, panel),
+    ),
+    'el panel se abre junto al disparador de la fila, no como una capa aparte',
+  );
+
+  assert.deepEqual(
+    elementos
+      .filter((elemento) => elemento.props?.accessibilityRole === 'menuitem')
+      .map((elemento) => elemento.props.accessibilityLabel),
+    [
+      'Editar la sesión de Spinning',
+      'Abrir cupos de la sesión de Spinning',
+      'Cancelar la sesión de Spinning',
+    ],
+    'el panel conserva sus tres acciones, con su orden y sus nombres accesibles',
+  );
+
+  const editar = elementos.find(
+    (elemento) => elemento.props?.accessibilityLabel === 'Editar la sesión de Spinning',
+  );
+
+  elementos = presionar(vista, editar);
+
+  assert.deepEqual(
+    observado,
+    [{ accionesAntesDeDisparar: 0, panelAbierto: false }],
+    'elegir una acción cierra el panel antes de correrla',
+  );
+  assert.deepEqual(llamadas, [['editar', 'sesion-proxima']]);
+  assert.equal(panelDe(elementos), undefined, 'el panel queda cerrado después de elegir');
+});
+
+test('el panel usa la superficie opaca y la fila abierta pasa por encima de sus vecinas', () => {
+  const { vista } = montar();
+  const elementos = presionar(vista, menuDe(vista(), 'Spinning'));
+  const panel = panelDe(elementos);
+  const disparador = menuDe(elementos, 'Spinning');
+  const filaAbierta = filasDeTabla(elementos).find(
+    (fila) => contieneElemento(fila, disparador) && contieneElemento(fila, panel),
+  );
+
+  assert.ok(panel, 'la fila no abre su panel de acciones');
+  assert.ok(filaAbierta, 'el panel no se dibuja dentro de la fila que lo abrió');
+
+  const fondo = aplanar(panel.props.style).backgroundColor;
+
+  assert.equal(
+    fondo,
+    colors.surfaceRaised,
+    'el panel no usa la superficie elevada del tema para tapar la tabla de atrás',
+  );
+  assert.match(
+    String(fondo),
+    /^#[0-9a-f]{6}$/i,
+    'el fondo del panel tiene alfa: deja ver las filas y las bandas de día de atrás',
+  );
+
+  const estiloFila = aplanar(filaAbierta.props.style);
+  const estiloPanel = aplanar(panel.props.style);
+
+  assert.ok(
+    Number(estiloFila.zIndex) > 0,
+    'la fila abierta no se eleva: las filas y los disparadores de abajo se dibujan encima suyo',
+  );
+  assert.ok(
+    Number(estiloPanel.zIndex) > Number(estiloFila.zIndex),
+    'el panel no queda por encima del contenido de las otras filas',
+  );
+  assert.ok(Number(estiloPanel.elevation) > 0, 'el panel no se eleva en Android');
+
+  for (const fila of filasDeTabla(elementos)) {
+    if (fila === filaAbierta) {
+      continue;
+    }
+
+    assert.ok(
+      !Number(aplanar(fila.props.style).zIndex),
+      'una fila cerrada se eleva y tapa el panel de la fila abierta',
+    );
+  }
+
+  // Las filas viven dentro de la banda de su día: sin elevarla, la banda siguiente pinta encima.
+  assert.ok(
+    elementos.some(
+      (elemento) =>
+        elemento !== filaAbierta &&
+        contieneElemento(elemento, filaAbierta) &&
+        Number(aplanar(elemento.props?.style).zIndex) > 0,
+    ),
+    'la banda del día con el panel no se eleva: los días siguientes lo tapan en la web',
+  );
 });
 
 test('«Abrir cupos» solo aparece con la capacidad y el pasado no ofrece mutaciones', () => {
@@ -816,7 +1032,7 @@ test('en pantalla angosta la fila se apila sin encabezados ni desplazamiento lat
 
   const encabezados = elementos
     .filter((elemento) => elemento.type === Text && elemento.props.accessibilityRole === 'header')
-    .map((elemento) => elemento.props.children);
+    .map((elemento) => elemento.props.accessibilityLabel ?? elemento.props.children);
 
   assert.equal(
     encabezados.some((titulo) => ['Hora', 'Clase', 'Instructor', 'Acciones'].includes(titulo)),
