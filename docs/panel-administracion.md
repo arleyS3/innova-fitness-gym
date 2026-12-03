@@ -188,6 +188,8 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
 
 - Muestra **una semana de sesiones en tabla**, de lunes a domingo, con un solo encabezado de
   columnas —hora, clase, sala, instructor, estado, cupos y acciones— y un grupo por día debajo.
+  La ranura de acciones mide 56 px, así que no dibuja la palabra «ACCIONES» —se partiría al
+  medio— y conserva `Acciones` como nombre accesible, igual que Equipo.
   Arranca en la semana actual: las flechas del `SelectorFecha` mueven la semana y «Hoy» vuelve a
   la actual. Los días sin sesiones se omiten; el día de hoy se dibuja siempre, y si no tiene
   sesiones dice «Hoy no hay sesiones programadas».
@@ -205,10 +207,16 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
   sesiones no ofrecen acciones: la tabla no muta el pasado.
 - En pantallas angostas las columnas se apilan dentro de la fila —hora, clase, sala e instructor,
   estado y cupos—: la tabla nunca pide desplazamiento horizontal.
-- Cada fila ofrece sus acciones en un **menú de tres puntos**, con el nombre de la clase en la
-  cabecera de la hoja y una acción por línea con su icono y su texto: **Editar**, **Abrir cupos**
-  (solo con la capacidad) y **Cancelar sesión**. Elegir una acción cierra el menú antes de abrir su
-  formulario.
+- Cada fila ofrece sus acciones en un **menú de tres puntos** que se despliega **anclado al botón
+  de su fila**, igual que el de Clases: no es un modal ni una hoja, sino un panel junto al
+  disparador con el nombre de la clase en su cabecera y una acción por línea con su icono y su
+  texto: **Editar**, **Abrir cupos** (solo con la capacidad) y **Cancelar sesión**. El panel se
+  cierra al tocar fuera, con Escape o al elegir una acción —y en ese caso se cierra antes de abrir
+  el formulario o el diálogo que corresponda—, devuelve el foco al disparador y, si la fila está tan
+  abajo que el borde inferior lo recortaría, se abre hacia arriba. En pantallas angostas sigue
+  anclado a la columna de acciones, así que se alcanza sin desplazamiento horizontal. El panel se
+  dibuja sobre la **superficie elevada opaca** del tema —no un velo: la tabla de atrás no se lee a
+  través— y la fila abierta, con su banda de día, pasa por encima de las demás filas.
 - **Editar** (cupo, sala e instructor) y **Abrir cupos** se abren en una capa modal con la
   geometría del diálogo del sistema (`AgendaModalFormulario`, extensión local de la agenda
   mientras sea la única que edita una fila así), con los errores de validación y el rechazo del
