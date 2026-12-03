@@ -514,16 +514,16 @@ test('la ventana de opciones se lee como desplazable y no como un recorte', () =
   );
 });
 
-test(
-  'dentro de la ventana el filtro, el aviso sin coincidencias y la opción elegida siguen igual',
-  () => {
+test('dentro de la ventana el filtro, el aviso sin coincidencias y la opción elegida siguen igual', () => {
   const montaje = montar();
 
   const filtro = () =>
-    montaje.vista().find(
-      ({ elemento }) =>
-        elemento.type === TextInput && elemento.props?.accessibilityLabel === 'Filtrar clase',
-    )?.elemento;
+    montaje
+      .vista()
+      .find(
+        ({ elemento }) =>
+          elemento.type === TextInput && elemento.props?.accessibilityLabel === 'Filtrar clase',
+      )?.elemento;
 
   assert.ok(filtro(), 'el selector perdió su campo de filtro');
   assert.equal(filtro().props.value, '', 'el filtro no arranca vacío');
@@ -534,8 +534,7 @@ test(
   const sinCoincidencias = montaje.vista();
   const aviso = sinCoincidencias.find(
     ({ elemento }) =>
-      elemento.type === Text &&
-      textoDe(elemento) === 'No hay clases que coincidan con «zzz».',
+      elemento.type === Text && textoDe(elemento) === 'No hay clases que coincidan con «zzz».',
   );
 
   assert.ok(aviso, 'el selector no avisa que no hay coincidencias con lo escrito');
@@ -553,8 +552,7 @@ test(
   const conOpciones = montaje.vista();
   const elegida = conOpciones.find(
     ({ elemento }) =>
-      elemento.type === Pressable &&
-      elemento.props?.accessibilityLabel === 'Clase Cross funcional',
+      elemento.type === Pressable && elemento.props?.accessibilityLabel === 'Clase Cross funcional',
   )?.elemento;
 
   assert.ok(elegida, 'vaciar el filtro no devuelve la lista completa de clases');
