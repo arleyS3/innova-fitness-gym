@@ -264,7 +264,7 @@ test('la tabla abre las acciones de una fila desde tres puntos accesibles', () =
   const disparador = tramo(
     TABLA_MEMBRESIAS,
     'accessibilityLabel={`Acciones de',
-    'style={({ pressed }) => [estilos.puntos',
+    'style={({ pressed }) => [',
   );
 
   assert.ok(disparador, 'la fila no dibuja un disparador de acciones');
@@ -1544,4 +1544,102 @@ test('elegir una acción cierra el panel antes de correr la acción', async () =
   assert.equal(corridas, 1, 'la acción elegida corre una sola vez');
   assert.equal(panelesAlCorrer, 0, 'la acción corre con el panel ya cerrado');
   assert.equal(menusAbiertos(dibujarTabla(tabla, filas)).length, 0, 'el panel no queda abierto');
+});
+
+/**
+ * Estilos que el disparador aplica en un estado, ya aplanados.
+ *
+ * @param {import('react').ReactElement} disparador - Disparador de acciones de una fila.
+ * @param {object} estado - Estado que recibe su prop `style` de función.
+ * @returns {object} Los estilos del disparador en ese estado.
+ */
+function estiloDelDisparador(disparador, estado) {
+  return estiloDe({ props: { style: disparador.props.style(estado) } });
+}
+
+test('el cuadro de los tres puntos se dibuja con el borde y la esquina de Clases', async () => {
+  const tabla = await cargarTabla();
+
+  tabla.react.reiniciarMontaje();
+
+  const cerrado = estiloDelDisparador(disparadorDeAcciones(dibujarTabla(tabla)), {
+    pressed: false,
+  });
+
+  assert.equal(cerrado.borderWidth, 1, 'los tres puntos llevan su cuadro, no quedan sueltos');
+  assert.equal(cerrado.borderColor, PALETA.divider, 'el cuadro usa el divisor del panel');
+  assert.equal(cerrado.borderRadius, 8, 'el cuadro tiene la esquina redondeada de Clases');
+  assert.equal(cerrado.height, 44, 'el cuadro conserva el alto táctil de 44');
+  assert.equal(cerrado.width, 44, 'el cuadro conserva el ancho táctil de 44');
+});
+
+test('el cuadro de los tres puntos marca que su panel está abierto', async () => {
+  const tabla = await cargarTabla();
+
+  tabla.react.reiniciarMontaje();
+  disparadorDeAcciones(dibujarTabla(tabla)).props.onPress();
+
+  const abierto = estiloDelDisparador(disparadorDeAcciones(dibujarTabla(tabla)), {
+    pressed: false,
+  });
+
+  assert.equal(
+    abierto.backgroundColor,
+    PALETA.selectionVeilStrong,
+    'el cuadro se rellena mientras su menú está abierto',
+  );
+  assert.equal(
+    abierto.borderColor,
+    PALETA.selectionLine,
+    'el filo del cuadro cambia junto con el relleno',
+  );
+});
+
+test('ninguna vista de la tabla recorta el panel de acciones', async () => {
+  const tabla = await cargarTabla();
+
+  const arbol = panelAbierto(tabla);
+  const [menu] = menusAbiertos(arbol);
+  const recortes = caminoHasta(arbol, menu)
+    .map((nodo) => estiloDe(nodo))
+    .filter((estilo) =>
+      [estilo.overflow, estilo.overflowX, estilo.overflowY].some(
+        (valor) => valor !== undefined && valor !== 'visible',
+      ),
+    );
+
+  assert.ok(menu, 'la fila abierta dibuja su panel de acciones');
+  assert.deepEqual(
+    recortes,
+    [],
+    'ninguna vista de la tabla esconde el panel con overflow hidden o scroll',
+  );
+});
+
+test('la fila abierta y su panel se elevan sobre sus hermanas en la web', async () => {
+  const tabla = await cargarTabla();
+  const filas = [
+    FILAS_TABLA[0],
+    { ...FILAS_TABLA[0], id: 'socio-2', nombre: 'Socia Sin Menú', celdas: ['Socia', 'vigente'] },
+  ];
+
+  const arbol = panelAbierto(tabla, filas);
+  const [menu] = menusAbiertos(arbol);
+  const fila = caminoHasta(arbol, menu).at(-3);
+  const estiloFila = estiloDe(fila);
+  const panel = estiloDe(menu);
+  const hermanas = hijosDe(arbol).filter((nodo) => nodo !== fila);
+
+  assert.ok(hijosDe(arbol).includes(fila), 'la fila abierta cuelga de la tabla');
+  assert.equal(estiloFila.position, 'relative', 'la fila es el bloque contenedor de su panel');
+  assert.ok(
+    estiloFila.zIndex > 0,
+    'la fila abierta se eleva con zIndex, que la web entiende sin elevation',
+  );
+  assert.ok(panel.zIndex > estiloFila.zIndex, 'el panel pasa por encima de su propia fila');
+  assert.ok(hermanas.length > 1, 'la tabla dibuja hermanas con las que comparar');
+  assert.ok(
+    hermanas.every((nodo) => (estiloDe(nodo).zIndex ?? 0) < estiloFila.zIndex),
+    'la fila abierta pasa por encima de sus hermanas, no sólo en Android',
+  );
 });

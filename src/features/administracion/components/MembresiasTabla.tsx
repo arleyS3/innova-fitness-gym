@@ -116,8 +116,10 @@ type Props = {
  * angostas esconde las columnas marcadas `ocultaEnAngosto` y el detalle de cada fila pasa debajo de
  * su nombre, así el nombre, el estado y las acciones nunca quedan fuera de vista.
  *
- * Las acciones de la fila viven detrás de los tres puntos verticales del borde derecho: se abren en
- * la misma tarjeta elevada que usa Clases, anclada a la propia fila, con el nombre de la fila arriba
+ * Las acciones de la fila viven detrás de los tres puntos verticales del borde derecho: los puntos
+ * van dentro del mismo cuadro de 44 por 44, con borde y esquina redondeada, que dibuja Clases, y el
+ * cuadro se rellena mientras su panel está abierto. El panel que abren es la misma tarjeta elevada
+ * que usa Clases, anclada a la propia fila, con el nombre de la fila arriba
  * y una acción por línea con su icono y su texto. La superficie es opaca, con borde y sombra, para
  * que el texto se lea sobre la fila de abajo. No es un modal: no vela la pantalla, no empuja las
  * filas y no encierra el foco, así que un panel abierto no deja la tabla a oscuras ni mueve lo que
@@ -296,7 +298,11 @@ export function MembresiasTabla({
                 aria-haspopup="menu"
                 onPress={() => alternarMenu(fila.id)}
                 ref={abierto ? disparador : null}
-                style={({ pressed }) => [estilos.puntos, pressed && estilos.puntosPresionados]}
+                style={({ pressed }) => [
+                  estilos.puntos,
+                  abierto && estilos.puntosAbiertos,
+                  pressed && estilos.puntosPresionados,
+                ]}
               >
                 <View style={estilos.punto} />
                 <View style={estilos.punto} />
@@ -446,14 +452,23 @@ const estilos = StyleSheet.create({
     ...typography.label,
     color: colors.textMuted,
   },
+  // El disparador es el cuadro que ancla el panel: el mismo cuadro de cuatro por cuatro con borde
+  // y esquina redondeada que dibuja Clases, para que los tres puntos no queden sueltos sobre la
+  // fila y se vea de dónde cuelga el panel. Abierto se rellena y cambia su filo, igual que allá.
   puntos: {
     alignItems: 'center',
+    borderColor: colors.divider,
     borderRadius: radii.sm,
+    borderWidth: 1,
     flexDirection: 'column',
     gap: 3,
     height: 44,
     justifyContent: 'center',
     width: 44,
+  },
+  puntosAbiertos: {
+    backgroundColor: colors.selectionVeilStrong,
+    borderColor: colors.selectionLine,
   },
   puntosPresionados: {
     backgroundColor: colors.surfaceElevated,
