@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { CampoConEtiqueta } from '@/components/molecules/CampoConEtiqueta';
 import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { colors, radii, spacing, typography } from '@/theme';
 
@@ -11,6 +12,7 @@ import { EditorClaseModal, type FormularioClase } from '../components/EditorClas
 import { TablaClasesAdministracion } from '../components/TablaClasesAdministracion';
 import type { Clase } from '../domain/Clase';
 import { codigoDesdeNombre } from '../domain/codigos';
+import { filtrarClasesAdministracion } from '../domain/filtrarClasesAdministracion';
 import { paginarClases } from '../domain/paginarClasesAdministracion';
 import type { CampoClase } from '../domain/validacionClase';
 import { validarClase } from '../domain/validacionClase';
@@ -33,11 +35,16 @@ type OrigenFoco = { id: string } | { nueva: true };
 /**
  * Catálogo de clases del panel.
  *
- * La tabla pagina el catálogo completo de diez en diez, muestra el estado de cada clase y lleva
- * las acciones de la fila a un menú de tres puntos. La edición se abre en un modal con el mismo
+ * La tabla pagina el catálogo de diez en diez, muestra el estado de cada clase y lleva las
+ * acciones de la fila a un menú de tres puntos. La edición se abre en un modal con el mismo
  * formulario del alta, sin pantallas extra. El código y las calorías no se piden: se derivan del
  * nombre y de la intensidad. La validación local replica las restricciones de la base y el
  * servidor vuelve a comprobarlas.
+ *
+ * El buscador sigue el patrón de Equipo: un campo y un botón `Buscar` visible. Lo tipeado se
+ * guarda como borrador y la búsqueda se aplica al hacer clic o al presionar Enter; escribir no
+ * filtra la tabla. El filtro es local y se aplica antes de paginar, así los números de página y
+ * el catálogo original quedan intactos.
  *
  * @returns La pantalla de clases del panel administrativo.
  */
@@ -51,18 +58,40 @@ export function PantallaClasesAdministracion() {
   const [idEdicion, setIdEdicion] = useState<string | null>(null);
   const [errores, setErrores] = useState<Partial<Record<CampoClase, string>>>({});
   const [pagina, setPagina] = useState(1);
+  const [borradorBusqueda, setBorradorBusqueda] = useState('');
+  const [busquedaAplicada, setBusquedaAplicada] = useState('');
   const [idMenu, setIdMenu] = useState<string | null>(null);
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
   const origenFoco = useRef<OrigenFoco | null>(null);
 
   const clases = catalogo.data ?? [];
-  const paginacion = paginarClases(clases, pagina);
+  const paginacion = paginarClases(filtrarClasesAdministracion(clases, busquedaAplicada), pagina);
+  const sinResultados =
+    busquedaAplicada.length > 0
+      ? `No hay clases que coincidan con «${busquedaAplicada}».`
+      : undefined;
 
   const cerrarMenu = useCallback(() => setIdMenu(null), []);
 
   const cambiarPagina = useCallback((nueva: number) => {
     setIdMenu(null);
     setPagina(nueva);
+  }, []);
+
+  // La búsqueda se aplica sólo al enviarla: el borrador del campo puede cambiar sin tocar la
+  // tabla. Aplicar o limpiar vuelve a la primera página y cierra el menú de una fila que la
+  // nueva lista podría ya no tener.
+  const aplicarBusqueda = useCallback(() => {
+    setIdMenu(null);
+    setBusquedaAplicada(borradorBusqueda.trim());
+    setPagina(1);
+  }, [borradorBusqueda]);
+
+  const limpiarBusqueda = useCallback(() => {
+    setIdMenu(null);
+    setBorradorBusqueda('');
+    setBusquedaAplicada('');
+    setPagina(1);
   }, []);
 
   const abrirNueva = () => {
@@ -261,6 +290,31 @@ export function PantallaClasesAdministracion() {
         </View>
       ) : null}
 
+      <View style={estilos.buscador}>
+        <CampoConEtiqueta etiqueta="Buscar clases" estilo={estilos.campoBusqueda}>
+          <TextInput
+            accessibilityLabel="Buscar clases"
+            autoCapitalize="none"
+            onChangeText={setBorradorBusqueda}
+            onSubmitEditing={aplicarBusqueda}
+            placeholder="Nombre o descripción"
+            placeholderTextColor={colors.textMuted}
+            returnKeyType="search"
+            style={estilos.entradaBusqueda}
+            value={borradorBusqueda}
+          />
+        </CampoConEtiqueta>
+        <Boton alPresionar={aplicarBusqueda} titulo="Buscar" variante="secundario" />
+        {busquedaAplicada.length > 0 ? (
+          <Boton
+            alPresionar={limpiarBusqueda}
+            etiquetaAccesible="Limpiar búsqueda"
+            titulo="Limpiar"
+            variante="secundario"
+          />
+        ) : null}
+      </View>
+
       <TablaClasesAdministracion
         alAbrirMenu={setIdMenu}
         alCambiarPagina={cambiarPagina}
@@ -269,6 +323,7 @@ export function PantallaClasesAdministracion() {
         cargando={catalogo.isPending}
         claseEnEdicion={idEdicion}
         idMenu={idMenu}
+        mensajeVacio={sinResultados}
         pagina={paginacion}
       />
 
@@ -335,5 +390,26 @@ const estilos = StyleSheet.create({
     flex: 1,
     fontFamily: typography.body.fontFamily,
     fontSize: typography.body.fontSize,
+  },
+  // Misma fila que Equipo: el campo se queda con el ancho sobrante y los botones lo acompañan;
+  // en pantallas angostas los botones bajan debajo sin salir del panel.
+  buscador: {
+    alignItems: 'flex-end',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  campoBusqueda: { flexBasis: 240, flexGrow: 1, flexShrink: 1, minWidth: 0 },
+  // Mismos tokens que el campo del sistema: superficie de control, divisor y alto táctil.
+  entradaBusqueda: {
+    ...typography.body,
+    backgroundColor: colors.surfaceOverlay,
+    borderColor: colors.divider,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    color: colors.text,
+    minHeight: 44,
+    paddingHorizontal: spacing.smPlus,
+    paddingVertical: spacing.sm,
   },
 });

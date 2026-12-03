@@ -88,6 +88,8 @@ export type PropsTablaClases = {
   alEditar: (clase: Clase) => void;
   /** Pide otra página del catálogo. */
   alCambiarPagina: (pagina: number) => void;
+  /** Texto del vacío cuando la lista recibida no tiene filas; sin él se usa el del catálogo vacío. */
+  mensajeVacio?: string;
 };
 
 /** Propiedades del botón de acciones de una fila. */
@@ -188,6 +190,7 @@ function BotonAccionesFila({
  * @param props.alCerrarMenu - Cierra el menú de acciones.
  * @param props.alEditar - Abre el editor de la clase elegida.
  * @param props.alCambiarPagina - Pide otra página del catálogo.
+ * @param props.mensajeVacio - Texto del vacío cuando la lista no tiene filas.
  * @returns La tabla con sus filas, su estado vacío y su pie.
  */
 export function TablaClasesAdministracion({
@@ -198,6 +201,7 @@ export function TablaClasesAdministracion({
   cargando,
   claseEnEdicion,
   idMenu,
+  mensajeVacio,
   pagina,
 }: PropsTablaClases) {
   const { height: altoVentana } = useWindowDimensions();
@@ -322,7 +326,9 @@ export function TablaClasesAdministracion({
       ) : null}
 
       {!cargando && pagina.total === 0 ? (
-        <Text style={estilos.vacio}>Todavía no hay clases. Creá la primera.</Text>
+        <Text style={estilos.vacio}>
+          {mensajeVacio ?? 'Todavía no hay clases. Creá la primera.'}
+        </Text>
       ) : null}
 
       {!cargando

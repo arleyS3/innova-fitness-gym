@@ -164,6 +164,12 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
   devuelve el repositorio. El pie sigue el mismo formato que Membresías: `Anterior`, `Página N` y
   `Siguiente`, con los extremos deshabilitados. Una página fuera de rango se acota a la última
   disponible; con el catálogo vacío el pie no se dibuja.
+- El **buscador** sigue el patrón de Equipo: un campo `Buscar clases` y un botón **Buscar** visible.
+  Se busca por nombre o descripción, sin distinguir mayúsculas ni acentos, y la búsqueda recién se
+  aplica al hacer clic en **Buscar** o al presionar Enter: escribir no filtra la tabla. El filtro
+  es local, se aplica antes de paginar y al aplicarlo o limpiarlo la tabla vuelve a la primera
+  página. **Limpiar** aparece cuando hay una búsqueda aplicada y devuelve el catálogo completo; si
+  la búsqueda no coincide con ninguna clase, el vacío lo dice y no se dibujan filas ni pie.
 - El **código no se escribe**: se deriva del nombre. Se quitan los acentos, se pasa a mayúsculas
   y los separadores se vuelven guiones (`Cross funcional` → `CROSS-FUNCIONAL`). Al editar se
   conserva el código que la clase ya tenía.

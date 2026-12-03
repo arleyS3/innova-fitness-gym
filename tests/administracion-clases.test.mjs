@@ -4,6 +4,7 @@ import test from 'node:test';
 
 import { SupabaseClaseRepository } from '../src/features/administracion/data/SupabaseClaseRepository.ts';
 import { extensionPortada } from '../src/features/administracion/data/portadasClases.ts';
+import { filtrarClasesAdministracion } from '../src/features/administracion/domain/filtrarClasesAdministracion.ts';
 import {
   TAMANO_PAGINA_CLASES,
   paginarClases,
@@ -236,6 +237,115 @@ test('una lista vacía tiene una página sin filas ni navegación', () => {
   assert.equal(vacia.haySiguiente, false);
 });
 
+/** Catálogo con los nombres y descripciones reales de la semilla de demostración. */
+const CATALOGO_DEMO = [
+  {
+    id: 'clase-cross',
+    codigo: 'CROSS',
+    nombre: 'Cross Training',
+    descripcion: 'Entrenamiento funcional de alta intensidad.',
+    intensidad: 'alta',
+    kcalEstimadas: 450,
+    activa: true,
+    imagenUrl: null,
+  },
+  {
+    id: 'clase-yoga',
+    codigo: 'YOGA',
+    nombre: 'Yoga',
+    descripcion: 'Movilidad, respiración y fuerza con el propio peso.',
+    intensidad: 'baja',
+    kcalEstimadas: 180,
+    activa: true,
+    imagenUrl: null,
+  },
+  {
+    id: 'clase-spinning',
+    codigo: 'SPINNING',
+    nombre: 'Spinning',
+    descripcion: 'Trabajo cardiovascular en bicicleta fija.',
+    intensidad: 'alta',
+    kcalEstimadas: 520,
+    activa: true,
+    imagenUrl: null,
+  },
+  {
+    id: 'clase-funcional',
+    codigo: 'FUNCIONAL',
+    nombre: 'Funcional',
+    descripcion: 'Circuitos de fuerza y resistencia.',
+    intensidad: 'media',
+    kcalEstimadas: 320,
+    activa: true,
+    imagenUrl: null,
+  },
+];
+
+/** Nombres del catálogo, en el orden en que quedaron. */
+const nombresDe = (clases) => clases.map((clase) => clase.nombre);
+
+test('busca por nombre recortando espacios y sin distinguir mayúsculas', () => {
+  assert.deepEqual(nombresDe(filtrarClasesAdministracion(CATALOGO_DEMO, '  yoga  ')), ['Yoga']);
+  assert.deepEqual(nombresDe(filtrarClasesAdministracion(CATALOGO_DEMO, 'SPINNING')), ['Spinning']);
+});
+
+test('busca por la descripción real de la clase sin distinguir acentos', () => {
+  assert.deepEqual(nombresDe(filtrarClasesAdministracion(CATALOGO_DEMO, 'respiracion')), ['Yoga']);
+  assert.deepEqual(nombresDe(filtrarClasesAdministracion(CATALOGO_DEMO, 'BICICLETA')), [
+    'Spinning',
+  ]);
+});
+
+test('una búsqueda en blanco devuelve el catálogo completo en su orden', () => {
+  for (const consulta of ['', '   ']) {
+    assert.deepEqual(
+      nombresDe(filtrarClasesAdministracion(CATALOGO_DEMO, consulta)),
+      nombresDe(CATALOGO_DEMO),
+    );
+  }
+});
+
+test('una búsqueda sin coincidencias devuelve una lista vacía', () => {
+  assert.deepEqual(filtrarClasesAdministracion(CATALOGO_DEMO, 'pilates'), []);
+});
+
+test('filtrar conserva el orden del catálogo original', () => {
+  assert.deepEqual(nombresDe(filtrarClasesAdministracion(CATALOGO_DEMO, 'fuerza')), [
+    'Yoga',
+    'Funcional',
+  ]);
+});
+
+test('filtrar no modifica el catálogo original ni lo devuelve por referencia', () => {
+  const catalogo = Object.freeze(CATALOGO_DEMO.map((clase) => Object.freeze(clase)));
+  const completas = filtrarClasesAdministracion(catalogo, '   ');
+
+  filtrarClasesAdministracion(catalogo, 'yoga');
+  assert.deepEqual(nombresDe(catalogo), nombresDe(CATALOGO_DEMO));
+  assert.equal(completas.length, CATALOGO_DEMO.length);
+  assert.notEqual(completas, catalogo, 'una búsqueda vacía devuelve una copia, no el catálogo');
+});
+
+test('la página sale del catálogo filtrado, no del catálogo completo', () => {
+  const catalogo = Array.from({ length: 12 }, (_, indice) => ({
+    ...CATALOGO_DEMO[3],
+    id: `clase-${indice + 1}`,
+    nombre: `Funcional ${indice + 1}`,
+    descripcion: '',
+  }));
+  const filtradas = filtrarClasesAdministracion(catalogo, 'funcional');
+  const segunda = paginarClases(filtradas, 2);
+  const sinCoincidencias = paginarClases(filtrarClasesAdministracion(catalogo, 'pilates'), 1);
+
+  assert.deepEqual(
+    segunda.items.map((clase) => clase.nombre),
+    ['Funcional 11', 'Funcional 12'],
+  );
+  assert.equal(segunda.total, 12);
+  assert.equal(sinCoincidencias.total, 0);
+  assert.deepEqual(sinCoincidencias.items, []);
+});
+
 test('respeta un tamaño de página distinto del predeterminado', () => {
   const clases = Array.from({ length: 7 }, (_, indice) => indice);
   const segunda = paginarClases(clases, 2, 3);
@@ -461,7 +571,11 @@ test('la pantalla pagina la lista y conserva la página al abrir o cerrar el edi
   const pantalla = sinEspacios(PANTALLA_CLASES);
 
   assert.match(pantalla, /const \[pagina, setPagina\] = useState\(1\)/);
-  assert.match(pantalla, /paginarClases\(clases, pagina\)/);
+  assert.match(
+    pantalla,
+    /const paginacion = paginarClases\(filtrarClasesAdministracion\(clases, busquedaAplicada\), pagina\)/,
+    'la página se recorta después de filtrar, nunca sobre el catálogo completo',
+  );
 
   for (const nombre of ['abrirNueva', 'abrirEdicion', 'cerrarFormulario']) {
     assert.doesNotMatch(
@@ -470,6 +584,136 @@ test('la pantalla pagina la lista y conserva la página al abrir o cerrar el edi
       `${nombre} no puede mover la página: editar no es navegar`,
     );
   }
+});
+
+test('el buscador espera el envío y mantiene aparte lo tipeado de la búsqueda aplicada', () => {
+  const pantalla = sinEspacios(PANTALLA_CLASES);
+
+  assert.match(pantalla, /const \[borradorBusqueda, setBorradorBusqueda\] = useState\(''\)/);
+  assert.match(pantalla, /const \[busquedaAplicada, setBusquedaAplicada\] = useState\(''\)/);
+  assert.match(
+    pantalla,
+    /onChangeText=\{setBorradorBusqueda\}/,
+    'tipear sólo mueve el borrador del campo',
+  );
+  assert.match(pantalla, /onSubmitEditing=\{aplicarBusqueda\}/, 'Enter aplica la búsqueda');
+  assert.match(pantalla, /returnKeyType="search"/);
+  assert.doesNotMatch(
+    pantalla,
+    /filtrarClasesAdministracion\(clases, borradorBusqueda\)/,
+    'la tabla no se filtra con el borrador mientras se tipea',
+  );
+});
+
+test('el botón Buscar y Enter comparten el mismo envío de la búsqueda', () => {
+  const pantalla = sinEspacios(PANTALLA_CLASES);
+  const buscador = pantalla.match(
+    /<View style=\{estilos\.buscador\}>([\s\S]*?)<TablaClasesAdministracion/,
+  );
+
+  assert.ok(buscador, 'la pantalla no dibuja la fila del buscador antes de la tabla');
+  assert.match(buscador[1], /<Boton[^>]*alPresionar=\{aplicarBusqueda\}/);
+  assert.match(
+    buscador[1],
+    /titulo="Buscar"/,
+    'el buscador tiene un botón Buscar visible, como el de Equipo',
+  );
+  assert.match(
+    buscador[1],
+    /variante="secundario"/,
+    'Buscar es una acción secundaria, no compite con Nueva clase',
+  );
+  assert.match(
+    buscador[1],
+    /<CampoConEtiqueta[^>]*etiqueta="Buscar clases"/,
+    'el campo reusa la etiqueta visible del sistema',
+  );
+  assert.match(buscador[1], /accessibilityLabel="Buscar clases"/);
+  assert.doesNotMatch(
+    buscador[1],
+    /Picker|accessibilityRole="checkbox"|accessibilityRole="radio"/,
+    'el buscador no agrega filtros que nadie pidió',
+  );
+});
+
+test('aplicar o limpiar la búsqueda vuelve a la primera página y cierra el menú de la fila', () => {
+  /** Bloque de un `useCallback` de la pantalla, desde su declaración hasta sus dependencias. */
+  const bloqueCallback = (nombre) => {
+    const inicio = PANTALLA_CLASES.indexOf(`const ${nombre} = useCallback(`);
+
+    assert.notEqual(inicio, -1, `no se encontró ${nombre} en la pantalla de clases`);
+
+    const fin = PANTALLA_CLASES.indexOf('\n  }, ', inicio);
+
+    assert.notEqual(fin, -1, `no se encontró el cierre de ${nombre}`);
+
+    return PANTALLA_CLASES.slice(inicio, fin);
+  };
+  const aplicar = sinEspacios(bloqueCallback('aplicarBusqueda'));
+  const limpiar = sinEspacios(bloqueCallback('limpiarBusqueda'));
+
+  assert.match(aplicar, /setBusquedaAplicada\(borradorBusqueda\.trim\(\)\)/);
+  assert.match(limpiar, /setBorradorBusqueda\(''\)/);
+  assert.match(limpiar, /setBusquedaAplicada\(''\)/);
+
+  for (const [nombre, bloque] of [
+    ['aplicarBusqueda', aplicar],
+    ['limpiarBusqueda', limpiar],
+  ]) {
+    assert.match(bloque, /setPagina\(1\)/, `${nombre} vuelve a la primera página`);
+    assert.match(bloque, /setIdMenu\(null\)/, `${nombre} cierra el menú de la fila`);
+  }
+
+  assert.match(
+    sinEspacios(PANTALLA_CLASES),
+    /busquedaAplicada\.length > 0 \? \(?\s*<Boton[^>]*etiquetaAccesible="Limpiar búsqueda"/,
+    'limpiar aparece sólo cuando hay una búsqueda aplicada',
+  );
+});
+
+test('la pantalla filtra antes de paginar y conserva el catálogo original para editar', () => {
+  const pantalla = sinEspacios(PANTALLA_CLASES);
+
+  assert.match(pantalla, /const clases = catalogo\.data \?\? \[\]/);
+  assert.match(
+    pantalla,
+    /const paginacion = paginarClases\(filtrarClasesAdministracion\(clases, busquedaAplicada\), pagina\)/,
+    'la página sale del catálogo filtrado',
+  );
+  assert.match(
+    sinEspacios(bloqueDe(PANTALLA_CLASES, 'enviar')),
+    /clases\.find\(\(clase\) => clase\.id === idEdicion\)/,
+    'guardar sigue buscando el código en el catálogo completo',
+  );
+  assert.match(
+    pantalla,
+    /pagina=\{paginacion\}/,
+    'la tabla recibe la página ya filtrada y recortada',
+  );
+});
+
+test('la tabla distingue una búsqueda sin resultados de un catálogo vacío', () => {
+  const pantalla = sinEspacios(PANTALLA_CLASES);
+  const tabla = sinEspacios(TABLA_CLASES);
+
+  assert.match(tabla, /mensajeVacio\?: string/);
+  assert.match(tabla, /mensajeVacio \?\? 'Todavía no hay clases\. Creá la primera\.'/);
+  assert.match(
+    pantalla,
+    /busquedaAplicada\.length > 0 \? `No hay clases que coincidan con «\$\{busquedaAplicada\}»\.` : undefined/,
+    'con una búsqueda aplicada el vacío explica que no hubo coincidencias',
+  );
+  assert.match(pantalla, /mensajeVacio=\{sinResultados\}/);
+});
+
+test('la ayuda de Clases describe el buscador y sus dos disparadores', () => {
+  const inicio = DOCS_PANEL.indexOf('## Clases');
+  const seccion = DOCS_PANEL.slice(inicio, DOCS_PANEL.indexOf('## Agenda', inicio));
+
+  assert.notEqual(inicio, -1, 'no está la sección de Clases en la ayuda del panel');
+  assert.match(seccion, /\*\*Buscar\*\*/, 'la ayuda nombra el botón visible Buscar');
+  assert.match(seccion, /Enter/, 'la ayuda cuenta que Enter también aplica la búsqueda');
+  assert.match(seccion, /nombre o descripción/, 'la ayuda dice qué campos se buscan');
 });
 
 test('la edición se abre en un modal de formulario con cierre y guardado', () => {
