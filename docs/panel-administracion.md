@@ -240,6 +240,18 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
   por URL, recarga o llegada desde otra pantalla— se reemplaza por la agenda en la semana que
   lleva la ruta, y sin ese parámetro cae en la semana actual, que es la que la agenda muestra por
   defecto.
+- El alta **reparte sus campos en columnas**: clase e instructor comparten la primera fila, fecha,
+  hora y duración la segunda, y sala y cupo la tercera; la repetición con sus días y su corte, la
+  vista previa y la acción principal van debajo, a lo ancho. Las filas se envuelven solas, así que
+  en pantalla angosta cada campo baja a su propia línea en el mismo orden de lectura y nada
+  desborda el ancho. La tarjeta topa en 880 px y la lista de cada selector en cuatro filas.
+- Clase e instructor se eligen en un **selector buscable** (`SelectorBuscable`, extensión local del
+  alta): un filtro con su propio nombre accesible —«Filtrar clase», «Filtrar instructor»— y una
+  lista acotada con scroll propio, para que un catálogo largo o un equipo grande no empujen el
+  resto del formulario fuera de la pantalla. El filtro compara como el resto del panel
+  (`normalizarBusqueda`: sin acentos ni mayúsculas) sobre el nombre y el código de la clase;
+  vaciarlo devuelve la lista completa, la opción elegida se anuncia como seleccionada y, si nada
+  coincide, el mensaje conserva la consulta escrita para poder corregirla.
 - La tabla y el alta **comparten la guarda del módulo**: el armazón del panel asocia la ruta del
   alta al módulo de agenda, así que una cuenta sin agenda no entra por URL. Las mutaciones no se
   movieron: crear vive en el alta; editar, abrir cupos y cancelar siguen en la agenda con sus
@@ -506,3 +518,13 @@ Reglas que el panel respeta y que conviene revisar antes de agregar una pantalla
 - **Comentarios**: bloque `/** */` en toda exportación (componentes, hooks, claves de consulta y
   funciones de dominio), con `@param` por campo cuando recibe un objeto. Los comentarios dentro
   del cuerpo explican el _por qué_ de una decisión, no lo que el código ya dice.
+- **Foco de los campos**: el anillo sale de `src/theme/focoWeb.ts`, se inyecta una vez al arrancar
+  y se dibuja **por fuera** del campo (2 px de acento con 2 px de separación y un halo suave),
+  porque el borde del campo queda para el estado de error. La excepción son los cuerpos
+  desplazables de los diálogos —el de editar plan y el de cobro de membresía en Membresías—: el
+  `ScrollView` del diálogo recorta lo que se sale de su caja y el relleno de 24 px vive en su
+  contenido, así que el anillo exterior se cortaba arriba y abajo apenas el formulario se
+  desplazaba. Esos cuerpos se marcan con `dataSet={{ focoEnScrollModal: 'true' }}` y ahí el anillo
+  se dibuja **hacia adentro** (`outline-offset` negativo y halo como sombra interna), sin depender
+  del espacio de afuera. Fuera de esos cuerpos el foco no cambió. Un diálogo nuevo con formulario
+  desplazable lleva la misma marca; el campo conserva relleno, radio y borde.

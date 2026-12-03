@@ -293,6 +293,7 @@ export function useClasesAdministracion() {
     data: [
       { activa: true, codigo: 'CROSS-FUNCIONAL', id: 'clase-1', nombre: 'Cross funcional' },
       { activa: false, codigo: 'YOGA', id: 'clase-2', nombre: 'Yoga' },
+      { activa: true, codigo: 'SPINNING', id: 'clase-3', nombre: 'Spinning' },
     ],
     error: null,
     isPending: false,
@@ -301,7 +302,10 @@ export function useClasesAdministracion() {
 
 export function useInstructores() {
   return {
-    data: [{ nombre: 'Ana', userId: 'coach-1' }],
+    data: [
+      { nombre: 'Ana', userId: 'coach-1' },
+      { nombre: 'Beto', userId: 'coach-2' },
+    ],
     error: null,
     isPending: false,
   };
@@ -400,7 +404,7 @@ registerHooks({
   },
 });
 
-const { Text } = await import(urlReactNative);
+const { ScrollView, Text, TextInput } = await import(urlReactNative);
 const { isValidElement, reiniciarEntorno, renderizar } = await import(urlRuntimeReact);
 const { entorno } = await import(urlExpoRouter);
 const { registro } = await import(urlAgenda);
@@ -530,6 +534,37 @@ function escribirFecha(vista, etiqueta, valor) {
 
   assert.ok(campo, `la pantalla no dibuja el campo «${etiqueta}»`);
   campo.props.onChange({ target: { value: valor } });
+}
+
+/**
+ * Escribe en el filtro de un selector buscable, como el usuario en su campo.
+ *
+ * @param vista - Función que entrega la vista actual.
+ * @param etiqueta - Nombre accesible del filtro.
+ * @param texto - Consulta que se escribe.
+ */
+function escribirFiltro(vista, etiqueta, texto) {
+  const campo = vista().find(
+    (elemento) => elemento.type === TextInput && elemento.props?.accessibilityLabel === etiqueta,
+  );
+
+  assert.ok(campo, `la pantalla no dibuja el filtro «${etiqueta}»`);
+  assert.equal(typeof campo.props.onChangeText, 'function', `«${etiqueta}» no recibe texto`);
+
+  campo.props.onChangeText(texto);
+}
+
+/**
+ * Junta los nombres accesibles de las opciones de un selector.
+ *
+ * @param elementos - Elementos del árbol.
+ * @param prefijo - Palabra que abre el nombre accesible de cada opción («Clase»).
+ * @returns Los nombres de las opciones visibles, en orden.
+ */
+function opcionesDe(elementos, prefijo) {
+  return elementos
+    .map((elemento) => elemento.props?.accessibilityLabel)
+    .filter((etiqueta) => typeof etiqueta === 'string' && etiqueta.startsWith(`${prefijo} `));
 }
 
 test('sin historial, volver lleva a la agenda actual', () => {
@@ -664,6 +699,102 @@ test('programar envía la sesión validada y, con el servidor confirmado, vuelve
     { detalle: 'Cross funcional', mensaje: '5 sesiones creadas', tono: 'exito' },
   ]);
   assert.deepEqual(llamadas, [['replace', '/administracion/agenda']]);
+});
+
+test('el selector de clase filtra sus opciones y las restaura al vaciar el filtro', () => {
+  const { vista } = montar();
+  const clases = () => opcionesDe(vista(), 'Clase');
+
+  assert.deepEqual(
+    clases(),
+    ['Clase Cross funcional', 'Clase Spinning'],
+    'el selector de clase no arranca con las clases activas del catálogo',
+  );
+
+  escribirFiltro(vista, 'Filtrar clase', 'spi');
+
+  assert.deepEqual(clases(), ['Clase Spinning'], 'el filtro no acota las clases visibles');
+
+  // La búsqueda compara sin acentos: el catálogo los escribe, quien busca no siempre.
+  escribirFiltro(vista, 'Filtrar clase', 'cróss');
+
+  assert.deepEqual(
+    clases(),
+    ['Clase Cross funcional'],
+    'el filtro de clases no encuentra el catálogo escrito con acentos',
+  );
+
+  escribirFiltro(vista, 'Filtrar clase', '');
+
+  assert.deepEqual(
+    clases(),
+    ['Clase Cross funcional', 'Clase Spinning'],
+    'vaciar el filtro no devuelve la lista completa de clases',
+  );
+});
+
+test('el selector acota su lista y anuncia la opción elegida', () => {
+  const { vista } = montar();
+
+  const lista = vista().find(
+    (elemento) =>
+      elemento.type === ScrollView && elemento.props?.accessibilityLabel === 'Opciones de Clase',
+  );
+
+  assert.ok(lista, 'el selector de clase no acota sus opciones en una lista con scroll propio');
+
+  // Cualquier cantidad de clases queda dentro de un alto máximo: el formulario no vuelve a
+  // crecer con el catálogo.
+  const alto = lista.props.style?.maxHeight;
+
+  assert.ok(
+    Number.isFinite(alto) && alto > 0 && alto <= 320,
+    `la lista de clases no tiene alto máximo (maxHeight: ${String(alto)})`,
+  );
+  assert.deepEqual(
+    opcionesDe(recorrer(lista), 'Clase'),
+    ['Clase Cross funcional', 'Clase Spinning'],
+    'la lista acotada no contiene las opciones de clase',
+  );
+
+  presionar(vista, 'Clase Spinning');
+
+  const tras = vista();
+
+  assert.equal(
+    control(tras, 'Clase Spinning')?.props?.accessibilityState?.selected,
+    true,
+    'el lector de pantalla no sabe qué clase se eligió',
+  );
+  assert.equal(
+    control(tras, 'Clase Cross funcional')?.props?.accessibilityState?.selected,
+    false,
+    'una clase que no se eligió se anuncia como seleccionada',
+  );
+});
+
+test('sin coincidencias el selector conserva la consulta escrita', () => {
+  const { vista } = montar();
+
+  escribirFiltro(vista, 'Filtrar instructor', 'zzz');
+
+  const elementos = vista();
+
+  assert.deepEqual(opcionesDe(elementos, 'Instructor'), [], 'el filtro no vació la lista');
+  assert.ok(
+    textosDe(elementos).includes('No hay instructores que coincidan con «zzz».'),
+    'el selector no dice que no hay coincidencias con lo escrito',
+  );
+
+  // El mensaje no borra la consulta: hay que poder corregirla sin volver a escribirla.
+  assert.equal(
+    elementos.find(
+      (elemento) =>
+        elemento.type === TextInput && elemento.props?.accessibilityLabel === 'Filtrar instructor',
+    )?.props?.value,
+    'zzz',
+    'el selector perdió la consulta escrita',
+  );
 });
 
 test('el rechazo del servidor se lee dentro del formulario y no navega', () => {
