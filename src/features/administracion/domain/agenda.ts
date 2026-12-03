@@ -79,6 +79,40 @@ function soloFecha(fecha: Date): Date {
   return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
 }
 
+/** Día del calendario del control de fecha: año, mes y día, sin hora ni zona. */
+const FORMATO_DIA = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Lee el corte de la serie como la fecha local que eligió la persona.
+ *
+ * El control de fecha entrega el día como ISO corto (`AAAA-MM-DD`) y `new Date` lo lee como su
+ * medianoche UTC: en Lima —UTC-5— ese instante todavía es el día anterior, así que la serie se
+ * cortaba un día antes de lo que guarda el alta. Guardar arma el corte con la hora de la sesión
+ * (`AAAA-MM-DDTHH:MM:00`), es decir, con el día del calendario; acá se lee igual. Un corte que ya
+ * trae hora se lee tal cual.
+ *
+ * @param hasta - Corte tal como lo deja el formulario.
+ * @returns El corte en hora local, o `null` si no es una fecha que exista.
+ */
+function corteDeSerie(hasta: string): Date | null {
+  const partes = FORMATO_DIA.exec(hasta.trim());
+
+  if (partes) {
+    const anio = Number(partes[1]);
+    const mes = Number(partes[2]);
+    const dia = Number(partes[3]);
+    const fecha = new Date(anio, mes - 1, dia);
+    const existe =
+      fecha.getFullYear() === anio && fecha.getMonth() === mes - 1 && fecha.getDate() === dia;
+
+    return existe ? fecha : null;
+  }
+
+  const fecha = new Date(hasta);
+
+  return Number.isNaN(fecha.getTime()) ? null : fecha;
+}
+
 /**
  * Calcula las fechas de una serie semanal.
  *
@@ -141,14 +175,25 @@ export function fechasDeRepeticion(inicio: Date, dias: number[], hasta: Date): D
  *
  * @param inicio - Fecha y hora de la primera sesión, en ISO local (`AAAA-MM-DDTHH:MM:00`).
  * @param dias - Días de la semana elegidos, con 0 para domingo.
- * @param hasta - Último día del rango, en ISO corto.
- * @returns Los inicios previstos en ISO; con un solo día, la sesión inicial.
+ * @param hasta - Último día del rango, en ISO corto, o vacío si todavía no se eligió.
+ * @returns Los inicios previstos en ISO; sin días elegidos, la sesión inicial.
  */
 export function sesionesPrevistas(inicio: string, dias: number[], hasta: string): string[] {
   const desde = new Date(inicio);
-  const fin = new Date(hasta);
 
-  if (Number.isNaN(desde.getTime()) || Number.isNaN(fin.getTime())) {
+  if (Number.isNaN(desde.getTime())) {
+    return [];
+  }
+
+  // Sin días elegidos se guarda una sola sesión y el corte no participa del cálculo: guardar lo
+  // ignora, así que la vista previa tampoco puede pedirlo ni contar cero por no tenerlo.
+  if (dias.length === 0) {
+    return fechasDeRepeticion(desde, dias, desde).map((fecha) => fecha.toISOString());
+  }
+
+  const fin = corteDeSerie(hasta);
+
+  if (fin === null) {
     return [];
   }
 

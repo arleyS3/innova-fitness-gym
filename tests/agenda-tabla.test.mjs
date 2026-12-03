@@ -1,0 +1,644 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { transformSync } from 'esbuild';
+
+import {
+  agruparPorDia,
+  semanaDeLima,
+} from '../src/features/administracion/domain/agendaSemanal.ts';
+
+/**
+ * La tabla de la semana agrupa las sesiones por día y esconde sus acciones detrás de un menú.
+ *
+ * El componente es JSX con alias `@/`, imports sin extensión y React Native, que no se interpreta
+ * en Node. Los ganchos resuelven las rutas como el empaquetador, cambian esos paquetes por dobles y
+ * compilan el JSX con esbuild, así la prueba dibuja la tabla real, presiona sus controles y lee el
+ * árbol: un encabezado único, los días en orden, la fila apilada en móvil y un solo menú por fila.
+ */
+const raizFuentes = fileURLToPath(new URL('../src', import.meta.url));
+
+/** Doble del runtime de React: estado por componente y por posición de hook, sin montar React. */
+const fuenteRuntimeReact = `
+const TIPO_ELEMENTO = Symbol.for('agenda.elemento');
+
+export const Fragment = Symbol.for('agenda.fragmento');
+
+let contadores = new Map();
+let ranuras = new Map();
+let claveActual = null;
+
+export function reiniciarEntorno() {
+  contadores = new Map();
+  ranuras = new Map();
+  claveActual = null;
+}
+
+export function crearElemento(tipo, props, clave) {
+  return { $$typeof: TIPO_ELEMENTO, type: tipo, props: props ?? {}, key: clave ?? null };
+}
+
+export const jsx = crearElemento;
+export const jsxs = crearElemento;
+
+export function createElement(tipo, props, ...hijos) {
+  const base = { ...(props ?? {}) };
+  delete base.key;
+
+  if (hijos.length === 1) {
+    base.children = hijos[0];
+  } else if (hijos.length > 1) {
+    base.children = hijos;
+  }
+
+  return crearElemento(tipo, base, props && props.key !== undefined ? props.key : null);
+}
+
+export function isValidElement(nodo) {
+  return Boolean(nodo && typeof nodo === 'object' && nodo.$$typeof === TIPO_ELEMENTO);
+}
+
+function ranurasDe(clave) {
+  if (!ranuras.has(clave)) {
+    ranuras.set(clave, []);
+  }
+
+  return ranuras.get(clave);
+}
+
+export function useState(valorInicial) {
+  const indice = contadores.get(claveActual) ?? 0;
+  contadores.set(claveActual, indice + 1);
+
+  const lista = ranurasDe(claveActual);
+
+  if (!(indice in lista)) {
+    lista[indice] = { valor: typeof valorInicial === 'function' ? valorInicial() : valorInicial };
+  }
+
+  const ranura = lista[indice];
+
+  return [
+    ranura.valor,
+    function actualizar(nuevo) {
+      ranura.valor = typeof nuevo === 'function' ? nuevo(ranura.valor) : nuevo;
+    },
+  ];
+}
+
+export function useMemo(calcular) {
+  return calcular();
+}
+
+export function useCallback(funcion) {
+  return funcion;
+}
+
+export function useEffect() {}
+
+function dibujarHijos(hijos, ruta) {
+  if (Array.isArray(hijos)) {
+    return hijos.map(function cada(hijo, indice) {
+      const clave =
+        hijo && typeof hijo === 'object' && hijo.key !== null && hijo.key !== undefined
+          ? hijo.key
+          : indice;
+
+      return dibujar(hijo, ruta + '.' + clave);
+    });
+  }
+
+  return dibujar(hijos, ruta + '.0');
+}
+
+function dibujar(nodo, ruta) {
+  if (Array.isArray(nodo)) {
+    return dibujarHijos(nodo, ruta);
+  }
+
+  if (!isValidElement(nodo)) {
+    return nodo;
+  }
+
+  const tipo = nodo.type;
+  const props = { ...nodo.props };
+  const rutaHija = ruta + '/' + (nodo.key === null || nodo.key === undefined ? 'h' : nodo.key);
+
+  if (tipo === Fragment) {
+    return dibujarHijos(props.children, rutaHija);
+  }
+
+  if (typeof tipo === 'string' || tipo.esNativo === true) {
+    return { ...nodo, props: { ...props, children: dibujarHijos(props.children, rutaHija) } };
+  }
+
+  if (typeof tipo === 'function') {
+    const clave = rutaHija + '#' + (tipo.name || 'anonimo');
+    contadores.set(clave, 0);
+
+    const anterior = claveActual;
+    claveActual = clave;
+
+    let salida;
+
+    try {
+      salida = tipo(props);
+    } finally {
+      claveActual = anterior;
+    }
+
+    return dibujarHijos(salida, clave + '>');
+  }
+
+  return nodo;
+}
+
+export function renderizar(componente, props) {
+  contadores = new Map();
+
+  return dibujar(crearElemento(componente, props ?? {}, null), 'r');
+}
+`;
+
+/** Doble de `react-native`: marcadores nativos y un ancho que cada prueba elige. */
+const fuenteReactNative = `
+function nativo(componente) {
+  componente.esNativo = true;
+  return componente;
+}
+
+export const ANCHO_ESCRITORIO = 1200;
+export const ANCHO_MOVIL = 390;
+
+let ancho = ANCHO_ESCRITORIO;
+
+export function fijarAncho(valor) {
+  ancho = valor;
+}
+
+export const Platform = {
+  OS: 'web',
+  select: (opciones) => opciones.web ?? opciones.native ?? opciones.default,
+};
+
+export const ActivityIndicator = nativo(function ActivityIndicator() {
+  return null;
+});
+
+export const Image = nativo(function Image() {
+  return null;
+});
+
+export const Modal = nativo(function Modal() {
+  return null;
+});
+
+export const Pressable = nativo(function Pressable() {
+  return null;
+});
+
+export const ScrollView = nativo(function ScrollView() {
+  return null;
+});
+
+export const Text = nativo(function Text() {
+  return null;
+});
+
+export const View = nativo(function View() {
+  return null;
+});
+
+export const StyleSheet = {
+  create: (estilos) => estilos,
+  flatten: (estilos) => estilos,
+  hairlineWidth: 1,
+};
+
+export function useWindowDimensions() {
+  return { fontScale: 1, height: 900, scale: 2, width: ancho };
+}
+`;
+
+/** Doble del SVG: la tabla comparte el catálogo de trazos con los átomos de icono. */
+const fuenteSvg = `
+function nativo(componente) {
+  componente.esNativo = true;
+  return componente;
+}
+
+export default nativo(function Svg() {
+  return null;
+});
+
+export const Path = nativo(function SvgPath() {
+  return null;
+});
+
+export const Text = nativo(function SvgText() {
+  return null;
+});
+`;
+
+/** Doble de `expo-router`: los átomos de icono sólo importan su tipo, pero el paquete debe cargar. */
+const fuenteExpoRouter = `
+export function Link(props) {
+  return props.children;
+}
+
+export function useRouter() {
+  return { back() {}, push() {}, replace() {} };
+}
+`;
+
+const urlRuntimeReact = `data:text/javascript,${encodeURIComponent(fuenteRuntimeReact)}`;
+const urlReactNative = `data:text/javascript,${encodeURIComponent(fuenteReactNative)}`;
+const urlSvg = `data:text/javascript,${encodeURIComponent(fuenteSvg)}`;
+const urlExpoRouter = `data:text/javascript,${encodeURIComponent(fuenteExpoRouter)}`;
+
+/** Módulos que se sustituyen por un doble en esta prueba. */
+const dobles = new Map([
+  ['react', urlRuntimeReact],
+  ['react/jsx-runtime', urlRuntimeReact],
+  ['react-native', urlReactNative],
+  ['react-native-svg', urlSvg],
+  ['expo-router', urlExpoRouter],
+]);
+
+/**
+ * Busca el archivo real de un especificador, probando las extensiones del proyecto.
+ *
+ * @param base - Ruta absoluta sin extensión.
+ * @returns La ruta del archivo, o `null` si no existe.
+ */
+function archivoDeModulo(base) {
+  const candidatos = [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    path.join(base, 'index.ts'),
+    path.join(base, 'index.tsx'),
+  ];
+
+  return (
+    candidatos.find((candidato) => existsSync(candidato) && statSync(candidato).isFile()) ?? null
+  );
+}
+
+registerHooks({
+  resolve(especificador, contexto, siguiente) {
+    const doble = dobles.get(especificador);
+
+    if (doble) {
+      return { shortCircuit: true, url: doble };
+    }
+
+    const base = especificador.startsWith('@/')
+      ? path.join(raizFuentes, especificador.slice(2))
+      : especificador.startsWith('.') && contexto.parentURL?.startsWith('file:')
+        ? path.resolve(path.dirname(fileURLToPath(contexto.parentURL)), especificador)
+        : null;
+    const archivo = base ? archivoDeModulo(base) : null;
+
+    return archivo
+      ? siguiente(pathToFileURL(archivo).href, contexto)
+      : siguiente(especificador, contexto);
+  },
+  load(url, contexto, siguiente) {
+    if (!url.endsWith('.ts') && !url.endsWith('.tsx')) {
+      return siguiente(url, contexto);
+    }
+
+    const fuente = readFileSync(fileURLToPath(url), 'utf8');
+    const { code } = transformSync(fuente, {
+      format: 'esm',
+      jsx: 'automatic',
+      loader: url.endsWith('.tsx') ? 'tsx' : 'ts',
+    });
+
+    return { format: 'module', shortCircuit: true, source: code };
+  },
+});
+
+const { Text, Pressable, Modal, View, fijarAncho } = await import(urlReactNative);
+const { isValidElement, reiniciarEntorno, renderizar } = await import(urlRuntimeReact);
+const { AgendaSemanaTabla } =
+  await import('../src/features/administracion/components/AgendaSemanaTabla.tsx');
+
+/** Miércoles 10:30 en Lima: la semana va del lunes 23 al domingo 29 de noviembre de 2026. */
+const AHORA = new Date('2026-11-25T15:30:00Z');
+const SEMANA = semanaDeLima(AHORA);
+
+/** Sesión ya terminada del lunes y sesión próxima del miércoles. */
+const FINALIZADA = {
+  id: 'sesion-finalizada',
+  inicio: '2026-11-23T23:30:00Z',
+  fin: '2026-11-24T00:30:00Z',
+  cupo: 12,
+  sala: 'Sala B',
+  instructorId: 'coach-2',
+  claseNombre: 'Cross',
+  claseCodigo: 'CROSS',
+};
+
+const PROXIMA = {
+  id: 'sesion-proxima',
+  inicio: '2026-11-25T23:30:00Z',
+  fin: '2026-11-26T00:30:00Z',
+  cupo: 18,
+  sala: 'Sala A',
+  instructorId: 'coach-1',
+  claseNombre: 'Spinning',
+  claseCodigo: 'SPIN',
+};
+
+const INSTRUCTORES = { 'coach-1': 'Ana', 'coach-2': 'Luis' };
+
+/**
+ * Monta la tabla con sus acciones registradas.
+ *
+ * @param opciones - Ancho de la prueba y capacidad de abrir cupos.
+ * @returns La vista actual y las acciones que la tabla disparó.
+ */
+function montar({ ancho = 1200, puedeAbrirCupos = true } = {}) {
+  fijarAncho(ancho);
+  reiniciarEntorno();
+
+  const llamadas = [];
+  const props = {
+    ahora: AHORA,
+    grupos: agruparPorDia([FINALIZADA, PROXIMA], SEMANA),
+    nombreCoach: (userId) => INSTRUCTORES[userId] ?? 'Sin instructor',
+    puedeAbrirCupos,
+    alEditar: (sesion) => llamadas.push(['editar', sesion.id]),
+    alAbrirCupos: (sesion) => llamadas.push(['cupos', sesion.id]),
+    alCancelar: (sesion) => llamadas.push(['cancelar', sesion.id]),
+  };
+
+  return { llamadas, props, vista: () => recorrer(renderizar(AgendaSemanaTabla, props)) };
+}
+
+/**
+ * Recorre el árbol de elementos que devuelve la tabla.
+ *
+ * @param arbol - Elemento o lista de elementos devuelta por el componente.
+ * @returns Todos los elementos del árbol, en orden de aparición.
+ */
+function recorrer(arbol) {
+  const pendientes = [arbol];
+  const elementos = [];
+  let posicion = 0;
+
+  while (posicion < pendientes.length) {
+    const nodo = pendientes[posicion];
+    posicion += 1;
+
+    if (Array.isArray(nodo)) {
+      pendientes.push(...nodo);
+      continue;
+    }
+
+    if (!nodo || typeof nodo !== 'object' || !isValidElement(nodo)) {
+      continue;
+    }
+
+    elementos.push(nodo);
+    pendientes.push(nodo.props?.children);
+  }
+
+  return elementos;
+}
+
+/**
+ * Junta los textos visibles de una vista.
+ *
+ * @param elementos - Elementos del árbol.
+ * @returns El contenido de cada `Text`, sin los vacíos.
+ */
+function textosDe(elementos) {
+  return elementos
+    .filter((elemento) => elemento.type === Text)
+    .map((elemento) =>
+      Array.isArray(elemento.props.children)
+        ? elemento.props.children.join('')
+        : String(elemento.props.children ?? ''),
+    )
+    .filter((texto) => texto.length > 0);
+}
+
+/**
+ * Busca el control que abre el menú de una sesión.
+ *
+ * @param elementos - Elementos del árbol.
+ * @param sesion - Sesión cuyo menú se busca.
+ * @returns El `Pressable` del menú, o `undefined` si la fila no lo dibuja.
+ */
+function menuDe(elementos, sesion) {
+  return elementos.find(
+    (elemento) =>
+      elemento.type === Pressable && elemento.props.accessibilityLabel === `Acciones de ${sesion}`,
+  );
+}
+
+/**
+ * Presiona un control y vuelve a dibujar la tabla.
+ *
+ * @param vista - Función que entrega la vista actual.
+ * @param elemento - Elemento cuyo `onPress` se dispara.
+ * @returns La vista nueva.
+ */
+function presionar(vista, elemento) {
+  assert.equal(typeof elemento?.props?.onPress, 'function', 'el control no maneja onPress');
+  elemento.props.onPress();
+
+  return vista();
+}
+
+test('la tabla dibuja un solo encabezado y los días en orden, sin los días vacíos', () => {
+  const { vista } = montar();
+  const elementos = vista();
+
+  const encabezados = elementos
+    .filter((elemento) => elemento.type === Text && elemento.props.accessibilityRole === 'header')
+    .map((elemento) => elemento.props.children);
+
+  assert.deepEqual(
+    encabezados.filter((titulo) =>
+      ['Hora', 'Clase', 'Sala', 'Instructor', 'Cupos', 'Acciones'].includes(titulo),
+    ),
+    ['Hora', 'Clase', 'Sala', 'Instructor', 'Cupos', 'Acciones'],
+  );
+  assert.equal(
+    encabezados.filter((titulo) => titulo === 'Hora').length,
+    1,
+    'el encabezado de columnas se dibuja una sola vez, no por grupo',
+  );
+
+  const textos = textosDe(elementos);
+
+  assert.ok(textos.includes('Lun 23'), 'el primer día de la semana tiene su grupo');
+  assert.ok(textos.includes('Mié 25 · Hoy'), 'el día de hoy se anuncia con su marca');
+
+  const posicionLunes = textos.indexOf('Lun 23');
+  const posicionMiercoles = textos.indexOf('Mié 25 · Hoy');
+
+  assert.ok(posicionLunes > -1 && posicionMiercoles > posicionLunes, 'los días van en orden');
+  assert.equal(textos.includes('Mar 24'), false, 'un día sin sesiones no se dibuja');
+});
+
+test('cada fila muestra el estado con texto y la capacidad total', () => {
+  const { vista } = montar();
+  const textos = textosDe(vista());
+
+  for (const texto of ['18:30', 'Spinning', 'Sala A', 'Ana', 'Próxima', '18 cupos']) {
+    assert.ok(textos.includes(texto), `la fila no muestra «${texto}»`);
+  }
+
+  assert.ok(textos.includes('Finalizada'), 'la sesión que ya pasó dice su estado');
+  assert.ok(textos.includes('12 cupos'), 'la capacidad se muestra como total, no como restante');
+});
+
+test('cada fila tiene un solo menú accesible y las acciones se abren adentro', () => {
+  let { vista } = montar();
+  let elementos = vista();
+
+  const proxima = menuDe(elementos, 'Spinning');
+
+  assert.ok(proxima, 'la fila próxima no dibuja su menú de acciones');
+  assert.equal(proxima.props.accessibilityRole, 'button');
+  assert.equal(proxima.props.accessibilityHint, 'Abre las acciones de la sesión');
+  assert.deepEqual(proxima.props.accessibilityState, { expanded: false });
+  assert.equal(
+    elementos.filter((elemento) => elemento.type === Pressable).length,
+    1,
+    'la fila no ofrece acciones sueltas fuera del menú',
+  );
+
+  elementos = presionar(vista, proxima);
+
+  const hoja = elementos.find((elemento) => elemento.type === Modal);
+
+  assert.ok(hoja, 'el menú se dibuja en un modal del sistema');
+  assert.equal(hoja.props.visible, true);
+  assert.equal(menuDe(elementos, 'Spinning').props.accessibilityState.expanded, true);
+
+  const textos = textosDe(elementos);
+
+  for (const accion of ['Editar', 'Abrir cupos', 'Cancelar sesión']) {
+    assert.ok(textos.includes(accion), `el menú no ofrece «${accion}» con texto`);
+  }
+});
+
+test('elegir una acción cierra el menú y dispara la acción de la sesión', () => {
+  let { vista, llamadas } = montar();
+  let elementos = presionar(vista, menuDe(vista(), 'Spinning'));
+
+  const editar = elementos.find(
+    (elemento) =>
+      elemento.type === Pressable &&
+      elemento.props.accessibilityLabel === 'Editar la sesión de Spinning',
+  );
+
+  assert.ok(editar, 'el menú no expone «Editar» con el nombre accesible de la sesión');
+
+  elementos = presionar(vista, editar);
+
+  assert.deepEqual(llamadas, [['editar', 'sesion-proxima']]);
+  assert.equal(
+    elementos.find((elemento) => elemento.type === Modal).props.visible,
+    false,
+    'la acción cierra el menú antes de abrir su formulario',
+  );
+
+  elementos = presionar(vista, menuDe(vista(), 'Spinning'));
+
+  const cancelar = elementos.find(
+    (elemento) =>
+      elemento.type === Pressable &&
+      elemento.props.accessibilityLabel === 'Cancelar la sesión de Spinning',
+  );
+
+  assert.ok(cancelar, 'el menú no expone «Cancelar sesión» con el nombre accesible de la sesión');
+  presionar(vista, cancelar);
+  assert.deepEqual(llamadas.at(-1), ['cancelar', 'sesion-proxima']);
+});
+
+test('«Abrir cupos» solo aparece con la capacidad y el pasado no ofrece mutaciones', () => {
+  let { vista } = montar({ puedeAbrirCupos: false });
+  let elementos = presionar(vista, menuDe(vista(), 'Spinning'));
+
+  assert.equal(
+    textosDe(elementos).includes('Abrir cupos'),
+    false,
+    'sin la capacidad, el menú no dibuja la acción',
+  );
+
+  ({ vista } = montar());
+  elementos = vista();
+
+  assert.equal(menuDe(elementos, 'Cross'), undefined, 'una sesión terminada no ofrece su menú');
+  assert.ok(
+    elementos.some(
+      (elemento) => elemento.type === Text && elemento.props.children === 'Finalizada',
+    ),
+    'la sesión terminada sigue visible, sin acciones',
+  );
+});
+
+test('el disparador de acciones apila los tres puntos en vertical', () => {
+  const { vista } = montar();
+  const disparador = menuDe(vista(), 'Spinning');
+
+  assert.ok(disparador, 'la fila próxima no dibuja su disparador de acciones');
+
+  const estilo = disparador.props
+    .style({ pressed: false })
+    .reduce((acumulado, parte) => Object.assign(acumulado, parte), {});
+
+  assert.equal(estilo.flexDirection, 'column', 'los tres puntos van en columna, no en fila');
+  assert.equal(estilo.gap, 3, 'la separación entre puntos es la del resto del panel');
+  assert.equal(estilo.height, 44, 'el disparador conserva el objetivo táctil de 44');
+  assert.equal(estilo.width, 44, 'el disparador conserva el ancho táctil de 44');
+
+  const puntos = disparador.props.children.filter((hijo) => hijo.type === View);
+
+  assert.equal(puntos.length, 3, 'el disparador sigue dibujando tres puntos');
+
+  for (const punto of puntos) {
+    assert.deepEqual(
+      { height: punto.props.style.height, width: punto.props.style.width },
+      { height: 4, width: 4 },
+      'el punto mantiene su tamaño',
+    );
+  }
+});
+
+test('en pantalla angosta la fila se apila sin encabezados ni desplazamiento lateral', () => {
+  const { vista } = montar({ ancho: 390 });
+  const elementos = vista();
+
+  const encabezados = elementos
+    .filter((elemento) => elemento.type === Text && elemento.props.accessibilityRole === 'header')
+    .map((elemento) => elemento.props.children);
+
+  assert.equal(
+    encabezados.some((titulo) => ['Hora', 'Clase', 'Instructor', 'Acciones'].includes(titulo)),
+    false,
+    'la vista apilada no dibuja el encabezado de columnas',
+  );
+  assert.equal(
+    elementos.some((elemento) => elemento.props?.horizontal === true),
+    false,
+    'la tabla no pide desplazamiento horizontal',
+  );
+
+  const textos = textosDe(elementos);
+
+  for (const texto of ['18:30', 'Spinning', 'Sala A · Ana', 'Próxima', '18 cupos']) {
+    assert.ok(textos.includes(texto), `la fila apilada no muestra «${texto}»`);
+  }
+});

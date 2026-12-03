@@ -15,12 +15,24 @@ import { useRolAdministracion } from '@/features/administracion';
 import {
   moduloDeRuta,
   modulosDelPanelConCapacidades,
+  type RutaModulo,
 } from '@/features/administracion/domain/capacidades';
 import { useCapacidadesPropias } from '@/features/administracion/hooks/useCapacidadesPropias';
 import { colors, radii, spacing, typography } from '@/theme';
 
 /** Ancho a partir del cual el panel usa la barra lateral de escritorio. */
 const ANCHO_ESCRITORIO = 900;
+
+/**
+ * Pantallas del panel que cuelgan de un módulo sin ser un módulo propio.
+ *
+ * La guarda de la ruta pregunta a `moduloDeRuta`, que conoce solo las rutas que ofrece la barra
+ * lateral. Sin este mapa, una pantalla de detalle quedaría sin módulo y se abriría por URL aunque
+ * el rol no habilite el módulo del que cuelga. Las rutas que no están acá se resuelven como antes.
+ */
+const MODULO_DE_PANTALLA_SECUNDARIA: Record<string, RutaModulo> = {
+  '/administracion/agenda-nueva': '/administracion/agenda',
+};
 
 /**
  * Protege el panel de gestión y le da su propio armazón.
@@ -69,7 +81,7 @@ export default function LayoutAdministracion() {
   // La barra lateral no ofrece lo que el rol no habilita, pero la ruta existe igual: entrar por
   // URL a Equipo, Roles o Reportes tiene que quedar bloqueado también en el cliente, y no solo
   // por el rechazo de la base.
-  const moduloActual = moduloDeRuta(rutaActual);
+  const moduloActual = moduloDeRuta(MODULO_DE_PANTALLA_SECUNDARIA[rutaActual] ?? rutaActual);
   const moduloPermitido =
     moduloActual === null || modulos.some((modulo) => modulo.id === moduloActual);
 

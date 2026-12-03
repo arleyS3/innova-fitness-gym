@@ -54,11 +54,18 @@ export default function RootLayout() {
     void SystemUI.setBackgroundColorAsync(colors.background);
   }, []);
 
-  if (fontError) throw fontError;
+  // Una fuente es parte del aspecto, no de la función: si el navegador no puede cargarla, la app
+  // sigue con la tipografía de reserva. Lanzar el error acá reemplazaba toda la app —incluido el
+  // inicio de sesión— por la pantalla de fallo del router, así que el fallo solo se diagnostica.
+  useEffect(() => {
+    if (fontError) {
+      console.warn('Las fuentes no cargaron; se sigue con la tipografía de reserva.', fontError);
+    }
+  }, [fontError]);
 
   // Sin fuentes, el texto aparece de golpe y la pantalla se reacomoda: mostramos la misma
   // espera que usa la ruta inicial en lugar de dejar la primera pintura en blanco.
-  if (!fontsLoaded) return <PantallaCargando />;
+  if (!fontsLoaded && !fontError) return <PantallaCargando />;
 
   return (
     <GestureHandlerRootView style={{ backgroundColor: colors.background, flex: 1 }}>

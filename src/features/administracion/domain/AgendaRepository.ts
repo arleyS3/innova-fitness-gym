@@ -11,6 +11,21 @@ export interface AgendaRepository {
   listarProximas(desde: Date): Promise<SesionAgenda[]>;
 
   /**
+   * Devuelve todas las sesiones de un rango semiabierto, ordenadas por inicio y por id.
+   *
+   * La agenda semanal pide el rango de una semana de Lima —lunes 00:00 al lunes siguiente
+   * 00:00— en vez de filtrar la lista corta de próximas: el domingo completo entra y la semana
+   * próxima queda fuera. La lectura pide lotes al servidor con una llave (inicio, id) hasta
+   * terminar el rango, así el tamaño de la página no recorta la semana; la pantalla no pagina
+   * filas.
+   *
+   * @param desde - Primer instante incluido.
+   * @param hasta - Primer instante excluido.
+   * @returns Sesiones del rango con su clase e instructor.
+   */
+  listarEnRango(desde: Date, hasta: Date): Promise<SesionAgenda[]>;
+
+  /**
    * Crea una sesión o la serie semanal completa.
    *
    * @param entrada - Datos validados con fecha, hora y repetición.

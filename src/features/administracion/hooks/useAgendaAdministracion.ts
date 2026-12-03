@@ -4,9 +4,29 @@ import { obtenerClienteSupabase } from '@/services/supabaseClient';
 
 import { SupabaseAgendaRepository } from '../data/SupabaseAgendaRepository';
 import type { EntradaSesion, SesionAgenda } from '../domain/agenda';
+import type { SemanaAgenda } from '../domain/agendaSemanal';
 
 /** Clave de la consulta que resuelve agendaadministracion del panel. */
 export const claveAgendaAdministracion = ['administracion', 'agenda'] as const;
+
+/**
+ * Clave de la semana visible.
+ *
+ * Cuelga de {@link claveAgendaAdministracion}: cada semana leída se guarda con su propio rango,
+ * así que cambiar de semana con las flechas no reutiliza la anterior, e invalidar la agenda
+ * invalida de una vez todas las semanas ya leídas.
+ *
+ * @param semana - Semana visible.
+ * @returns La clave de la consulta de esa semana.
+ */
+export function claveAgendaSemanal(semana: SemanaAgenda) {
+  return [
+    ...claveAgendaAdministracion,
+    'semana',
+    semana.desde.toISOString(),
+    semana.hasta.toISOString(),
+  ] as const;
+}
 
 /** Lee las sesiones próximas de la agenda. */
 export function useSesionesAgenda() {
@@ -14,6 +34,26 @@ export function useSesionesAgenda() {
     queryKey: claveAgendaAdministracion,
     queryFn: () =>
       new SupabaseAgendaRepository(obtenerClienteSupabase()).listarProximas(new Date()),
+  });
+}
+
+/**
+ * Lee las sesiones de la semana visible.
+ *
+ * Pide el rango de la semana de Lima con `listarEnRango` en vez de filtrar la lista corta de
+ * próximas: la tabla necesita también los días que ya pasaron y el domingo completo.
+ *
+ * @param semana - Semana visible.
+ * @returns Sesiones del rango, estado de carga, error y función para reintentar.
+ */
+export function useSesionesAgendaSemanal(semana: SemanaAgenda) {
+  return useQuery<SesionAgenda[]>({
+    queryKey: claveAgendaSemanal(semana),
+    queryFn: () =>
+      new SupabaseAgendaRepository(obtenerClienteSupabase()).listarEnRango(
+        semana.desde,
+        semana.hasta,
+      ),
   });
 }
 

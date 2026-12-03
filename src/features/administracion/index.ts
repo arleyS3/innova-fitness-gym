@@ -1,4 +1,5 @@
 export { PantallaAgendaAdministracion } from './screens/PantallaAgendaAdministracion';
+export { PantallaProgramarSesion } from './screens/PantallaProgramarSesion';
 export { PantallaEquipo } from './screens/PantallaEquipo';
 export { PantallaHoy } from './screens/PantallaHoy';
 export { PantallaClasesAdministracion } from './screens/PantallaClasesAdministracion';
@@ -11,6 +12,7 @@ export {
   useCrearSesiones,
   useSesionesAgenda,
 } from './hooks/useAgendaAdministracion';
+export { useSesionesAgendaSemanal } from './hooks/useAgendaAdministracion';
 export { useClasesAdministracion, useGuardarClase } from './hooks/useClasesAdministracion';
 export { useCoachesAdministracion, useCrearCoach } from './hooks/useCoachesAdministracion';
 export { useGuardarPlan, usePlanesAdministracion } from './hooks/usePlanesAdministracion';
