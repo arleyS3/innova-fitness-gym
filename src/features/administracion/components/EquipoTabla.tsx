@@ -275,7 +275,11 @@ export function EquipoTabla({ acciones, cargando = false, mensajeVacio, personas
     const resumen = resumenFichaCoach(persona);
 
     if (!resumen) {
-      return dibujarVacio ? <Text style={estilos.sinDato}>—</Text> : null;
+      return dibujarVacio ? (
+        <Text numberOfLines={1} style={estilos.sinDato}>
+          —
+        </Text>
+      ) : null;
     }
 
     const estado = resumen.dictaClases ? 'Dicta clases' : 'No dicta clases';

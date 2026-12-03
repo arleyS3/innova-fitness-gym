@@ -365,9 +365,11 @@ test('el encabezado de acciones no se parte en ancho estrecho y sigue siendo un 
 });
 
 test('en ancho estrecho no se dibuja el marcador vacío de la ficha bajo el nombre', () => {
+  // El marcador es un dato de la columna de ficha: además de depender de `dibujarVacio`, se
+  // trunca en una línea como el resto de las celdas para no empujar la fila de 56 px.
   assert.match(
     TABLA,
-    /if \(!resumen\) \{\s*return dibujarVacio \? <Text style=\{estilos\.sinDato\}>—<\/Text> : null;/,
+    /if \(!resumen\) \{\s*return dibujarVacio \? \(\s*<Text numberOfLines=\{1\} style=\{estilos\.sinDato\}>\s*—\s*<\/Text>\s*\) : null;/,
     'sin ficha, el marcador «—» depende de dónde se dibuja',
   );
   assert.match(
