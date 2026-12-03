@@ -12,6 +12,10 @@ export const ICONOS_MODULO: Record<ModuloPanel, string> = {
   // Calendario con el punto del día de hoy: el círculo se dibuja como subpath propio para que
   // siga leyéndose a 20 px, donde un punto de un solo trazo desaparece.
   hoy: 'M4 6h16v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6ZM4 10h16M8 3v4M16 3v4M12 15m-1.25 0a1.25 1.25 0 1 0 2.5 0 1.25 1.25 0 1 0-2.5 0',
+  // Marco de escaneo con el pase adentro: las esquinas dibujan el lector y el cuadrado es el
+  // código que se lee, en el mismo trazo de 1.6 que el resto.
+  ingreso:
+    'M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4M9.5 9.5h5v5h-5z',
   // Credencial con banda y nombre: la membresía que se cobra y se renueva.
   membresias: 'M3 7h18v10H3zM3 11h18M7 15h3',
   // Mancuerna: el catálogo de clases que se dictan.

@@ -203,7 +203,7 @@ export function puede(capacidades: readonly string[], capacidad: Capacidad): boo
 
 /** Módulo del panel. */
 export type ModuloPanel =
-  'hoy' | 'membresias' | 'agenda' | 'clases' | 'equipo' | 'permisos' | 'reportes';
+  'hoy' | 'ingreso' | 'membresias' | 'agenda' | 'clases' | 'equipo' | 'permisos' | 'reportes';
 
 /** Definición de un módulo del panel y las capacidades que lo habilitan. */
 export type DefinicionModulo = {
@@ -229,6 +229,9 @@ export const MODULOS: readonly DefinicionModulo[] = [
       'editar_catalogo',
     ],
   },
+  // El escaneo del mostrador es el mismo módulo de recepción que ya existe en `/recepcion`:
+  // el panel lo ofrece con su propia entrada y lo abre solo la capacidad de registrar ingresos.
+  { id: 'ingreso', etiqueta: 'Ingreso', capacidades: ['registrar_ingreso'] },
   { id: 'membresias', etiqueta: 'Membresías', capacidades: ['cobrar_membresia'] },
   { id: 'clases', etiqueta: 'Clases', capacidades: ['ver_catalogo', 'editar_catalogo'] },
   {
@@ -264,6 +267,7 @@ export function etiquetaDeModulo(modulo: ModuloPanel): string {
 /** Rutas del panel que ya existen como pantalla. */
 export type RutaModulo =
   | '/administracion/hoy'
+  | '/administracion/ingreso'
   | '/administracion/clases'
   | '/administracion/agenda'
   | '/administracion/membresias'
@@ -290,6 +294,7 @@ export type ModuloNavegable = {
  */
 const RUTAS_POR_MODULO: Partial<Record<ModuloPanel, RutaModulo>> = {
   hoy: '/administracion/hoy',
+  ingreso: '/administracion/ingreso',
   clases: '/administracion/clases',
   agenda: '/administracion/agenda',
   membresias: '/administracion/membresias',

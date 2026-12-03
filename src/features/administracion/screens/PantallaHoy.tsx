@@ -1,11 +1,14 @@
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { Boton } from '@/components/atoms/Boton';
 import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
+import { puede } from '../domain/capacidades';
 import { fechaDeHoy, type FilaColaHoy } from '../domain/hoy';
+import { useCapacidadesPropias } from '../hooks/useCapacidadesPropias';
 import { useHoy } from '../hooks/useHoy';
 
 /** Ancho a partir del cual la mesa de trabajo muestra la cola y las clases en dos columnas. */
@@ -26,11 +29,18 @@ function etiquetaAccion(fila: FilaColaHoy): string {
  * mostrador —cobros y renovaciones— y las clases de hoy. Las cifras salen de las lecturas que
  * el panel ya tiene; lo que no tiene lectura no se muestra.
  *
+ * Arriba de la mesa va la acción del mostrador que faltaba en web: el escaneo del pase, que abre
+ * la pantalla de recepción dentro del panel. Solo la ve quien puede registrar ingresos, porque la
+ * capacidad es la que habilita el módulo, y la acción no cambia nada de lo que ya estaba abajo.
+ *
  * @returns La pantalla de Hoy.
  */
 export function PantallaHoy() {
   const { width } = useWindowDimensions();
   const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
+  const navegacion = useRouter();
+  const { capacidades } = useCapacidadesPropias();
+  const puedeEscanear = puede(capacidades, 'registrar_ingreso');
   const { tablero, cargando, error, recargar } = useHoy();
   const fecha = tablero?.fecha ?? fechaDeHoy(new Date());
   const pendientes = tablero?.cola.length ?? 0;
@@ -47,6 +57,24 @@ export function PantallaHoy() {
           {fecha} · Lo que necesita el mostrador y las clases del día.
         </Text>
       </View>
+
+      {puedeEscanear ? (
+        <View style={estilos.accionIngreso}>
+          <View style={estilos.textoAccionIngreso}>
+            <Text style={estilos.subtitulo}>Registrar ingreso</Text>
+            <Text style={estilos.nota}>
+              Escanea el pase del socio: el servidor valida la membresía y deja el acceso
+              registrado.
+            </Text>
+          </View>
+          <Boton
+            alPresionar={() => navegacion.push('/administracion/ingreso')}
+            estilo={estilos.botonIngreso}
+            etiquetaAccesible="Abrir el escáner de pases"
+            titulo="Escanear pase"
+          />
+        </View>
+      ) : null}
 
       {error ? (
         <View style={estilos.bloqueError}>
@@ -224,6 +252,20 @@ const estilos = StyleSheet.create({
     fontFamily: typography.button.fontFamily,
     fontSize: typography.button.fontSize,
   },
+  accionIngreso: {
+    alignItems: 'center',
+    backgroundColor: colors.surfaceBar,
+    borderColor: colors.divider,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    justifyContent: 'space-between',
+    padding: spacing.md,
+  },
+  textoAccionIngreso: { flex: 1, gap: spacing.xxs, minWidth: 220 },
+  botonIngreso: { flexShrink: 0 },
   banda: {
     backgroundColor: colors.surfaceBar,
     borderColor: colors.divider,

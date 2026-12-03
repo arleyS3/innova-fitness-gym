@@ -17,6 +17,7 @@ test('la administración tiene todas las capacidades y ve todos los módulos', (
   assert.equal(capacidades.length, CAPACIDADES.length);
   assert.deepEqual(modulosVisibles(capacidades), [
     'hoy',
+    'ingreso',
     'membresias',
     'clases',
     'agenda',
@@ -51,7 +52,13 @@ test('ningún módulo repite las capacidades de otro', () => {
 test('recepción ve mostrador, membresías y catálogo de lectura, pero no equipo', () => {
   const capacidades = capacidadesDeRoles(['staff']);
 
-  assert.deepEqual(modulosVisibles(capacidades), ['hoy', 'membresias', 'clases', 'agenda']);
+  assert.deepEqual(modulosVisibles(capacidades), [
+    'hoy',
+    'ingreso',
+    'membresias',
+    'clases',
+    'agenda',
+  ]);
   assert.equal(puede(capacidades, 'cobrar_membresia'), true);
   assert.equal(puede(capacidades, 'editar_catalogo'), false);
   assert.equal(puede(capacidades, 'gestionar_equipo'), false);

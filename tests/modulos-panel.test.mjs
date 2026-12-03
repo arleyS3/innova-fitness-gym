@@ -16,14 +16,14 @@ const RAIZ_APP = fileURLToPath(new URL('../src/app', import.meta.url));
 test('la administración ve los módulos del catálogo, empezando por Hoy', () => {
   assert.deepEqual(
     modulosDelPanel(['admin']).map((modulo) => modulo.etiqueta),
-    ['Hoy', 'Membresías', 'Clases', 'Agenda', 'Equipo', 'Roles y permisos', 'Reportes'],
+    ['Hoy', 'Ingreso', 'Membresías', 'Clases', 'Agenda', 'Equipo', 'Roles y permisos', 'Reportes'],
   );
 });
 
 test('recepción ve el mostrador y el catálogo, pero no los permisos', () => {
   assert.deepEqual(
     modulosDelPanel(['staff']).map((modulo) => modulo.etiqueta),
-    ['Hoy', 'Membresías', 'Clases', 'Agenda'],
+    ['Hoy', 'Ingreso', 'Membresías', 'Clases', 'Agenda'],
   );
 });
 
@@ -53,6 +53,7 @@ test('la barra lateral ofrece exactamente las rutas que existen', () => {
 
   assert.deepEqual(rutas, [
     '/administracion/hoy',
+    '/administracion/ingreso',
     '/administracion/membresias',
     '/administracion/clases',
     '/administracion/agenda',
