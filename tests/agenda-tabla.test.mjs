@@ -339,7 +339,6 @@ registerHooks({
 
 const { Text, Pressable, Modal, View, fijarAncho } = await import(urlReactNative);
 const { isValidElement, reiniciarEntorno, renderizar } = await import(urlRuntimeReact);
-const { colors } = await import('../src/theme/index.ts');
 const { AgendaSemanaTabla } =
   await import('../src/features/administracion/components/AgendaSemanaTabla.tsx');
 const { colors } = await import('../src/theme/colors.ts');
