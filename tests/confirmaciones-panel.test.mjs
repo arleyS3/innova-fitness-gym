@@ -87,6 +87,11 @@ const AGENDA = sinEspacios(
   leer('src/features/administracion/screens/PantallaAgendaAdministracion.tsx'),
 );
 
+/** Tabla semanal de la agenda: dibuja la fila y su menú de acciones. */
+const TABLA_AGENDA = sinEspacios(
+  leer('src/features/administracion/components/AgendaSemanaTabla.tsx'),
+);
+
 /** Pantalla de roles y permisos: T4. */
 const ROLES = sinEspacios(leer('src/features/administracion/screens/PantallaRolesPermisos.tsx'));
 
@@ -314,8 +319,8 @@ test('T3: cancelar una sesión de la agenda pasa por el diálogo y no por la fil
 
   assert.equal(contar(AGENDA, /<ModalDialogo\b/g), 1, 'la pantalla dibuja un único diálogo');
   assert.ok(
-    AGENDA.indexOf('<ModalDialogo') > AGENDA.indexOf('agruparPorDia(sesiones.data ?? []).map('),
-    'el diálogo vive en la raíz de la pantalla, no adentro de la fila',
+    AGENDA.indexOf('<ModalDialogo') > AGENDA.indexOf('<AgendaSemanaTabla'),
+    'el diálogo vive en la raíz de la pantalla, no adentro de la tabla',
   );
   assert.match(
     AGENDA,
@@ -327,18 +332,21 @@ test('T3: cancelar una sesión de la agenda pasa por el diálogo y no por la fil
   assert.doesNotMatch(AGENDA, /confirmando/, 'el estado de la confirmación inline ya no existe');
   assert.doesNotMatch(AGENDA, />Confirmar</, 'la fila ya no dibuja su propio «Confirmar»');
 
-  const botonDeFila = AGENDA.match(
-    /<Pressable accessibilityLabel=\{`Cancelar la sesión de \$\{sesion\.claseNombre\}`\}[\s\S]*?<\/Pressable>/,
-  )?.[0];
+  const accionDeFila = TABLA_AGENDA.match(/etiqueta: 'Cancelar sesión',[\s\S]{0,240}?\}\)/)?.[0];
 
-  assert.ok(botonDeFila, 'la fila de la sesión conserva su botón de cancelar, con texto');
+  assert.ok(accionDeFila, 'la fila de la sesión conserva su acción de cancelar, con texto');
   assert.match(
-    botonDeFila,
-    /onPress=\{\(\) => setSesionACancelar\(sesion\)\}/,
-    'el botón de la fila abre el diálogo en vez de mutar',
+    accionDeFila,
+    /etiquetaAccesible: `Cancelar la sesión de \$\{sesion\.claseNombre\}`/,
+    'la acción conserva el nombre accesible que dice qué sesión elimina',
+  );
+  assert.match(
+    accionDeFila,
+    /alPresionar: \(\) => alCancelar\(sesion\)/,
+    'la acción de la fila pide el diálogo en vez de mutar',
   );
   assert.doesNotMatch(
-    botonDeFila,
+    accionDeFila,
     /cancelarSesion\.mutate/,
     'la fila no puede cancelar la sesión de un toque',
   );
@@ -416,14 +424,14 @@ test('T3: cerrar el diálogo de la agenda no muta nada', () => {
 
 test('T3: PRESERVE: la agenda sigue editando, abriendo cupos y programando sesiones', () => {
   assert.match(
-    AGENDA,
-    /etiqueta=\{`Editar la sesión de \$\{sesion\.claseNombre\}`\}/,
-    'editar la sesión sigue en su BotonIcono',
+    TABLA_AGENDA,
+    /etiquetaAccesible: `Editar la sesión de \$\{sesion\.claseNombre\}`/,
+    'editar la sesión sigue en el menú de su fila',
   );
   assert.match(
-    AGENDA,
-    /etiqueta=\{`Abrir cupos de la sesión de \$\{sesion\.claseNombre\}`\}/,
-    'abrir cupos sigue en su BotonIcono',
+    TABLA_AGENDA,
+    /etiquetaAccesible: `Abrir cupos de la sesión de \$\{sesion\.claseNombre\}`/,
+    'abrir cupos sigue en el menú de su fila',
   );
   assert.match(AGENDA, /crear\.mutate\(validacion\.valor/, 'programar sigue creando la sesión');
   assert.match(AGENDA, /actualizarSesion\.mutate\(/, 'editar sigue guardando la sesión');

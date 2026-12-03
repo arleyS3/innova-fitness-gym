@@ -7,14 +7,18 @@ import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { CampoFecha } from '@/components/molecules/CampoFecha';
+import { SelectorFecha } from '@/components/molecules/SelectorFecha';
 import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, radii, spacing, typography } from '@/theme';
 
+import { AgendaModalFormulario } from '../components/AgendaModalFormulario';
+import { AgendaSemanaTabla } from '../components/AgendaSemanaTabla';
 import { Campo } from '../components/Campo';
 import { validarCuposExtra } from '../domain/abrirCupos';
 import type { CampoSesion, SesionAgenda } from '../domain/agenda';
 import { sesionesPrevistas, validarSesion } from '../domain/agenda';
+import { agruparPorDia, desplazarSemana, semanaDeLima, sumaCupos } from '../domain/agendaSemanal';
 import { puede } from '../domain/capacidades';
 import { useCapacidadesPropias } from '../hooks/useCapacidadesPropias';
 import { useClasesAdministracion } from '../hooks/useClasesAdministracion';
@@ -24,10 +28,10 @@ import {
   useActualizarSesion,
   useCancelarSesion,
   useCrearSesiones,
-  useSesionesAgenda,
+  useSesionesAgendaSemanal,
 } from '../hooks/useAgendaAdministracion';
 
-/** Ancho a partir del cual la agenda muestra la lista y el formulario en dos columnas. */
+/** Ancho a partir del cual la agenda muestra la tabla y el formulario en dos columnas. */
 const ANCHO_DOS_COLUMNAS = 900;
 
 /**
@@ -87,22 +91,18 @@ const FORMATO_PREVIA = new Intl.DateTimeFormat('es-PE', {
 
 const FORMATO_HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
 
-/** Agrupa las sesiones por día para leerlas como una agenda. */
-function agruparPorDia(sesiones: SesionAgenda[]): [string, SesionAgenda[]][] {
-  const grupos = new Map<string, SesionAgenda[]>();
-
-  for (const sesion of sesiones) {
-    const dia = sesion.inicio.slice(0, 10);
-    const lista = grupos.get(dia) ?? [];
-    lista.push(sesion);
-    grupos.set(dia, lista);
-  }
-
-  return Array.from(grupos.entries());
+/** Detalle de una sesión para los formularios: clase, día y hora. */
+function detalleDe(sesion: SesionAgenda): string {
+  return `${sesion.claseNombre} · ${FORMATO_DIA.format(new Date(sesion.inicio))} · ${FORMATO_HORA.format(new Date(sesion.inicio))}`;
 }
 
 /**
- * Panel de la agenda: lista las próximas sesiones y permite programar una o una serie semanal.
+ * Panel de la agenda: una semana de sesiones en tabla y el alta de una o de una serie semanal.
+ *
+ * La semana visible arranca en la actual y se mueve con las flechas; «Hoy» vuelve a ella. Las
+ * sesiones se leen con un rango semiabierto de lunes a lunes de Lima, no filtrando la lista corta
+ * de próximas que usa la mesa de trabajo. La tabla agrupa por día, muestra el estado y el cupo
+ * total, y esconde editar, abrir cupos y cancelar detrás del menú de cada fila.
  *
  * La serie se calcula en el cliente y se inserta como lote; el servidor valida cupo, fechas y
  * permisos. Sin días elegidos se crea una sola sesión.
@@ -116,8 +116,10 @@ export function PantallaAgendaAdministracion() {
   const margenes = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
+  const [ahora] = useState(() => new Date());
+  const [semana, setSemana] = useState(() => semanaDeLima(ahora));
 
-  const sesiones = useSesionesAgenda();
+  const sesiones = useSesionesAgendaSemanal(semana);
   const clases = useClasesAdministracion();
   const coaches = useInstructores();
   const crear = useCrearSesiones();
@@ -149,6 +151,23 @@ export function PantallaAgendaAdministracion() {
   const clasesActivas = (clases.data ?? []).filter((clase) => clase.activa);
   const nombreCoach = (userId: string) =>
     coaches.data?.find((coach) => coach.userId === userId)?.nombre ?? 'Sin instructor';
+
+  const grupos = agruparPorDia(sesiones.data ?? [], semana);
+  // Suma en vivo del formulario de cupos: actual + extra = final.
+  const totalCupos = cuposDe ? sumaCupos(cuposDe.cupo, cuposExtra) : null;
+  const extraCupos = cuposDe && totalCupos !== null ? totalCupos - cuposDe.cupo : 0;
+
+  const irAAnterior = () => {
+    setSemana((actual) => desplazarSemana(actual, -1, ahora));
+  };
+
+  const irASiguiente = () => {
+    setSemana((actual) => desplazarSemana(actual, 1, ahora));
+  };
+
+  const volverAHoy = () => {
+    setSemana(semanaDeLima(ahora));
+  };
 
   const abrir = () => {
     cerrar();
@@ -376,8 +395,8 @@ export function PantallaAgendaAdministracion() {
               Agenda
             </Text>
             <Text style={estilos.entradilla}>
-              Próximas sesiones del gimnasio. Podés programar una sola o repetirla todas las
-              semanas.
+              Las sesiones de la semana, agrupadas por día. Podés programar una sola o repetirla
+              todas las semanas.
             </Text>
           </View>
           <Boton
@@ -387,17 +406,34 @@ export function PantallaAgendaAdministracion() {
           />
         </View>
 
+        <View style={estilos.barraSemana}>
+          <View style={estilos.selectorSemana}>
+            <SelectorFecha
+              alMostrarAnterior={irAAnterior}
+              alMostrarSiguiente={irASiguiente}
+              fechaVisible={semana.etiqueta}
+            />
+          </View>
+          <Boton
+            alPresionar={volverAHoy}
+            deshabilitado={semana.esSemanaActual}
+            etiquetaAccesible="Ver la semana actual"
+            titulo="Hoy"
+            variante="secundario"
+          />
+        </View>
+
         <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
           <View style={estilos.columnaLista}>
             <View style={estilos.filaSecundaria}>
-              <Text style={estilos.subtitulo}>Próximas</Text>
+              <Text style={estilos.subtitulo}>Sesiones de la semana</Text>
               <Text style={estilos.contador}>
                 {sesiones.data ? `${sesiones.data.length} sesiones` : ''}
               </Text>
             </View>
 
             {sesiones.isPending ? (
-              <Esqueleto altoFila={52} etiqueta="Cargando la agenda" filas={4} />
+              <Esqueleto altoFila={56} etiqueta="Cargando la agenda" filas={4} />
             ) : null}
 
             {sesiones.error ? (
@@ -412,168 +448,22 @@ export function PantallaAgendaAdministracion() {
               </View>
             ) : null}
 
-            {sesiones.data?.length === 0 ? (
-              <Text style={estilos.vacio}>No hay sesiones próximas. Programá la primera.</Text>
+            {sesiones.data && grupos.length === 0 ? (
+              <Text style={estilos.vacio}>No hay sesiones programadas en esta semana.</Text>
             ) : null}
 
-            {agruparPorDia(sesiones.data ?? []).map(([dia, lista]) => (
-              <View key={dia} style={estilos.grupoDia}>
-                <Text style={estilos.tituloDia}>
-                  {FORMATO_DIA.format(new Date(`${dia}T12:00:00`))}
-                </Text>
-
-                {lista.map((sesion) => (
-                  <View key={sesion.id} style={estilos.fila}>
-                    <Text style={estilos.hora}>{FORMATO_HORA.format(new Date(sesion.inicio))}</Text>
-                    <View style={estilos.filaPrincipal}>
-                      <Text style={estilos.nombreFila}>{sesion.claseNombre}</Text>
-                      <Text style={estilos.metaFila}>
-                        {[sesion.sala, nombreCoach(sesion.instructorId)]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </Text>
-                    </View>
-                    <View style={estilos.filaDerecha}>
-                      <Text style={estilos.cupo}>{sesion.cupo} cupos</Text>
-
-                      <View style={estilos.accionesFila}>
-                        <BotonIcono
-                          alPresionar={() => abrirEdicionSesion(sesion)}
-                          etiqueta={`Editar la sesión de ${sesion.claseNombre}`}
-                          icono="editar"
-                          pista="Editar"
-                        />
-                        {puedeAbrirCupos ? (
-                          <BotonIcono
-                            alPresionar={() => abrirFormularioCupos(sesion)}
-                            etiqueta={`Abrir cupos de la sesión de ${sesion.claseNombre}`}
-                            icono="cupos"
-                            pista="Abrir cupos"
-                          />
-                        ) : null}
-                        <Pressable
-                          accessibilityLabel={`Cancelar la sesión de ${sesion.claseNombre}`}
-                          accessibilityRole="button"
-                          onPress={() => setSesionACancelar(sesion)}
-                          style={estilos.botonFila}
-                        >
-                          <Text style={estilos.textoBotonFila}>Cancelar</Text>
-                        </Pressable>
-                      </View>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            ))}
+            {sesiones.data && grupos.length > 0 ? (
+              <AgendaSemanaTabla
+                ahora={ahora}
+                alAbrirCupos={abrirFormularioCupos}
+                alCancelar={setSesionACancelar}
+                alEditar={abrirEdicionSesion}
+                grupos={grupos}
+                nombreCoach={nombreCoach}
+                puedeAbrirCupos={puedeAbrirCupos}
+              />
+            ) : null}
           </View>
-
-          {editando && edicion ? (
-            <View style={estilos.columnaFormulario}>
-              <Text style={estilos.subtitulo}>Editar sesión</Text>
-              <Text style={estilos.metaFila}>
-                {editando.claseNombre} · {FORMATO_DIA.format(new Date(editando.inicio))} ·{' '}
-                {FORMATO_HORA.format(new Date(editando.inicio))}
-              </Text>
-
-              <Campo
-                etiqueta="Cupo"
-                keyboardType="number-pad"
-                onChangeText={(texto) =>
-                  setEdicion((actual) => (actual === null ? actual : { ...actual, cupo: texto }))
-                }
-                placeholder="18"
-                value={edicion.cupo}
-              />
-
-              <Campo
-                etiqueta="Sala"
-                onChangeText={(texto) =>
-                  setEdicion((actual) => (actual === null ? actual : { ...actual, sala: texto }))
-                }
-                placeholder="Sala A"
-                value={edicion.sala}
-              />
-
-              <View style={estilos.grupo}>
-                <Text style={estilos.etiquetaCampo}>Instructor</Text>
-                <View style={estilos.opcionesColumna}>
-                  {(coaches.data ?? []).map((coach) => {
-                    const elegido = edicion.instructorId === coach.userId;
-
-                    return (
-                      <Pressable
-                        accessibilityLabel={`Instructor ${coach.nombre}`}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: elegido }}
-                        key={coach.userId}
-                        onPress={() =>
-                          setEdicion((actual) =>
-                            actual === null ? actual : { ...actual, instructorId: coach.userId },
-                          )
-                        }
-                        style={[estilos.opcion, elegido && estilos.opcionActiva]}
-                      >
-                        <Text style={[estilos.textoOpcion, elegido && estilos.textoOpcionActiva]}>
-                          {coach.nombre}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              {errorEdicion ? <Text style={estilos.errorCampo}>{errorEdicion}</Text> : null}
-
-              <View style={estilos.acciones}>
-                <Boton
-                  alPresionar={guardarEdicion}
-                  cargando={actualizarSesion.isPending}
-                  etiquetaAccesible="Guardar los cambios de la sesión"
-                  estilo={estilos.accionPrincipal}
-                  titulo="Guardar cambios"
-                />
-                <Boton alPresionar={cerrarEdicion} titulo="Descartar" variante="secundario" />
-              </View>
-            </View>
-          ) : null}
-
-          {cuposDe ? (
-            <View style={estilos.columnaFormulario}>
-              <Text style={estilos.subtitulo}>Abrir cupos</Text>
-              <Text style={estilos.metaFila}>
-                {cuposDe.claseNombre} · {FORMATO_DIA.format(new Date(cuposDe.inicio))} ·{' '}
-                {FORMATO_HORA.format(new Date(cuposDe.inicio))} · {cuposDe.cupo} cupos
-              </Text>
-
-              <Campo
-                error={errorCupos ?? undefined}
-                etiqueta="Cupos extra"
-                keyboardType="number-pad"
-                onChangeText={setCuposExtra}
-                placeholder="5"
-                value={cuposExtra}
-              />
-
-              <Text style={estilos.metaFila}>
-                Se suman a la sesión sin tocar las reservas ni liberar lugares ya ocupados.
-              </Text>
-
-              {errorCuposServidor ? (
-                <Text style={estilos.errorCampo}>{errorCuposServidor}</Text>
-              ) : null}
-
-              <View style={estilos.acciones}>
-                <Boton
-                  alPresionar={enviarCupos}
-                  cargando={abrirCupos.isPending}
-                  etiquetaAccesible="Abrir los cupos extra de la sesión"
-                  estilo={estilos.accionPrincipal}
-                  titulo="Abrir cupos"
-                />
-                <Boton alPresionar={cerrarCupos} titulo="Descartar" variante="secundario" />
-              </View>
-            </View>
-          ) : null}
 
           {formulario ? (
             <View style={estilos.columnaFormulario}>
@@ -761,6 +651,114 @@ export function PantallaAgendaAdministracion() {
         </View>
       </ScrollView>
 
+      {editando && edicion ? (
+        <AgendaModalFormulario
+          alCerrar={cerrarEdicion}
+          detalle={detalleDe(editando)}
+          titulo="Editar sesión"
+          visible
+        >
+          <Campo
+            etiqueta="Cupo"
+            keyboardType="number-pad"
+            onChangeText={(texto) =>
+              setEdicion((actual) => (actual === null ? actual : { ...actual, cupo: texto }))
+            }
+            placeholder="18"
+            value={edicion.cupo}
+          />
+
+          <Campo
+            etiqueta="Sala"
+            onChangeText={(texto) =>
+              setEdicion((actual) => (actual === null ? actual : { ...actual, sala: texto }))
+            }
+            placeholder="Sala A"
+            value={edicion.sala}
+          />
+
+          <View style={estilos.grupo}>
+            <Text style={estilos.etiquetaCampo}>Instructor</Text>
+            <View style={estilos.opcionesColumna}>
+              {(coaches.data ?? []).map((coach) => {
+                const elegido = edicion.instructorId === coach.userId;
+
+                return (
+                  <Pressable
+                    accessibilityLabel={`Instructor ${coach.nombre}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: elegido }}
+                    key={coach.userId}
+                    onPress={() =>
+                      setEdicion((actual) =>
+                        actual === null ? actual : { ...actual, instructorId: coach.userId },
+                      )
+                    }
+                    style={[estilos.opcion, elegido && estilos.opcionActiva]}
+                  >
+                    <Text style={[estilos.textoOpcion, elegido && estilos.textoOpcionActiva]}>
+                      {coach.nombre}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {errorEdicion ? <Text style={estilos.errorCampo}>{errorEdicion}</Text> : null}
+
+          <View style={estilos.acciones}>
+            <Boton
+              alPresionar={guardarEdicion}
+              cargando={actualizarSesion.isPending}
+              etiquetaAccesible="Guardar los cambios de la sesión"
+              estilo={estilos.accionPrincipal}
+              titulo="Guardar cambios"
+            />
+            <Boton alPresionar={cerrarEdicion} titulo="Descartar" variante="secundario" />
+          </View>
+        </AgendaModalFormulario>
+      ) : null}
+
+      {cuposDe ? (
+        <AgendaModalFormulario
+          alCerrar={cerrarCupos}
+          detalle={`${detalleDe(cuposDe)} · ${cuposDe.cupo} cupos`}
+          titulo="Abrir cupos"
+          visible
+        >
+          <Campo
+            error={errorCupos ?? undefined}
+            etiqueta="Cupos extra"
+            keyboardType="number-pad"
+            onChangeText={setCuposExtra}
+            placeholder="5"
+            value={cuposExtra}
+          />
+
+          <Text style={estilos.resumenCupos}>
+            {`${cuposDe.cupo} cupos actuales + ${extraCupos} extra = ${totalCupos ?? cuposDe.cupo} cupos`}
+          </Text>
+
+          <Text style={estilos.metaFila}>
+            Se suman a la sesión sin tocar las reservas ni liberar lugares ya ocupados.
+          </Text>
+
+          {errorCuposServidor ? <Text style={estilos.errorCampo}>{errorCuposServidor}</Text> : null}
+
+          <View style={estilos.acciones}>
+            <Boton
+              alPresionar={enviarCupos}
+              cargando={abrirCupos.isPending}
+              etiquetaAccesible="Abrir los cupos extra de la sesión"
+              estilo={estilos.accionPrincipal}
+              titulo="Abrir cupos"
+            />
+            <Boton alPresionar={cerrarCupos} titulo="Descartar" variante="secundario" />
+          </View>
+        </AgendaModalFormulario>
+      ) : null}
+
       <ModalDialogo
         acciones={[
           {
@@ -821,6 +819,19 @@ const estilos = StyleSheet.create({
     color: colors.textMuted,
     maxWidth: 520,
   },
+  barraSemana: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    justifyContent: 'space-between',
+  },
+  selectorSemana: {
+    flexGrow: 1,
+    flexShrink: 1,
+    maxWidth: 420,
+    minWidth: 260,
+  },
   errorGeneral: {
     ...typography.body,
     color: colors.danger,
@@ -865,69 +876,9 @@ const estilos = StyleSheet.create({
     ...typography.label,
     color: colors.textMuted,
   },
-  grupoDia: {
-    gap: spacing.xs,
-    marginBottom: spacing.sm,
-  },
-  tituloDia: {
-    ...typography.label,
-    color: colors.textMuted,
-    letterSpacing: 1.2,
-    textTransform: 'capitalize',
-  },
-  fila: {
-    alignItems: 'center',
-    borderBottomColor: colors.divider,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    gap: spacing.md,
-    minHeight: 56,
-    paddingVertical: spacing.sm,
-  },
-  hora: {
-    ...typography.body,
-    color: colors.textSecondary,
-    fontVariant: ['tabular-nums'],
-    width: 64,
-  },
-  filaPrincipal: {
-    flexShrink: 1,
-    gap: spacing.xxs,
-  },
-  nombreFila: {
-    ...typography.body,
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '600',
-  },
   metaFila: {
     ...typography.label,
     color: colors.textMuted,
-  },
-  cupo: {
-    ...typography.label,
-    color: colors.textMuted,
-  },
-  filaDerecha: {
-    alignItems: 'flex-end',
-    gap: spacing.xs,
-    marginLeft: 'auto',
-  },
-  accionesFila: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  botonFila: {
-    borderColor: colors.border,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xxs,
-  },
-  textoBotonFila: {
-    ...typography.label,
-    color: colors.textSecondary,
   },
   vacio: {
     ...typography.body,
@@ -947,6 +898,11 @@ const estilos = StyleSheet.create({
   errorCampo: {
     ...typography.label,
     color: colors.danger,
+  },
+  resumenCupos: {
+    ...typography.label,
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
   },
   dosCampos: {
     flexDirection: 'row',

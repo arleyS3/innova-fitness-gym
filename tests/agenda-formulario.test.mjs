@@ -55,17 +55,23 @@ function tramoDeDias() {
   );
 }
 
-/** Tramo de las acciones de una fila de sesión: editar, abrir cupos y cancelar. */
+/** Fuente de la tabla semanal con los espacios colapsados. */
+const fuenteTabla = readFileSync(
+  new URL('../src/features/administracion/components/AgendaSemanaTabla.tsx', import.meta.url),
+  'utf8',
+).replace(/\s+/g, ' ');
+
+/** Tramo de las acciones que arma el menú de una sesión: editar, abrir cupos y cancelar. */
 function tramoDeAccionesFila() {
-  const desde = fuente.indexOf('style={estilos.accionesFila}');
+  const desde = fuenteTabla.indexOf('const accionesDe = (sesion: SesionAgenda)');
 
-  assert.ok(desde > -1, 'la fila de sesión ya no dibuja una caja de acciones');
+  assert.ok(desde > -1, 'la tabla de la semana ya no arma las acciones de una sesión');
 
-  const hasta = fuente.indexOf('Cancelar</Text>', desde);
+  const hasta = fuenteTabla.indexOf('return acciones;', desde);
 
-  assert.ok(hasta > desde, 'la fila de sesión ya no dibuja «Cancelar» como texto');
+  assert.ok(hasta > desde, 'el menú de la sesión dejó de devolver sus acciones');
 
-  return fuente.slice(desde, hasta + 'Cancelar</Text>'.length);
+  return fuenteTabla.slice(desde, hasta + 'return acciones;'.length);
 }
 
 test('los días de «Repetir» se dibujan con el átomo FiltroTemporal', () => {
@@ -178,25 +184,31 @@ test('los paneles de edición y de cupos dicen «Descartar»', () => {
   assert.match(cupos, /alPresionar=\{cerrarCupos\} titulo="Descartar"/, 'los cupos no descartan');
 });
 
-test('el «Cancelar» de la fila sigue con texto y sigue pidiendo confirmación', () => {
+test('el menú de la fila conserva el borrado con texto y sigue pidiendo confirmación', () => {
   const tramo = tramoDeAccionesFila();
 
-  assert.match(tramo, />Cancelar</, 'el «Cancelar» de la fila dejó de tener texto');
-  assert.match(tramo, /estilos\.botonFila/, 'el «Cancelar» de la fila perdió su caja de botón');
   assert.match(
     tramo,
-    /accessibilityLabel=\{`Cancelar la sesión de \$\{sesion\.claseNombre\}`\}/,
-    'el «Cancelar» de la fila perdió el nombre accesible que dice qué sesión borra',
+    /etiqueta: 'Cancelar sesión'/,
+    'el borrado dejó de leerse con texto dentro del menú',
   );
-  assert.match(tramo, /onPress=\{\(\) => setSesionACancelar\(sesion\)\}/, 'ya no abre el borrado');
-
-  // Sólo editar y abrir cupos son íconos: el borrado de una sesión conserva su texto.
-  assert.equal(
-    (tramo.match(/<BotonIcono/g) ?? []).length,
-    2,
-    'la fila de sesión convirtió el borrado en un ícono',
+  assert.match(
+    tramo,
+    /etiquetaAccesible: `Cancelar la sesión de \$\{sesion\.claseNombre\}`/,
+    'el borrado perdió el nombre accesible que dice qué sesión elimina',
+  );
+  assert.match(
+    tramo,
+    /alPresionar: \(\) => alCancelar\(sesion\)/,
+    'el menú ya no pide el borrado de la sesión',
+  );
+  assert.match(
+    fuenteTabla,
+    /<Text style=\{estilos\.accionTexto\}>\{accion\.etiqueta\}<\/Text>/,
+    'las acciones del menú dejaron de dibujar su texto',
   );
 
+  // El diálogo de confirmación no cambia: sigue en la pantalla, no adentro de la fila.
   assert.match(fuente, /titulo="¿Cancelar la sesión\?"/, 'desapareció el diálogo de borrado');
   assert.match(fuente, /visible=\{sesionACancelar !== null\}/, 'el diálogo dejó de abrirse');
 });

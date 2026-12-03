@@ -108,10 +108,10 @@ test('si la base no confirma el cupo nuevo, la operación se informa como fallid
 
 const leer = (ruta) => readFileSync(new URL(`../${ruta}`, import.meta.url), 'utf8');
 const sinEspacios = (texto) => texto.replace(/\s+/g, ' ');
-/** Devuelve el código de cada `<BotonIcono … />` que dibuja una pantalla. */
-const botonesIcono = (texto) => texto.match(/<BotonIcono[\s\S]{0,400}?\/>/g) ?? [];
-
 const REPOSITORIO_AGENDA = leer('src/features/administracion/data/SupabaseAgendaRepository.ts');
+
+/** Tabla semanal: es la que arma el menú de acciones de cada sesión. */
+const TABLA_AGENDA = leer('src/features/administracion/components/AgendaSemanaTabla.tsx');
 
 test('el repositorio de la agenda delega la suma en la función de dominio', () => {
   const metodo = sinEspacios(REPOSITORIO_AGENDA).match(
@@ -148,46 +148,51 @@ test('programar una sesión sigue abriendo el formulario vacío', () => {
 
 test('la acción de abrir cupos solo se dibuja para quien tiene la capacidad', () => {
   const texto = sinEspacios(PANTALLA_AGENDA);
+  const tabla = sinEspacios(TABLA_AGENDA);
 
   assert.match(
     texto,
     /puede\(capacidades, 'abrir_cupos'\)/,
     'la pantalla tiene que preguntar por la capacidad abrir_cupos',
   );
+  assert.match(
+    texto,
+    /puedeAbrirCupos=\{puedeAbrirCupos\}/,
+    'la pantalla tiene que pasar la capacidad a la tabla que arma el menú',
+  );
 
-  const bloque = texto.match(/puedeAbrirCupos \? \((.{0,600}?)\) : null/);
+  const bloque = tabla.match(/if \(puedeAbrirCupos\) \{(.{0,500}?)\} /);
 
   assert.ok(bloque, 'la acción «Abrir cupos» no está detrás de la capacidad');
-  assert.match(bloque[1], /^\s*<BotonIcono/, '«Abrir cupos» es un botón de icono, no un texto');
-  assert.match(bloque[1], /icono="cupos"/, '«Abrir cupos» usa el icono de cupos');
+  assert.match(bloque[1], /etiqueta: 'Abrir cupos'/, '«Abrir cupos» conserva su texto');
+  assert.match(bloque[1], /icono: 'cupos'/, '«Abrir cupos» usa el icono de cupos');
   assert.ok(
-    bloque[1].includes('etiqueta={`Abrir cupos de la sesión de ${sesion.claseNombre}`}'),
+    bloque[1].includes('etiquetaAccesible: `Abrir cupos de la sesión de ${sesion.claseNombre}`'),
     '«Abrir cupos» conserva el nombre accesible de la fila',
   );
   assert.ok(
-    bloque[1].includes('pista="Abrir cupos"'),
-    'el tooltip de «Abrir cupos» dice la acción en una línea, sin el nombre de la clase',
+    bloque[1].includes('alPresionar: () => alAbrirCupos(sesion)'),
+    '«Abrir cupos» sigue abriendo el formulario de la sesión',
   );
 });
 
-test('editar una sesión es un botón de icono con su nombre accesible', () => {
-  const texto = sinEspacios(PANTALLA_AGENDA);
-  const editar = botonesIcono(texto).find((boton) => boton.includes('icono="editar"'));
+test('editar una sesión es una acción del menú con su nombre accesible', () => {
+  const tabla = sinEspacios(TABLA_AGENDA);
+  const editar = tabla.match(/\{ etiqueta: 'Editar',.{0,300}?\},/)?.[0] ?? '';
 
-  assert.ok(editar, '«Editar» no se dibuja como BotonIcono con el icono de editar');
+  assert.ok(editar, '«Editar» no se dibuja como acción del menú de la fila');
   assert.ok(
-    editar.includes('etiqueta={`Editar la sesión de ${sesion.claseNombre}`}'),
-    'el botón de editar conserva el nombre accesible de la fila',
+    editar.includes('etiquetaAccesible: `Editar la sesión de ${sesion.claseNombre}`'),
+    'la acción de editar conserva el nombre accesible de la fila',
   );
   assert.ok(
-    editar.includes('alPresionar={() => abrirEdicionSesion(sesion)}'),
-    'el botón de editar sigue abriendo el formulario de la sesión',
+    editar.includes('alPresionar: () => alEditar(sesion)'),
+    'la acción de editar sigue abriendo el formulario de la sesión',
   );
-  assert.ok(
-    editar.includes('pista="Editar"'),
-    'el tooltip de editar dice la acción en una palabra, sin el nombre de la clase',
-  );
-  assert.doesNotMatch(texto, />Editar<\/Text>/, '«Editar» ya no se dibuja como texto');
+  assert.match(editar, /icono: 'editar'/, 'la acción de editar lleva el icono de editar');
+
+  // La fila ya no reparte iconos sueltos: una sola entrada de menú por fila.
+  assert.doesNotMatch(tabla, /<BotonIcono/, 'la tabla no usa botones de icono sueltos en la fila');
 });
 
 test('cancelar una sesión se sigue confirmando con el diálogo del sistema', () => {
@@ -201,13 +206,19 @@ test('cancelar una sesión se sigue confirmando con el diálogo del sistema', ()
   );
 });
 
-test('las acciones destructivas siguen con texto: «Cancelar» en la fila y las dos acciones del diálogo', () => {
+test('las acciones destructivas siguen con texto: el menú de la fila y las dos del diálogo', () => {
   const agenda = sinEspacios(PANTALLA_AGENDA);
+  const tabla = sinEspacios(TABLA_AGENDA);
 
   assert.match(
-    agenda,
-    />Cancelar<\/Text>/,
-    '«Cancelar» conserva su texto: es la acción destructiva que sigue en la fila',
+    tabla,
+    /etiqueta: 'Cancelar sesión'/,
+    '«Cancelar sesión» conserva su texto: es la acción destructiva del menú de la fila',
+  );
+  assert.match(
+    tabla,
+    /<Text style=\{estilos\.accionTexto\}>\{accion\.etiqueta\}<\/Text>/,
+    'cada acción del menú se dibuja con su texto',
   );
   assert.match(
     agenda,
