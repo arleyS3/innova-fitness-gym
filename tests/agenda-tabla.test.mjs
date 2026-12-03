@@ -229,7 +229,9 @@ export const View = nativo(function View() {
 export const StyleSheet = {
   create: (estilos) => estilos,
   flatten: (estilos) => estilos,
-  hairlineWidth: 1,
+  // Un filo real es sub-pixel: el doble lo dibuja así para que la prueba distinga la línea de
+  // hairlineWidth del separador de 1 px que comparte la familia de tablas.
+  hairlineWidth: 0.5,
 };
 
 export function useWindowDimensions() {
@@ -342,6 +344,9 @@ const { isValidElement, reiniciarEntorno, renderizar } = await import(urlRuntime
 const { AgendaSemanaTabla } =
   await import('../src/features/administracion/components/AgendaSemanaTabla.tsx');
 const { colors } = await import('../src/theme/colors.ts');
+const { radii } = await import('../src/theme/radii.ts');
+const { spacing } = await import('../src/theme/spacing.ts');
+const { typography } = await import('../src/theme/typography.ts');
 
 /** Miércoles 10:30 en Lima: la semana va del lunes 23 al domingo 29 de noviembre de 2026. */
 const AHORA = new Date('2026-11-25T15:30:00Z');
@@ -1050,4 +1055,333 @@ test('en pantalla angosta la fila se apila sin encabezados ni desplazamiento lat
   for (const texto of ['18:30', 'Spinning', 'Sala A · Ana', 'Próxima', '18 cupos']) {
     assert.ok(textos.includes(texto), `la fila apilada no muestra «${texto}»`);
   }
+});
+
+/** Columnas de la tabla completa, en el orden en que se dibujan. */
+const COLUMNAS = ['Hora', 'Clase', 'Sala', 'Instructor', 'Estado', 'Cupos', 'Acciones'];
+
+/** Columnas que no crecen: su ancho lo fija la tabla, no el sobrante de la fila. */
+const COLUMNAS_COMPACTAS = ['Hora', 'Sala', 'Instructor', 'Estado', 'Cupos', 'Acciones'];
+
+/**
+ * Busca el ancestro más cercano de un elemento dentro de la vista.
+ *
+ * El recorrido es por niveles, así que entre todos los contenedores que incluyen al elemento el
+ * último es el que está más abajo en el árbol: su padre directo.
+ *
+ * @param elementos - Elementos del árbol, en orden de aparición.
+ * @param buscado - Elemento cuyo contenedor se busca.
+ * @returns El `View` más próximo que contiene al elemento.
+ */
+function ancestroDe(elementos, buscado) {
+  return elementos
+    .filter((elemento) => elemento.type === View && contieneElemento(elemento, buscado))
+    .at(-1);
+}
+
+/**
+ * Nombre visible de una celda del encabezado de columnas.
+ *
+ * @param celda - `Text` del encabezado.
+ * @returns La etiqueta accesible o el texto de la columna.
+ */
+function nombreDeColumna(celda) {
+  return celda.props.accessibilityLabel ?? celda.props.children;
+}
+
+/**
+ * Lee las celdas del encabezado de columnas, en orden.
+ *
+ * @param elementos - Elementos del árbol.
+ * @returns Los `Text` de cada columna del encabezado.
+ */
+function celdasDeCabecera(elementos) {
+  return elementos.filter(
+    (elemento) =>
+      elemento.type === Text &&
+      elemento.props.accessibilityRole === 'header' &&
+      (COLUMNAS.includes(elemento.props.children) ||
+        elemento.props.accessibilityLabel === 'Acciones'),
+  );
+}
+
+/**
+ * Busca la fila de sesión que muestra un texto.
+ *
+ * @param elementos - Elementos del árbol.
+ * @param texto - Texto que identifica la fila.
+ * @returns El `View` de la fila, o `undefined` si no se dibujó.
+ */
+function filaDe(elementos, texto) {
+  return filasDeTabla(elementos).find((fila) =>
+    recorrer(fila.props.children).some(
+      (elemento) => elemento.type === Text && elemento.props.children === texto,
+    ),
+  );
+}
+
+/**
+ * Lee las celdas de una fila completa, en el orden de las columnas.
+ *
+ * @param fila - `View` de la fila.
+ * @returns Los `View` de cada columna.
+ */
+function celdasDeFila(fila) {
+  return (Array.isArray(fila.props.children) ? fila.props.children : [fila.props.children]).filter(
+    (hijo) => hijo && typeof hijo === 'object' && hijo.type === View,
+  );
+}
+
+/**
+ * Lee sólo la geometría de columna de una celda: lo que decide si los anchos coinciden.
+ *
+ * @param elemento - Celda del encabezado o de una fila.
+ * @returns Ancho, flexión y mínimo de la celda, con sus valores por defecto.
+ */
+function geometriaDe(elemento) {
+  const estilo = aplanar(elemento.props.style);
+
+  return {
+    flexGrow: estilo.flexGrow ?? 0,
+    flexShrink: estilo.flexShrink ?? 0,
+    minWidth: estilo.minWidth ?? null,
+    width: estilo.width ?? null,
+  };
+}
+
+/**
+ * Aplana el `style` de un control, que en un `Pressable` puede ser una función del estado.
+ *
+ * @param elemento - Elemento del árbol.
+ * @returns Las propiedades de estilo de su estado en reposo.
+ */
+function estiloEnReposo(elemento) {
+  const estilo = elemento.props?.style;
+
+  return aplanar(typeof estilo === 'function' ? estilo({ pressed: false }) : estilo);
+}
+
+test('el encabezado de columnas usa la banda y la tipografía de la tabla de clases', () => {
+  const { vista } = montar();
+  const elementos = vista();
+  const cabeceras = celdasDeCabecera(elementos);
+
+  assert.equal(cabeceras.length, COLUMNAS.length, 'el encabezado no dibuja una celda por columna');
+
+  const banda = ancestroDe(elementos, cabeceras[0]);
+  const estiloBanda = aplanar(banda.props.style);
+
+  assert.equal(
+    estiloBanda.backgroundColor,
+    colors.surfaceOverlay,
+    'el encabezado no lleva la banda de superficie de la tabla de clases',
+  );
+  assert.equal(estiloBanda.minHeight, 36, 'el encabezado pierde el alto de la banda de clases');
+  assert.equal(
+    estiloBanda.borderBottomWidth,
+    1,
+    'la línea bajo el encabezado deja de ser la hairline de la tabla de clases',
+  );
+  assert.equal(estiloBanda.gap, spacing.md, 'el encabezado separa columnas con otro hueco');
+  assert.equal(
+    estiloBanda.paddingHorizontal,
+    spacing.md,
+    'el encabezado rellena los costados con otro valor que la tabla',
+  );
+
+  for (const celda of cabeceras) {
+    const estilo = aplanar(celda.props.style);
+
+    assert.equal(estilo.color, colors.textMuted, 'la columna no usa el texto atenuado del sistema');
+    assert.equal(estilo.fontFamily, typography.label.fontFamily, 'la columna cambia de familia');
+    assert.equal(estilo.fontSize, 10, 'la columna no usa el tamaño de la cabecera de clases');
+    assert.equal(estilo.letterSpacing, 0.6, 'la columna no usa el espaciado de la cabecera');
+    assert.equal(estilo.textTransform, 'uppercase', 'la columna deja de ir en mayúsculas');
+  }
+});
+
+test('el encabezado y las filas comparten la geometría de columnas', () => {
+  const { vista } = montar();
+  const elementos = vista();
+  const cabeceras = celdasDeCabecera(elementos);
+  const fila = filaDe(elementos, '18:30');
+
+  assert.ok(fila, 'la fila próxima no se dibuja');
+
+  const celdas = celdasDeFila(fila);
+
+  assert.equal(celdas.length, COLUMNAS.length, 'la fila completa no dibuja una celda por columna');
+
+  for (const [indice, columna] of COLUMNAS.entries()) {
+    assert.deepEqual(
+      geometriaDe(celdas[indice]),
+      geometriaDe(cabeceras[indice]),
+      `«${columna}» no comparte ancho, mínimo y flexión entre el encabezado y la fila`,
+    );
+  }
+
+  const banda = aplanar(ancestroDe(elementos, cabeceras[0]).props.style);
+  const estiloFila = aplanar(fila.props.style);
+
+  assert.equal(
+    estiloFila.gap,
+    banda.gap,
+    'la fila separa columnas con otro hueco que el encabezado: los títulos se corren',
+  );
+  assert.equal(
+    estiloFila.paddingHorizontal,
+    banda.paddingHorizontal,
+    'la fila rellena los costados con otro valor que el encabezado',
+  );
+});
+
+test('las columnas compactas no colapsan por debajo de su mínimo', () => {
+  const { vista } = montar();
+  const elementos = vista();
+  const cabeceras = celdasDeCabecera(elementos);
+  const estilos = new Map(
+    cabeceras.map((celda) => [nombreDeColumna(celda), aplanar(celda.props.style)]),
+  );
+  const banda = aplanar(ancestroDe(elementos, cabeceras[0]).props.style);
+
+  let piso = 0;
+
+  for (const columna of COLUMNAS_COMPACTAS) {
+    const estilo = estilos.get(columna);
+
+    assert.equal(typeof estilo.width, 'number', `«${columna}» no tiene ancho explícito`);
+    assert.equal(typeof estilo.minWidth, 'number', `«${columna}» no tiene mínimo explícito`);
+    assert.ok(estilo.minWidth >= 44, `«${columna}» puede encogerse por debajo de un control`);
+    assert.ok(estilo.width >= estilo.minWidth, `«${columna}» pide menos ancho que su mínimo`);
+
+    piso += estilo.minWidth;
+  }
+
+  const identidad = estilos.get('Clase');
+
+  assert.equal(identidad.flexGrow, 1, '«Clase» no se queda con el ancho sobrante');
+  assert.equal(identidad.minWidth, 0, '«Clase» no puede angostarse: empuja a las demás');
+
+  const huecos = (COLUMNAS.length - 1) * banda.gap;
+  const relleno = 2 * banda.paddingHorizontal;
+  const pisoTotal = piso + huecos + relleno;
+  // A 1440 px de ventana, la barra lateral de escritorio deja 232 px menos de contenido.
+  const enEscritorio = 1440 - 232 - relleno;
+
+  assert.ok(
+    pisoTotal <= enEscritorio - 240,
+    `las columnas compactas dejan menos de 240 px para «Clase» a 1440 px (${pisoTotal} px)`,
+  );
+
+  // La ventana más angosta que todavía dibuja la tabla completa es la del corte de la barra
+  // lateral: 900 px menos la barra de 232 y los márgenes de 24 de cada lado.
+  const masAngosta = 900 - 232 - 48;
+
+  assert.ok(
+    pisoTotal <= masAngosta,
+    `las columnas compactas desbordan la tabla completa en su ancho más angosto (${pisoTotal} > ${masAngosta})`,
+  );
+});
+
+test('la fila conserva el alto, el separador y la alineación de la tabla de clases', () => {
+  const { vista } = montar();
+  const elementos = vista();
+  const fila = filaDe(elementos, '18:30');
+
+  assert.ok(fila, 'la fila próxima no se dibuja');
+
+  const estiloFila = aplanar(fila.props.style);
+
+  assert.equal(estiloFila.minHeight, 56, 'la fila pierde el alto mínimo de la familia');
+  assert.equal(
+    estiloFila.borderBottomWidth,
+    1,
+    'el separador entre filas deja de ser el de la tabla de clases',
+  );
+  assert.equal(estiloFila.alignItems, 'center', 'las celdas dejan de centrarse en vertical');
+
+  for (const celda of celdasDeFila(fila)) {
+    assert.equal(
+      aplanar(celda.props.style).justifyContent,
+      'center',
+      'una celda deja de centrar su contenido en vertical',
+    );
+  }
+
+  const banda = aplanar(ancestroDe(elementos, celdasDeCabecera(elementos)[0]).props.style);
+
+  assert.equal(
+    estiloFila.borderBottomWidth,
+    banda.borderBottomWidth,
+    'el encabezado y la fila usan separadores distintos',
+  );
+});
+
+test('la banda de cada día queda subordinada al encabezado de la tabla', () => {
+  const { vista } = montar();
+  const elementos = vista();
+  const bandaEncabezado = aplanar(
+    ancestroDe(elementos, celdasDeCabecera(elementos)[0]).props.style,
+  );
+  const claveDe = (etiqueta) => SEMANA.dias.find((dia) => dia.etiqueta === etiqueta).clave;
+  const grupoDelLunes = elementos.find(
+    (elemento) => elemento.type === View && elemento.key === claveDe('Lun 23'),
+  );
+
+  assert.ok(grupoDelLunes, 'el lunes no dibuja su banda');
+
+  // La banda abre su grupo: primero su título y su cuenta, después las sesiones del día.
+  const cabeceraDia = grupoDelLunes.props.children[0];
+  const estiloDia = aplanar(cabeceraDia.props.style);
+  const tituloLunes = recorrer(cabeceraDia.props.children).find(
+    (elemento) => elemento.type === Text && elemento.props.children === 'Lun 23',
+  );
+
+  assert.ok(tituloLunes, 'el lunes no escribe su nombre');
+
+  const estiloTitulo = estiloDe(tituloLunes);
+
+  assert.equal(typeof estiloDia.minHeight, 'number', 'la banda del día no declara su alto');
+  assert.ok(
+    estiloDia.minHeight < bandaEncabezado.minHeight,
+    `la banda del día (${estiloDia.minHeight}) no es más baja que el encabezado (${bandaEncabezado.minHeight})`,
+  );
+  assert.equal(
+    estiloDia.backgroundColor,
+    undefined,
+    'la banda del día se pinta como un segundo encabezado',
+  );
+  assert.equal(estiloTitulo.color, colors.textMuted, 'el título del día no queda en segundo plano');
+  assert.equal(
+    estiloTitulo.fontFamily,
+    typography.label.fontFamily,
+    'el título del día cambia de familia',
+  );
+  assert.equal(
+    estiloTitulo.textTransform,
+    'uppercase',
+    'el título del día deja de ir en mayúsculas',
+  );
+});
+
+test('la acción de cada fila termina en la caja con borde de la familia', () => {
+  const { vista } = montar();
+  const elementos = vista();
+  const disparador = menuDe(elementos, 'Spinning');
+
+  assert.ok(disparador, 'la fila próxima no dibuja su disparador de acciones');
+
+  const estilo = estiloEnReposo(disparador);
+
+  assert.equal(estilo.borderWidth, 1, 'el disparador pierde el borde de la caja de la familia');
+  assert.equal(estilo.borderColor, colors.divider, 'el borde del disparador usa otro color');
+  assert.equal(estilo.borderRadius, radii.sm, 'el borde del disparador usa otro radio');
+
+  const celda = ancestroDe(elementos, disparador);
+
+  assert.equal(
+    aplanar(celda.props.style).width,
+    56,
+    'la celda de acciones deja de medir los 56 px de la familia',
+  );
 });

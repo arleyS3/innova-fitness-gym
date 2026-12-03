@@ -111,10 +111,17 @@ type Props = {
 /**
  * Tabla semanal de la agenda con un menú de acciones por fila.
  *
+ * Comparte la familia de la tabla de clases del panel: la misma banda de encabezado —superficie
+ * de superposición, 36 px de alto, la línea fina debajo y la tipografía de 10 px en mayúsculas—,
+ * la misma geometría de columnas con anchos y mínimos explícitos para las columnas compactas y
+ * una columna de clase elástica, las filas de 56 px con su separador de 1 px y la ranura de
+ * acciones de 56 px que termina en la caja con borde de tres puntos.
+ *
  * Un solo encabezado de columnas encabeza la tabla —no uno por día— y los días van debajo, del
- * lunes al domingo, con las sesiones de cada uno. En pantallas angostas las columnas se apilan
- * dentro de la fila en vez de pedir desplazamiento horizontal: hora, clase, sala, instructor,
- * estado y cupos se leen de arriba abajo.
+ * lunes al domingo, con las sesiones de cada uno. Cada día abre una banda propia, más baja que el
+ * encabezado y con el título atenuado, así agrupa sin leerse como un segundo encabezado. En
+ * pantallas angostas las columnas se apilan dentro de la fila en vez de pedir desplazamiento
+ * horizontal: hora, clase, sala, instructor, estado y cupos se leen de arriba abajo.
  *
  * El día de hoy se distingue de los demás con la familia de selección del sistema: la banda lleva
  * la veladura `selectionVeil` y un filo izquierdo de 2 px en el azul de apoyo, y junto al nombre
@@ -513,16 +520,22 @@ const estilos = StyleSheet.create({
   },
   encabezado: {
     alignItems: 'center',
+    backgroundColor: colors.surfaceOverlay,
     borderBottomColor: colors.divider,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
+    borderTopLeftRadius: radii.lg - 1,
+    borderTopRightRadius: radii.lg - 1,
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.md,
     minHeight: 36,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: spacing.md,
   },
+  // La cabecera de columna repite la tipografía de la tabla de clases: 10 px, mayúsculas y el
+  // espaciado de letra del rótulo, para que las dos tablas se lean como la misma familia.
   tituloColumna: {
-    ...typography.label,
     color: colors.textMuted,
+    fontFamily: typography.label.fontFamily,
+    fontSize: 10,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
@@ -543,13 +556,16 @@ const estilos = StyleSheet.create({
     borderLeftWidth: 2,
     borderTopRightRadius: radii.sm,
   },
+  // La banda del día es más baja que el encabezado y su título va atenuado: agrupa las sesiones
+  // del día sin competir con la cabecera de columnas de la tabla.
   cabeceraDia: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.sm,
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.xs,
-    paddingTop: spacing.sm,
+    minHeight: 28,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xs,
   },
   cabeceraTitulo: {
     alignItems: 'center',
@@ -559,7 +575,7 @@ const estilos = StyleSheet.create({
   },
   tituloDia: {
     ...typography.label,
-    color: colors.textSecondary,
+    color: colors.textMuted,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -578,17 +594,18 @@ const estilos = StyleSheet.create({
   vacioDia: {
     ...typography.body,
     color: colors.textMuted,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
+  // Fila de la familia de tablas: 56 px de alto mínimo, separador de 1 px y celdas centradas.
   fila: {
     alignItems: 'center',
     borderBottomColor: colors.divider,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.md,
     minHeight: 56,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     position: 'relative',
   },
@@ -601,29 +618,46 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     minWidth: 0,
   },
+  // Geometría compartida entre el encabezado y la fila: la hora y el sobrante de la clase llevan
+  // ancho fijo y elástico, y los valores compactos llevan ancho explícito con un mínimo propio
+  // —como las columnas de intensidad y calorías de la tabla de clases—. La suma de esos mínimos,
+  // los huecos y el relleno entra en el ancho de contenido más angosto en el que la tabla todavía
+  // se dibuja completa (ventana de 900 px con la barra lateral de 232 y los márgenes de la
+  // pantalla), así los rótulos y los valores no se pisan ni siquiera antes de apilarse.
   colHora: {
+    flexShrink: 0,
+    minWidth: 64,
     width: 64,
   },
   colClase: {
-    flex: 2.2,
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 0,
   },
   colSala: {
-    flex: 1,
+    flexShrink: 1,
+    minWidth: 80,
+    width: 96,
   },
   colInstructor: {
-    flex: 1.2,
+    flexShrink: 1,
+    minWidth: 96,
+    width: 120,
   },
   colEstado: {
-    flexShrink: 0,
+    flexShrink: 1,
+    minWidth: 96,
     width: 108,
   },
   colCupos: {
-    flexShrink: 0,
+    flexShrink: 1,
+    minWidth: 72,
     width: 84,
   },
   colAcciones: {
     alignItems: 'flex-end',
     flexShrink: 0,
+    minWidth: 56,
     width: 56,
   },
   horaApilada: {
@@ -663,9 +697,13 @@ const estilos = StyleSheet.create({
     ...typography.label,
     color: colors.textMuted,
   },
+  // El disparador es la misma caja con borde de la tabla de clases: 44 px de objetivo táctil y
+  // los tres puntos en columna dentro.
   puntos: {
     alignItems: 'center',
+    borderColor: colors.divider,
     borderRadius: radii.sm,
+    borderWidth: 1,
     flexDirection: 'column',
     gap: 3,
     height: 44,
