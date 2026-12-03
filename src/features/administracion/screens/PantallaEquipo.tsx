@@ -4,7 +4,6 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { usePathname } from 'expo-router';
 
 import { Boton } from '@/components/atoms/Boton';
-import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, radii, spacing, typography } from '@/theme';
@@ -245,6 +244,14 @@ export function PantallaEquipo() {
     },
   ];
 
+  // La tabla dibuja su propia carga y su propio vacío, dentro de su tarjeta: la pantalla solo
+  // elige el texto cuando la búsqueda no encontró a nadie. Un equipo vacío y una búsqueda sin
+  // coincidencias no se leen igual; limpiar la búsqueda sigue en la barra de arriba.
+  const mensajeVacio =
+    personas.length > 0 && visibles.length === 0
+      ? `Ningún nombre ni correo coincide con «${filtro}».`
+      : undefined;
+
   return (
     <ScrollView contentContainerStyle={estilos.pagina}>
       <View style={estilos.cabecera}>
@@ -305,31 +312,22 @@ export function PantallaEquipo() {
         </View>
       ) : null}
 
-      <View style={estilos.tarjeta}>
-        <View style={estilos.resumen}>
-          <Text style={estilos.resumenTitulo}>Personas del equipo</Text>
-          <Text style={estilos.contador}>
-            {filtro === ''
-              ? `${personas.length} ${personas.length === 1 ? 'cuenta' : 'cuentas'}`
-              : `${visibles.length} de ${personas.length} cuentas`}
-          </Text>
-        </View>
-
-        {cargando ? (
-          <Esqueleto altoFila={64} etiqueta="Cargando equipo" filas={5} />
-        ) : personas.length === 0 ? (
-          <Text style={estilos.vacio}>
-            Todavía no hay cuentas de equipo. Registrá la primera con «Registrar usuario».
-          </Text>
-        ) : visibles.length === 0 ? (
-          <View style={estilos.sinResultados}>
-            <Text style={estilos.vacio}>Ningún nombre ni correo coincide con «{filtro}».</Text>
-            <Boton alPresionar={limpiarBusqueda} titulo="Limpiar búsqueda" variante="secundario" />
-          </View>
-        ) : (
-          <EquipoTabla acciones={accionesDe} personas={visibles} roles={roles} />
-        )}
+      <View style={estilos.resumen}>
+        <Text style={estilos.resumenTitulo}>Personas del equipo</Text>
+        <Text style={estilos.contador}>
+          {filtro === ''
+            ? `${personas.length} ${personas.length === 1 ? 'cuenta' : 'cuentas'}`
+            : `${visibles.length} de ${personas.length} cuentas`}
+        </Text>
       </View>
+
+      <EquipoTabla
+        acciones={accionesDe}
+        cargando={cargando}
+        mensajeVacio={mensajeVacio}
+        personas={visibles}
+        roles={roles}
+      />
 
       {personaEnEdicion ? (
         <EquipoEdicionModal
@@ -541,14 +539,6 @@ const estilos = StyleSheet.create({
   textoError: { ...typography.body, color: colors.danger, flex: 1 },
   enlaceReintentar: { paddingHorizontal: spacing.sm },
   textoEnlace: { ...typography.button, color: colors.supportBlue },
-  tarjeta: {
-    backgroundColor: colors.surfaceBar,
-    borderColor: colors.divider,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    gap: spacing.xs,
-    padding: spacing.md,
-  },
   resumen: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -557,12 +547,6 @@ const estilos = StyleSheet.create({
   },
   resumenTitulo: { ...typography.subtitle, color: colors.text },
   contador: { ...typography.label, color: colors.textMuted },
-  sinResultados: {
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
-  },
-  vacio: { ...typography.body, color: colors.textMuted, paddingVertical: spacing.md },
   etiqueta: {
     ...typography.label,
     color: colors.textMuted,

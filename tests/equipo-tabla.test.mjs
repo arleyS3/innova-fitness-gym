@@ -271,7 +271,7 @@ test('necesitaGuardarFicha crea la ficha del coach nuevo y no reescribe la que n
   );
 });
 
-test('la tabla del equipo comparte la geometría del panel y marca al socio', () => {
+test('la tabla del equipo adopta la carcasa, la banda y la fila de la tabla de Clases', () => {
   assert.match(
     TABLA,
     /const COLUMNAS: ColumnaEquipo\[\] = \[ \{ titulo: 'Persona', peso: 3 \}, \{ titulo: 'Roles', peso: 2, ocultaEnAngosto: true \}, \{ titulo: 'Ficha de coach', peso: 2, ocultaEnAngosto: true \}, \];/,
@@ -279,19 +279,37 @@ test('la tabla del equipo comparte la geometría del panel y marca al socio', ()
   );
   assert.match(
     TABLA,
-    /estilos\.encabezado[\s\S]*?gap: spacing\.sm, minHeight: 36, paddingHorizontal: spacing\.xs/,
-    'el encabezado usa el mismo alto, gap y padding que las otras tablas del panel',
+    /marco: \{ backgroundColor: colors\.surfaceBar, borderColor: colors\.divider, borderRadius: radii\.lg, borderWidth: 1, paddingBottom: spacing\.xs,/,
+    'la tabla vive en la misma tarjeta que la de Clases',
   );
   assert.match(
     TABLA,
-    /minHeight: 64, paddingHorizontal: spacing\.xs, paddingVertical: spacing\.smPlus/,
-    'la fila mide lo mismo que la de Membresías',
+    /filaCabecera: \{ backgroundColor: colors\.surfaceOverlay, borderTopLeftRadius: radii\.lg - 1, borderTopRightRadius: radii\.lg - 1, minHeight: 36,/,
+    'el encabezado es la banda con tinte y esquinas redondeadas de Clases',
+  );
+  assert.match(
+    TABLA,
+    /fila: \{ alignItems: 'center', borderBottomColor: colors\.divider, borderBottomWidth: StyleSheet\.hairlineWidth, flexDirection: 'row', gap: spacing\.md, minHeight: 56, paddingHorizontal: spacing\.md, paddingVertical: spacing\.sm,/,
+    'la fila mide 56 px y usa el gap, el alto y el padding de Clases',
+  );
+  assert.match(
+    TABLA,
+    /tituloColumna: \{ color: colors\.textMuted, fontFamily: typography\.label\.fontFamily, fontSize: 10, letterSpacing: 0\.6, textTransform: 'uppercase',/,
+    'el encabezado usa la tipografía 10/0.6 en mayúsculas de Clases',
   );
   assert.match(
     TABLA,
     /columnaAcciones: \{ alignItems: 'flex-end', flexShrink: 0, width: 56 \}/,
     'la columna de acciones reserva el mismo ancho en encabezado y celdas',
   );
+  // Toda celda de datos se recorta en una línea: la fila de 56 px no crece con un nombre largo.
+  for (const estilo of ['nombre', 'correo', 'celdaFuerte', 'celdaDetalle', 'sinDato']) {
+    assert.match(
+      TABLA,
+      new RegExp(`numberOfLines=\\{1\\} style=\\{estilos\\.${estilo}\\}`),
+      `la celda «${estilo}» se trunca en una línea`,
+    );
+  }
   assert.match(TABLA, /accessibilityRole="header"/, 'las columnas se anuncian como encabezados');
   assert.match(
     TABLA,
@@ -369,7 +387,30 @@ test('en ancho estrecho no se dibuja el marcador vacío de la ficha bajo el nomb
   );
 });
 
-test('los tres puntos de acciones se apilan en vertical como el resto del panel', () => {
+test('el botón de acciones es el de Clases y los tres puntos siguen en vertical', () => {
+  assert.match(
+    TABLA,
+    /botonAcciones: \{ alignItems: 'center', borderColor: colors\.divider, borderRadius: radii\.sm, borderWidth: 1, height: 44, justifyContent: 'center', width: 44,/,
+    'el disparador es el cuadrado de 44 px con borde de Clases',
+  );
+  assert.match(
+    TABLA,
+    /botonAccionesActivo: \{ backgroundColor: colors\.surfaceOverlay \}/,
+    'con el puntero encima o con foco, el botón se tinta como en Clases',
+  );
+  assert.match(
+    TABLA,
+    /botonAccionesAbierto: \{ backgroundColor: colors\.selectionVeilStrong, borderColor: colors\.selectionLine/,
+    'con su menú abierto, el botón usa la selección del design system',
+  );
+  assert.match(
+    TABLA,
+    /botonAccionesPresionado: \{ opacity: 0\.82 \}/,
+    'el estado presionado es el de Clases',
+  );
+  assert.match(TABLA, /onHoverIn=\{/, 'el botón reacciona al puntero como el de Clases');
+  assert.match(TABLA, /onFocus=\{/, 'el botón reacciona al foco del teclado');
+
   const estiloPuntos = TABLA.match(/puntos: \{([^}]*)\}/)?.[1] ?? '';
 
   assert.match(
@@ -378,8 +419,6 @@ test('los tres puntos de acciones se apilan en vertical como el resto del panel'
     'los tres puntos van en columna, no en fila',
   );
   assert.match(estiloPuntos, /gap: 3/, 'la separación entre puntos es la del resto del panel');
-  assert.match(estiloPuntos, /height: 44/, 'el disparador conserva el objetivo táctil de 44');
-  assert.match(estiloPuntos, /width: 44/, 'el disparador conserva el ancho táctil de 44');
   assert.match(
     TABLA,
     /(?:<View style=\{estilos\.punto\} \/>\s*){3}/,
@@ -400,14 +439,124 @@ test('el menú de la fila se despliega anclado a los tres puntos, no en un diál
   );
   assert.match(
     TABLA,
-    /menu: \{ [^}]*position: 'absolute', right: 0, top: 44/,
-    'el menú se ancla al botón de esa fila',
+    /menu: \{ backgroundColor: colors\.surfaceElevated, borderColor: colors\.divider, borderRadius: radii\.md, borderWidth: 1, elevation: 8, gap: spacing\.xs, padding: spacing\.sm, position: 'absolute', right: 0,/,
+    'el menú tiene la superficie elevada, el ancho y el padding del de Clases',
   );
+  assert.match(TABLA, /shadowColor: colors\.shadow/, 'el menú proyecta la misma sombra');
+  assert.match(TABLA, /width: ANCHO_MENU/, 'el menú mide los 200 px de Clases');
+  assert.match(
+    TABLA,
+    /<Text numberOfLines=\{1\} style=\{estilos\.menuTitulo\}> \{persona\.nombre\} <\/Text>/,
+    'el menú abre con el título de la fila, como el de Clases',
+  );
+  assert.match(TABLA, /accessibilityRole="menu"/, 'el menú se anuncia como menú y no como diálogo');
   assert.doesNotMatch(TABLA, /<Modal\b/, 'la fila no abre un modal ni una hoja para sus acciones');
   assert.match(
     TABLA,
     /TRAZOS\[accion\.icono\][\s\S]*?<Text style=\{estilos\.menuTexto\}>\{accion\.etiqueta\}<\/Text>/,
     'cada acción del menú lleva icono y texto',
+  );
+});
+
+test('la fila con su menú abierto queda seleccionada bajo el menú', () => {
+  assert.match(
+    TABLA,
+    /filaActiva: \{ backgroundColor: colors\.selectionVeil \}/,
+    'la fila seleccionada usa la veladura de selección del design system',
+  );
+  assert.match(
+    TABLA,
+    /abierto && estilos\.filaActiva/,
+    'la fila del menú abierto es la seleccionada',
+  );
+  assert.match(TABLA, /abierto && estilos\.filaConMenu/, 'esa fila queda sobre las demás');
+});
+
+test('el menú entra debajo o arriba según la medida real del botón', () => {
+  assert.match(TABLA, /const SEPARACION_MENU = 6;/, 'la separación con el botón es la de Clases');
+  assert.match(
+    TABLA,
+    /const caja = nodo\?\.getBoundingClientRect\?\.\(\) \?\? null;/,
+    'la tabla mide el botón de la fila, no la ventana',
+  );
+  assert.match(
+    TABLA,
+    /const sinEspacioAbajo = caja !== null && caja\.bottom \+ ALTO_MENU \+ spacing\.md > altoVentana;/,
+    'sin espacio debajo de la fila, el menú no se sale de la ventana',
+  );
+  assert.match(
+    TABLA,
+    /setAbreArriba\(caja === null \? ultimaFila : sinEspacioAbajo\);/,
+    'en móvil, la última fila abre su menú hacia arriba',
+  );
+  assert.match(
+    TABLA,
+    /menuAbajo: \{ top: 44 \+ SEPARACION_MENU \}/,
+    'el menú se ancla a los 44 px del botón más la separación',
+  );
+  assert.match(
+    TABLA,
+    /menuArriba: \{ bottom: 44 \+ SEPARACION_MENU \}/,
+    'volteado, se ancla al borde inferior del botón con la misma separación',
+  );
+});
+
+test('la tabla decide sus columnas con el ancho que mide, no con el de la ventana', () => {
+  assert.match(
+    TABLA,
+    /const \{ height: altoVentana \} = useWindowDimensions\(\);/,
+    'de la ventana solo se usa el alto, para voltear el menú',
+  );
+  assert.doesNotMatch(
+    TABLA,
+    /const \{ width \} = useWindowDimensions\(\)/,
+    'el corte de columnas ya no depende del ancho de la ventana',
+  );
+  assert.match(TABLA, /const \[anchoTabla, setAnchoTabla\] = useState\(0\);/);
+  assert.match(
+    TABLA,
+    /onLayout=\{\(evento\) => setAnchoTabla\(evento\.nativeEvent\.layout\.width\)\}/,
+    'la tabla mide su propio ancho, como la de Clases',
+  );
+  assert.match(
+    TABLA,
+    /const completa = anchoTabla >= ANCHO_TABLA_COMPLETA;/,
+    'el corte de columnas usa el ancho medido de la tabla',
+  );
+});
+
+test('la tabla dibuja su carga y su vacío dentro de la tarjeta', () => {
+  assert.match(
+    TABLA,
+    /<Esqueleto altoFila=\{56\} estilo=\{estilos\.esqueleto\} etiqueta="Cargando equipo" filas=\{5\} \/>/,
+    'la carga tiene la forma de una fila de 56 px, como en Clases',
+  );
+  assert.match(
+    TABLA,
+    /esqueleto: \{ paddingHorizontal: spacing\.md \}/,
+    'el esqueleto respeta el padding del marco',
+  );
+  assert.match(
+    TABLA,
+    /vacio: \{ color: colors\.textMuted, fontFamily: typography\.body\.fontFamily, fontSize: typography\.body\.fontSize, paddingHorizontal: spacing\.md, paddingVertical: spacing\.md,/,
+    'el vacío usa el padding md de Clases',
+  );
+  assert.match(TABLA, /\{cargando \?/, 'la carga la dibuja la tabla');
+  assert.match(TABLA, /\{!cargando && personas\.length === 0 \?/, 'el vacío lo dibuja la tabla');
+  assert.match(
+    TABLA,
+    /mensajeVacio \?\? 'Todavía no hay cuentas de equipo\. Registrá la primera con «Registrar usuario»\.'/,
+    'sin mensaje de la pantalla, la tabla tiene su propio texto de vacío',
+  );
+  assert.match(
+    PANTALLA,
+    /<EquipoTabla acciones=\{accionesDe\} cargando=\{cargando\} mensajeVacio=\{mensajeVacio\} personas=\{visibles\} roles=\{roles\} \/>/,
+    'la pantalla deja el estado de carga y el vacío en manos de la tabla',
+  );
+  assert.match(
+    PANTALLA,
+    /const mensajeVacio = personas\.length > 0 && visibles\.length === 0 \? `Ningún nombre ni correo coincide con «\$\{filtro\}»\.` : undefined;/,
+    'el vacío distingue al equipo vacío de una búsqueda sin coincidencias',
   );
 });
 
