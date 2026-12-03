@@ -18,16 +18,17 @@ vuelve al inicio. Esa guarda decide qué se muestra, no qué se permite: ocultar
 es la frontera de seguridad, porque el servidor vuelve a comprobar el permiso en cada operación
 que lo exige.
 
-| Rol     | Módulos en la barra lateral                                          |
-| ------- | -------------------------------------------------------------------- |
-| `admin` | Hoy, Membresías, Clases, Agenda, Equipo, Roles y permisos y Reportes |
-| `staff` | Hoy, Membresías, Clases y Agenda                                     |
-| `coach` | Ninguno: en web entra a `/mi-clase`                                  |
-| `socio` | No usa el panel: vive en la app del socio                            |
+| Rol     | Módulos en la barra lateral                                                   |
+| ------- | ----------------------------------------------------------------------------- |
+| `admin` | Hoy, Ingreso, Membresías, Clases, Agenda, Equipo, Roles y permisos y Reportes |
+| `staff` | Hoy, Ingreso, Membresías, Clases y Agenda                                     |
+| `coach` | Ninguno: en web entra a `/mi-clase`                                           |
+| `socio` | No usa el panel: vive en la app del socio                                     |
 
 La barra lateral solo ofrece los módulos que tienen pantalla y una capacidad que los abra: `hoy`,
-`membresias`, `clases`, `agenda`, `equipo`, `permisos` y `reportes`. El módulo `socios` ya no
-existe en el modelo: la pestaña de socios de Membresías es la única pantalla de socios. La vista
+`ingreso`, `membresias`, `clases`, `agenda`, `equipo`, `permisos` y `reportes`. El módulo
+`socios` ya no existe en el modelo: la pestaña de socios de Membresías es la única pantalla de
+socios. La vista
 previa de **Roles y permisos** los lista todos, para que se entienda qué abriría cada capacidad.
 
 ## Capacidades
@@ -150,6 +151,7 @@ indicador en línea con «Conectando con tu cuenta de Google…»; es el único 
 | Ruta                           | Pantalla                                  |
 | ------------------------------ | ----------------------------------------- |
 | `/administracion/hoy`          | Mesa de trabajo: cola del día y clases    |
+| `/administracion/ingreso`      | Escaneo del pase en el mostrador          |
 | `/administracion/clases`       | Catálogo de clases                        |
 | `/administracion/agenda`       | Sesiones programadas y repetición         |
 | `/administracion/agenda-nueva` | Alta de una sesión o de una serie semanal |
@@ -160,6 +162,33 @@ indicador en línea con «Conectando con tu cuenta de Google…»; es el único 
 
 La ruta anterior `/administracion/coaches` sigue en el código, pero la barra lateral ya no la
 ofrece: el equipo se administra en `/administracion/equipo`.
+
+## Mi clase
+
+`/mi-clase` es la pantalla del coach y ahora comparte el armazón del panel. En web ancha —desde el
+mismo corte de 900 px— se dibuja la barra lateral de administración a la izquierda y la pantalla
+del coach a la derecha; por debajo de ese ancho y en móvil se conserva la pantalla con su propia
+cabecera, que es donde sigue viviendo el botón de salir.
+
+- La fila **Mi clase** navega a `/mi-clase` y queda marcada en esa ruta. Usa el trazo de Agenda
+  (calendario con reloj) porque el catálogo de iconos está tipado contra los módulos del panel y
+  «Mi clase» no es uno de ellos.
+- La navegación no inventa permisos y no cambia la política de rutas: los módulos del panel
+  aparecen sólo si la cuenta pasa la misma guarda que `/administracion/*` —`admin` o `staff`— y
+  sus capacidades los habilitan. Conceder una capacidad a un `coach` no lo mete al panel: su
+  barra de «Mi clase» sigue mostrando únicamente «Mi clase». Una cuenta con `admin` o `staff` **y**
+  `coach` ve los módulos que sus capacidades ya habilitan —en el orden del panel— y suma «Mi
+  clase» al final. Sin el rol `coach` no hay fila «Mi clase» y la guarda de la ruta redirige a la
+  cuenta a su inicio.
+- El pie es el mismo `PieDeCuenta` de la barra del panel: nombre, correo y salida. En web ancha la
+  pantalla del coach deja de repetir el botón de salir en su cabecera.
+- El coach **no gana capacidades**: no se agrega ninguna migración ni se redefine la matriz. La
+  guarda de rol decide qué se muestra y las funciones de la base siguen siendo las que autorizan
+  la asistencia.
+
+`tests/mi-clase-sidebar.test.mjs` cubre el coach solo, un coach con una capacidad del panel
+concedida, las cuentas `admin+coach` y `staff+coach`, la cuenta sin rol `coach`, el corte de ancho
+web y la barra del panel sin props.
 
 ## Hoy
 
@@ -179,6 +208,53 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
   reglas del dominio. Los inscritos por sesión no se muestran porque el panel todavía no los lee.
 - Si la cuenta no tiene `cobrar_membresia`, la cola no se puede leer: el bloque de la cola avisa por
   qué está vacío y las clases del día se siguen mostrando.
+- Con `registrar_ingreso`, arriba de la mesa va la acción **«Registrar ingreso»** con el botón
+  **Escanear pase**, que abre `/administracion/ingreso`. Sin esa capacidad la acción no se dibuja y
+  el resto de la mesa queda igual. La acción no reemplaza nada: la cola y las clases de hoy siguen
+  en sus bloques.
+
+## Escaneo de ingreso
+
+El escaneo del mostrador es el de recepción, no una copia: `/administracion/ingreso` y
+`/recepcion/ingreso` dibujan el mismo `PantallaEscanearIngreso`, que envía el token del pase al
+servidor y deja el registro en `accesos_gimnasio`. El panel solo agrega la entrada.
+
+- El módulo `ingreso` se declara en el modelo con una sola capacidad, `registrar_ingreso`, así que
+  aparece en la navegación para recepción y para administración, y no para el coach. Nadie escribe
+  el enlace a mano: la barra lateral, las pestañas angostas y la guarda del armazón salen del mismo
+  modelo. En la barra de «Mi clase» aparece con las mismas reglas que el resto de los módulos del
+  panel: sólo si la cuenta pasa la guarda del panel y tiene la capacidad.
+- La ruta del panel está detrás de la guarda normal de módulos, igual que el resto: quien no tenga
+  `registrar_ingreso` ve «Acceso restringido» y vuelve a su primera pantalla.
+- El servidor no cambió: registrar un acceso sigue exigiendo `registrar_ingreso`, y la pantalla no
+  decide si el pase vale. La cámara es la misma de recepción, con su elección: el panel no agrega
+  cámara ni lector.
+
+### Elección de la cámara
+
+En la web no hay cámara trasera: el navegador abre la que tiene por defecto. La pantalla elige
+sola, con las reglas de `seleccionCamara`.
+
+- Con una sola cámara no se fija ninguna: la abre el sistema, igual que antes, y no hay selector.
+- Con varias, gana la cámara cuya etiqueta sugiere el teléfono o la capturadora externa (Android,
+  Phone, Pixel, Galaxy, Xiaomi, Moto, DroidCam, Iriun, USB, UVC, Cam Link, Webcam; sin distinguir
+  mayúsculas ni acentos). Si ninguna lo sugiere, se mantiene la cámara de la computadora. La
+  elección del operador se recuerda durante la sesión y manda sobre la automática.
+- Con más de una cámara aparece un selector compacto, con el nombre de cada una y cuál está en uso.
+  El operador puede cambiarla en el momento; el lector de pases sigue siendo el mismo.
+- Si la cámara elegida no arranca, se descarta y se vuelve a la última que funcionó, sin cortar el
+  escaneo ni el envío del pase.
+- Cuando no hay cámara se dice por qué, y no es el aviso de permiso: contexto no seguro, navegador
+  sin acceso a la cámara, lista de dispositivos ilegible o ninguna cámara conectada. El permiso se
+  sigue pidiendo como antes cuando el permiso es lo que falta, y el resultado del escaneo sigue
+  saliendo en el aviso flotante con su control **Escanear otro** junto al marco.
+- En el teléfono nativo nada de esto corre: se sigue pidiendo la cámara trasera y no hay selector.
+  La selección es un `deviceId` de la web, así que no hay WebUSB ni nada que dependa de la app del
+  teléfono, y el panel no cambia el servidor ni la base.
+
+`tests/escaneo-camara.test.mjs` cubre la elección, la detección de la falta de cámara y lo que se
+mantiene igual —lector, envío y pie del pase—; `tests/recepcion-feedback.test.mjs` sigue cubriendo
+el aviso flotante, la pausa del escáner y la composición compacta con la cámara elegida.
 
 ## Clases
 
@@ -556,12 +632,12 @@ restringido» con el aviso «Tu rol no habilita este módulo» y vuelve a su pri
 permitida, que es Hoy. El servidor sigue siendo la frontera: las pantallas bloqueadas ni siquiera
 llegan a consultar datos que no le corresponden.
 
-| Cuenta         | Puede abrir                            |
-| -------------- | -------------------------------------- |
-| Socio          | su app; el panel la devuelve al inicio |
-| Recepción      | Hoy, Membresías, Clases y Agenda       |
-| Coach          | su clase (`/mi-clase`)                 |
-| Administración | los siete módulos del panel            |
+| Cuenta         | Puede abrir                               |
+| -------------- | ----------------------------------------- |
+| Socio          | su app; el panel la devuelve al inicio    |
+| Recepción      | Hoy, Ingreso, Membresías, Clases y Agenda |
+| Coach          | su clase (`/mi-clase`)                    |
+| Administración | los ocho módulos del panel                |
 
 ## Uso del sistema de diseño
 

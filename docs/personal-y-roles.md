@@ -178,9 +178,24 @@ El recorrido completo, con cada prueba y su estado esperado, está en
 En el teléfono, una cuenta con rol `coach` entra directo a `/mi-clase`: ve solo las sesiones de
 hoy que dicta, elige una y escanea el pase del socio.
 
+El escáner solo se abre a la hora de la clase. Antes, la pantalla muestra cuándo empieza y no hay
+cámara; la habilitación llega sola cuando el reloj llega al inicio, y también se reevalúa al volver
+a la app y al elegir otra clase. No hay corte para cerrarlo: una clase ya terminada se sigue
+escaneando mientras la pantalla esté abierta.
+
+Cada lectura se anuncia en el aviso flotante de la aplicación, arriba y sin depender del scroll.
+El éxito dice «Asistencia registrada» con su ícono de check; el duplicado exacto del servidor
+—«La asistencia ya estaba registrada»— usa un aviso neutral, y cualquier otro rechazo se anuncia
+como error con el motivo que devolvió la base. Mientras el resultado está a la vista el escáner
+queda en pausa; al lado del marco de la cámara, «Escanear otro» vuelve a habilitar la lectura
+aunque el aviso ya se haya cerrado solo.
+
 El servidor decide con `registrar_asistencia_por_pase`:
 
 - Solo quien dicta la sesión puede marcar asistencia; otro coach recibe un rechazo.
+- Antes del inicio rechaza con «La clase todavía no comenzó», con el reloj del servidor: adelantar
+  el reloj del teléfono solo consigue ese rechazo. El intento temprano no consume el pase, no crea
+  reserva y no deja asistencia, así que el mismo pase sirve cuando la clase empieza.
 - El pase se valida y se consume: es de un solo uso y dura 5 minutos.
 - Con reserva, la asistencia se registra sobre esa reserva.
 - Sin reserva, se admite mientras queden cupos después de proteger las reservas vigentes dentro

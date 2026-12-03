@@ -5,7 +5,7 @@ import type { DestinoInicial } from '../../administracion/domain/destinoInicial.
 export type AccesoMiClase = { tipo: 'permitido' } | { tipo: 'redirigir'; destino: DestinoInicial };
 
 /** Rol que habilita la pantalla de escaneo del coach. */
-const ROL_COACH = 'coach';
+export const ROL_COACH = 'coach';
 
 /**
  * Decide si la cuenta puede abrir «Mi clase» y, si no, a dónde mandarla.

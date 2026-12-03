@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,13 +14,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
 import { Esqueleto } from '@/components/atoms/Esqueleto';
+import { useAvisos } from '@/components/organisms/AvisoFlotante';
 import { useCerrarSesion } from '@/features/autenticacion';
 import { colors, radii, spacing, typography } from '@/theme';
 
+import { demoraReevaluacion, resolverEscaner } from '../domain/horarioEscaner';
+import { resultadoDeAsistencia, resultadoDeRechazo } from '../domain/resultadoEscaneo';
+import type { ResultadoEscaneo } from '../domain/resultadoEscaneo';
 import { useMisSesionesDelDia, useRegistrarAsistencia } from '../hooks/useMiClase';
+import { ResultadoEscaneoMiClase } from './ResultadoEscaneoMiClase';
 
 /** Ancho a partir del cual las sesiones y el escáner se muestran en dos columnas. */
 const ANCHO_DOS_COLUMNAS = 900;
+
+/** Ancho por debajo del cual la cabecera y el contenido usan su composición compacta de teléfono. */
+const ANCHO_COMPACTO = 600;
 
 /** Formato de la hora de cada sesión. */
 const FORMATO_HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
@@ -32,10 +41,16 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-PE', {
 });
 
 type Estado =
-  | { tipo: 'listo' }
-  | { tipo: 'enviando' }
-  | { tipo: 'registrado'; conReserva: boolean; socioId: string }
-  | { tipo: 'rechazado'; mensaje: string };
+  { tipo: 'listo' } | { tipo: 'enviando' } | { tipo: 'resultado'; resultado: ResultadoEscaneo };
+
+/** Propiedades de la pantalla. */
+type PropiedadesPantallaMiClase = {
+  /**
+   * Dibuja el botón de salir en la cabecera. En web ancha la salida vive en el pie de la barra
+   * lateral, así que la pantalla no la repite; en móvil y en pantallas angostas sigue acá.
+   */
+  salirEnCabecera?: boolean;
+};
 
 /** Determina si una fecha ISO corresponde al día local actual. */
 function esHoy(fechaIso: string): boolean {
@@ -52,18 +67,26 @@ function esHoy(fechaIso: string): boolean {
  * Pantalla del coach para ver sus clases asignadas y marcar la asistencia.
  *
  * Muestra las clases asignadas al coach autenticado desde hoy en adelante. El coach elige su
- * clase y puede activar o desactivar la cámara para escanear el pase QR de los socios.
+ * clase y puede activar o desactivar la cámara para escanear el pase QR de los socios. El escáner
+ * solo se abre cuando llega la hora de la clase: antes no hay cámara, y se habilita solo al
+ * empezar, al volver a la app o al cambiar de clase. La base rechaza la asistencia temprana con su
+ * propio reloj, así que esta decisión no es la que autoriza: es la que evita abrir la cámara en
+ * vano.
  *
+ * @param props - Props de la pantalla.
+ * @param props.salirEnCabecera - Si la cabecera dibuja el botón de salir.
  * @returns La pantalla «Mi clase».
  */
-export function PantallaMiClase() {
+export function PantallaMiClase({ salirEnCabecera = true }: PropiedadesPantallaMiClase = {}) {
   const margenes = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
+  const compacto = width < ANCHO_COMPACTO;
   const [permiso, pedirPermiso] = useCameraPermissions();
   const sesiones = useMisSesionesDelDia();
   const registrar = useRegistrarAsistencia();
   const cerrarSesion = useCerrarSesion();
+  const { avisar } = useAvisos();
   const [sesionIdSeleccionada, setSesionIdSeleccionada] = useState<string | null>(null);
   const [camaraActiva, setCamaraActiva] = useState(false);
   const [solicitandoCamara, setSolicitandoCamara] = useState(false);
@@ -76,8 +99,45 @@ export function PantallaMiClase() {
     listaSesiones.find((sesion) => sesion.id === sesionIdSeleccionada) ?? listaSesiones[0] ?? null;
   const sesionId = sesionElegida?.id ?? null;
 
+  const [ahora, setAhora] = useState(() => new Date());
+  const estadoEscaner = resolverEscaner(sesionElegida, ahora);
+  const escanerAbierto = estadoEscaner.tipo === 'abierto';
+  const esperaMs = estadoEscaner.tipo === 'por_comenzar' ? estadoEscaner.esperaMs : null;
+
+  /** Sesión elegida en este instante: el diálogo de permisos puede volver con otra clase abierta. */
+  const sesionIdVigente = useRef<string | null>(null);
+
+  useEffect(() => {
+    sesionIdVigente.current = sesionId;
+  }, [sesionId]);
+
+  // La clase se abre sola cuando llega su hora, sin recargar la pantalla. Si falta demasiado para
+  // el inicio, el temporizador se corta en el máximo que admite `setTimeout` y la reevaluación
+  // queda a cargo del regreso desde segundo plano.
+  useEffect(() => {
+    if (esperaMs === null) {
+      return;
+    }
+
+    const temporizador = setTimeout(() => setAhora(new Date()), demoraReevaluacion(esperaMs));
+
+    return () => clearTimeout(temporizador);
+  }, [esperaMs]);
+
+  // Volver a la app también reevalúa: el temporizador de un celular en segundo plano no es
+  // confiable, y la clase pudo empezar mientras la pantalla estaba oculta.
+  useEffect(() => {
+    const suscripcion = AppState.addEventListener('change', (estadoApp) => {
+      if (estadoApp === 'active') {
+        setAhora(new Date());
+      }
+    });
+
+    return () => suscripcion.remove();
+  }, []);
+
   const alLeerCodigo = (token: string) => {
-    if (lecturaBloqueada.current || sesionId === null) {
+    if (lecturaBloqueada.current || sesionId === null || !escanerAbierto) {
       return;
     }
 
@@ -87,13 +147,18 @@ export function PantallaMiClase() {
     registrar.mutate(
       { sesionId, token },
       {
-        onSuccess: (resultado) =>
-          setEstado({
-            tipo: 'registrado',
-            conReserva: resultado.estado === 'con_reserva',
-            socioId: resultado.socioId,
-          }),
-        onError: (error) => setEstado({ tipo: 'rechazado', mensaje: error.message }),
+        onSuccess: (asistencia) => {
+          const resultado = resultadoDeAsistencia(asistencia);
+
+          setEstado({ tipo: 'resultado', resultado });
+          avisar(resultado.aviso);
+        },
+        onError: (error) => {
+          const resultado = resultadoDeRechazo(error.message);
+
+          setEstado({ tipo: 'resultado', resultado });
+          avisar(resultado.aviso);
+        },
       },
     );
   };
@@ -105,6 +170,8 @@ export function PantallaMiClase() {
 
   const activarCamara = async () => {
     setErrorCamara(null);
+    const sesionSolicitada = sesionId;
+
     if (permiso?.granted) {
       reiniciar();
       setCamaraActiva(true);
@@ -114,6 +181,13 @@ export function PantallaMiClase() {
     setSolicitandoCamara(true);
     try {
       const resultado = await pedirPermiso();
+
+      // El coach pudo cambiar de clase mientras el sistema mostraba su diálogo: la respuesta se
+      // aplica a la clase vigente al volver, no a la que abrió el diálogo.
+      if (sesionIdVigente.current !== sesionSolicitada) {
+        return;
+      }
+
       if (resultado.granted) {
         reiniciar();
         setCamaraActiva(true);
@@ -138,37 +212,54 @@ export function PantallaMiClase() {
     reiniciar();
   };
 
-  const leyendo = camaraActiva && estado.tipo === 'listo' && sesionId !== null;
+  const leyendo =
+    camaraActiva &&
+    permiso?.granted === true &&
+    escanerAbierto &&
+    estado.tipo === 'listo' &&
+    sesionId !== null;
 
   return (
     <ScrollView
       contentContainerStyle={[
         estilos.contenido,
-        { paddingTop: margenes.top + spacing.lg, paddingBottom: margenes.bottom + spacing.xl },
+        compacto && estilos.contenidoCompacto,
+        {
+          paddingTop: margenes.top + (compacto ? spacing.md : spacing.lg),
+          paddingBottom: margenes.bottom + (compacto ? spacing.lg : spacing.xl),
+        },
       ]}
       style={estilos.pantalla}
     >
-      <View style={estilos.cabeceraFila}>
-        <View style={estilos.cabecera}>
+      <View style={[estilos.cabeceraFila, compacto && estilos.cabeceraFilaCompacta]}>
+        <View style={[estilos.cabecera, compacto && estilos.cabeceraCompacta]}>
           <Text style={estilos.etiqueta}>Coach</Text>
           <Text accessibilityRole="header" style={estilos.titulo}>
             Mi clase
           </Text>
-          <Text style={estilos.entradilla}>
-            Revisá tus clases asignadas y activá tu cámara para escanear la asistencia.
-          </Text>
+          {compacto ? null : (
+            <Text style={estilos.entradilla}>
+              Revisá tus clases asignadas y escaneá la asistencia desde que empieza la clase.
+            </Text>
+          )}
         </View>
-        <Pressable
-          accessibilityLabel="Cerrar sesión"
-          accessibilityRole="button"
-          disabled={cerrarSesion.isPending}
-          onPress={() => cerrarSesion.mutate()}
-          style={({ pressed }) => [estilos.botonSalir, pressed && estilos.botonPresionado]}
-        >
-          <Text style={estilos.textoSalir}>
-            {cerrarSesion.isPending ? 'Saliendo…' : 'Cerrar sesión'}
-          </Text>
-        </Pressable>
+        {salirEnCabecera ? (
+          <Pressable
+            accessibilityLabel="Cerrar sesión"
+            accessibilityRole="button"
+            disabled={cerrarSesion.isPending}
+            onPress={() => cerrarSesion.mutate()}
+            style={({ pressed }) => [
+              estilos.botonSalir,
+              compacto && estilos.botonSalirCompacto,
+              pressed && estilos.botonPresionado,
+            ]}
+          >
+            <Text style={estilos.textoSalir}>
+              {cerrarSesion.isPending ? 'Saliendo…' : 'Cerrar sesión'}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {sesiones.isPending ? (
@@ -200,7 +291,7 @@ export function PantallaMiClase() {
       {listaSesiones.length > 0 ? (
         <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
           <View style={[estilos.grupo, dosColumnas && estilos.columnaSesiones]}>
-            <View style={estilos.filaTituloGrupo}>
+            <View style={[estilos.filaTituloGrupo, compacto && estilos.filaTituloGrupoCompacta]}>
               <Text style={estilos.etiquetaCampo}>Tus clases asignadas</Text>
               <Text style={estilos.contadorClases}>
                 {listaSesiones.length}{' '}
@@ -221,9 +312,14 @@ export function PantallaMiClase() {
                   key={sesion.id}
                   onPress={() => {
                     reiniciar();
+                    setAhora(new Date());
                     setSesionIdSeleccionada(sesion.id);
                   }}
-                  style={[estilos.sesion, activa && estilos.sesionActiva]}
+                  style={[
+                    estilos.sesion,
+                    compacto && estilos.sesionCompacta,
+                    activa && estilos.sesionActiva,
+                  ]}
                 >
                   <View style={estilos.sesionPrincipal}>
                     <View style={estilos.filaNombreBadge}>
@@ -250,7 +346,7 @@ export function PantallaMiClase() {
                 Escáner de asistencia · {sesionElegida.claseNombre}
               </Text>
               <View style={estilos.marco}>
-                {camaraActiva && permiso?.granted ? (
+                {escanerAbierto && camaraActiva && permiso?.granted ? (
                   <CameraView
                     barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
                     facing="back"
@@ -258,8 +354,21 @@ export function PantallaMiClase() {
                     style={StyleSheet.absoluteFill}
                   />
                 ) : (
-                  <View style={estilos.avisoCamara}>
-                    {solicitandoCamara ? (
+                  <View style={[estilos.avisoCamara, compacto && estilos.avisoCamaraCompacto]}>
+                    {!escanerAbierto ? (
+                      <>
+                        <Text style={estilos.avisoTitulo}>Escáner cerrado hasta el inicio</Text>
+                        <Text style={estilos.avisoTexto}>
+                          {`${sesionElegida.claseNombre} empieza a las ${FORMATO_HORA.format(
+                            new Date(sesionElegida.inicio),
+                          )}. ${
+                            camaraActiva
+                              ? 'La cámara se habilita sola a esa hora.'
+                              : 'Podés activar la cámara desde esa hora.'
+                          }`}
+                        </Text>
+                      </>
+                    ) : solicitandoCamara ? (
                       <ActivityIndicator color={colors.text} />
                     ) : (
                       <>
@@ -281,7 +390,17 @@ export function PantallaMiClase() {
                 )}
               </View>
 
-              {camaraActiva && permiso?.granted ? (
+              {estado.tipo === 'enviando' ? (
+                <Text accessibilityLiveRegion="polite" style={estilos.estadoEscaner}>
+                  Registrando asistencia…
+                </Text>
+              ) : null}
+
+              {estado.tipo === 'resultado' ? (
+                <ResultadoEscaneoMiClase alEscanearOtro={reiniciar} resultado={estado.resultado} />
+              ) : null}
+
+              {escanerAbierto && camaraActiva && permiso?.granted ? (
                 <View style={estilos.controlesCamara}>
                   <Boton
                     alPresionar={desactivarCamara}
@@ -292,36 +411,6 @@ export function PantallaMiClase() {
               ) : null}
             </View>
           ) : null}
-        </View>
-      ) : null}
-
-      {estado.tipo === 'enviando' ? (
-        <Text accessibilityLiveRegion="polite" style={estilos.metaSesion}>
-          Registrando asistencia…
-        </Text>
-      ) : null}
-
-      {estado.tipo === 'registrado' ? (
-        <View accessibilityLiveRegion="polite" style={[estilos.resultado, estilos.resultadoExito]}>
-          <Text style={estilos.tituloResultado}>Asistencia registrada</Text>
-          <Text style={estilos.metaSesion}>
-            {estado.conReserva
-              ? 'El socio llegó con reserva.'
-              : 'El socio entró por cupo disponible.'}
-          </Text>
-          <Text style={estilos.detalleError}>Socio {estado.socioId.slice(0, 8)}</Text>
-          <Boton alPresionar={reiniciar} titulo="Escanear otro" variante="secundario" />
-        </View>
-      ) : null}
-
-      {estado.tipo === 'rechazado' ? (
-        <View
-          accessibilityLiveRegion="polite"
-          style={[estilos.resultado, estilos.resultadoRechazo]}
-        >
-          <Text style={[estilos.tituloResultado, estilos.textoRechazo]}>No se registró</Text>
-          <Text style={estilos.metaSesion}>{estado.mensaje}</Text>
-          <Boton alPresionar={reiniciar} titulo="Escanear otro" variante="secundario" />
         </View>
       ) : null}
 
@@ -344,6 +433,10 @@ const estilos = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     width: '100%',
   },
+  contenidoCompacto: {
+    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+  },
   cabeceraFila: {
     alignItems: 'flex-start',
     flexDirection: 'row',
@@ -351,18 +444,31 @@ const estilos = StyleSheet.create({
     gap: spacing.md,
     justifyContent: 'space-between',
   },
+  cabeceraFilaCompacta: {
+    gap: spacing.sm,
+  },
   cabecera: {
     flex: 1,
     gap: spacing.xs,
     minWidth: 220,
   },
+  // En el teléfono la cabecera ocupa su propia fila y la salida baja completa debajo: el título
+  // nunca comparte ancho con el botón y la muesca no recorta nada.
+  cabeceraCompacta: {
+    flexBasis: '100%',
+    minWidth: 0,
+  },
   botonSalir: {
+    alignItems: 'center',
     borderColor: colors.border,
     borderRadius: radii.md,
     borderWidth: 1,
     justifyContent: 'center',
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: spacing.md,
+  },
+  botonSalirCompacto: {
+    flexBasis: '100%',
   },
   botonPresionado: {
     opacity: 0.75,
@@ -410,6 +516,10 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
+  filaTituloGrupoCompacta: {
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
   etiquetaCampo: {
     ...typography.label,
     color: colors.textSecondary,
@@ -429,6 +539,10 @@ const estilos = StyleSheet.create({
     minHeight: 68,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  sesionCompacta: {
+    gap: spacing.sm,
+    paddingHorizontal: spacing.smPlus,
   },
   sesionActiva: {
     backgroundColor: colors.surfaceRaised,
@@ -474,6 +588,7 @@ const estilos = StyleSheet.create({
   hora: {
     ...typography.body,
     color: colors.textSecondary,
+    flexShrink: 0,
     fontVariant: ['tabular-nums'],
   },
   marco: {
@@ -499,6 +614,14 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
   },
+  avisoCamaraCompacto: {
+    paddingHorizontal: spacing.md,
+  },
+  estadoEscaner: {
+    ...typography.label,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
   avisoTitulo: {
     ...typography.subtitle,
     color: colors.text,
@@ -508,27 +631,6 @@ const estilos = StyleSheet.create({
     ...typography.body,
     color: colors.textMuted,
     textAlign: 'center',
-  },
-  resultado: {
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    gap: spacing.xs,
-    padding: spacing.lg,
-  },
-  resultadoExito: {
-    backgroundColor: colors.successChip,
-    borderColor: colors.success,
-  },
-  resultadoRechazo: {
-    backgroundColor: colors.surface,
-    borderColor: colors.danger,
-  },
-  tituloResultado: {
-    ...typography.subtitle,
-    color: colors.text,
-  },
-  textoRechazo: {
-    color: colors.danger,
   },
   errorGeneral: {
     ...typography.body,

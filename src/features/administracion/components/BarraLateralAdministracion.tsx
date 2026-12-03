@@ -1,17 +1,41 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { usePathname, useRouter } from 'expo-router';
+import { usePathname, useRouter, type Href } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
 import { PieDeCuenta } from '@/components/organisms/PieDeCuenta';
 
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
 import { ICONOS_MODULO } from '@/features/administracion/components/iconosModulo';
-import { modulosDelPanelConCapacidades } from '@/features/administracion/domain/capacidades';
+import {
+  modulosDelPanelConCapacidades,
+  type ModuloPanel,
+} from '@/features/administracion/domain/capacidades';
 import { useCapacidadesPropias } from '@/features/administracion/hooks/useCapacidadesPropias';
 import { colors, radii, spacing, typography } from '@/theme';
 
 /** Ancho fijo de la barra lateral en escritorio. */
 const ANCHO_BARRA = 232;
+
+/** Fila de navegación de la barra lateral. */
+type EnlaceBarraLateral = {
+  /** Módulo del panel cuyo trazo dibuja la fila. */
+  id: ModuloPanel;
+  /** Etiqueta visible. */
+  etiqueta: string;
+  /** Ruta de expo-router a la que navega. */
+  ruta: string;
+};
+
+/** Propiedades de la barra lateral. */
+type PropiedadesBarraLateral = {
+  /**
+   * Enlaces que dibuja la barra. Sin esta prop se usan los módulos que habilitan las
+   * capacidades de la cuenta, que es lo que ve el panel de gestión.
+   */
+  enlaces?: readonly EnlaceBarraLateral[];
+  /** Título del grupo de navegación; por defecto, el del panel. */
+  grupo?: string;
+};
 
 /**
  * Barra lateral del panel de administración.
@@ -24,15 +48,25 @@ const ANCHO_BARRA = 232;
  * sin foto: el panel no tiene pantalla de perfil ni avatar de cuenta, así que solo lleva la
  * identidad del personal y el icono de salida.
  *
+ * La barra también viste la pantalla de «Mi clase» del coach. Ahí recibe sus enlaces por props
+ * —los módulos del panel que permitan sus capacidades y su clase— para que las dos superficies
+ * compartan la misma navegación sin que el coach vea módulos que no puede abrir.
+ *
+ * @param props - Props de la barra.
+ * @param props.enlaces - Enlaces a dibujar; por defecto, los módulos que habilitan las capacidades.
+ * @param props.grupo - Título del grupo de navegación.
  * @returns La barra lateral del panel.
  */
-export function BarraLateralAdministracion() {
+export function BarraLateralAdministracion({
+  enlaces,
+  grupo = 'Administración',
+}: PropiedadesBarraLateral = {}) {
   const rutaActual = usePathname();
   const navegacion = useRouter();
   const { data: usuario } = useUsuarioActual();
   const { capacidades } = useCapacidadesPropias();
   const cerrarSesion = useCerrarSesion();
-  const modulos = modulosDelPanelConCapacidades(capacidades);
+  const modulos = enlaces ?? modulosDelPanelConCapacidades(capacidades);
 
   return (
     <View style={estilos.barra}>
@@ -48,7 +82,7 @@ export function BarraLateralAdministracion() {
       </View>
 
       <ScrollView contentContainerStyle={estilos.navegacion} style={estilos.desplazable}>
-        <Text style={estilos.grupo}>Administración</Text>
+        <Text style={estilos.grupo}>{grupo}</Text>
 
         {modulos.map((enlace) => {
           const activo = rutaActual.startsWith(enlace.ruta);
@@ -59,7 +93,7 @@ export function BarraLateralAdministracion() {
               accessibilityRole="link"
               accessibilityState={{ selected: activo }}
               key={enlace.ruta}
-              onPress={() => navegacion.push(enlace.ruta)}
+              onPress={() => navegacion.push(enlace.ruta as Href)}
               style={[estilos.enlace, activo && estilos.enlaceActivo]}
             >
               <View

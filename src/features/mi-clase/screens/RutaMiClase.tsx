@@ -6,7 +6,7 @@ import { useRolesPersonales } from '@/features/administracion/hooks/useRolesPers
 import { colors, spacing, typography } from '@/theme';
 
 import { resolverAccesoMiClase } from '../domain/accesoMiClase';
-import { PantallaMiClase } from './PantallaMiClase';
+import { MarcoMiClaseWeb } from './MarcoMiClaseWeb';
 
 /**
  * Entrada a «Mi clase» con la guarda de rol del coach.
@@ -16,6 +16,9 @@ import { PantallaMiClase } from './PantallaMiClase';
  * nada que importe: ni la lista de sesiones ni la cámara. Una cuenta sin el rol `coach` vuelve
  * a su propio inicio mediante `calcularDestinoInicial`, y la base sigue siendo la que rechaza
  * la asistencia, porque esta guarda decide qué se muestra, no qué se permite.
+ *
+ * Con el acceso permitido, el coach ve su pantalla dentro del mismo armazón del panel: en web
+ * ancha lleva la barra lateral, y en móvil y pantallas angostas conserva su cabecera.
  *
  * @returns La pantalla del coach, o una redirección si la cuenta no es coach.
  */
@@ -47,7 +50,7 @@ export function RutaMiClase() {
     );
   }
 
-  return <PantallaMiClase />;
+  return <MarcoMiClaseWeb roles={roles} />;
 }
 
 /** Estado de espera mientras se resuelven la sesión y los roles. */
