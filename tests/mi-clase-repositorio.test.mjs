@@ -91,4 +91,3 @@ test('registrar invoca registrar_asistencia_por_pase con la sesión y el token e
     estado: 'con_reserva',
   });
 });
-
