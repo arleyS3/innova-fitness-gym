@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
   useWindowDimensions,
@@ -13,20 +13,30 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
+import { BotonIcono } from '@/components/atoms/BotonIcono';
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { colors, radii, spacing, typography } from '@/theme';
 
 import { Campo } from '../components/Campo';
 import type { Clase, IntensidadClase } from '../domain/Clase';
+import { codigoDesdeNombre } from '../domain/codigos';
 import type { CampoClase } from '../domain/validacionClase';
-import { validarClase } from '../domain/validacionClase';
+import { kcalPorIntensidad, validarClase } from '../domain/validacionClase';
 import { useClasesAdministracion, useGuardarClase } from '../hooks/useClasesAdministracion';
 import { useSubirPortadaClase } from '../hooks/useSubirPortadaClase';
 
-/** Ancho a partir del cual el panel muestra la lista y el formulario en dos columnas. */
-const ANCHO_DOS_COLUMNAS = 900;
+/** Ancho a partir del cual la tabla muestra todas sus columnas. */
+const ANCHO_TABLA = 820;
 
+/** Intensidades ofrecidas y su etiqueta visible. */
+const INTENSIDADES: { valor: IntensidadClase; etiqueta: string }[] = [
+  { valor: 'baja', etiqueta: 'Suave' },
+  { valor: 'media', etiqueta: 'Media' },
+  { valor: 'alta', etiqueta: 'Alta' },
+];
+
+/** Valores del formulario mientras se escribe. */
 type Formulario = {
-  codigo: string;
   nombre: string;
   descripcion: string;
   intensidad: string;
@@ -36,7 +46,6 @@ type Formulario = {
 };
 
 const FORMULARIO_VACIO: Formulario = {
-  codigo: '',
   nombre: '',
   descripcion: '',
   intensidad: '',
@@ -45,28 +54,43 @@ const FORMULARIO_VACIO: Formulario = {
   imagenUrl: null,
 };
 
-const INTENSIDADES: IntensidadClase[] = ['baja', 'media', 'alta'];
+/** Pista del campo de calorías: el valor que se va a usar si se deja vacío. */
+function placeholderKcal(intensidad: string): string {
+  const sugeridas = kcalPorIntensidad(intensidad);
+
+  return sugeridas === null ? '450' : String(sugeridas);
+}
+
+/** Texto legible de la intensidad de una clase. */
+function etiquetaIntensidad(intensidad: IntensidadClase | null): string {
+  return INTENSIDADES.find((opcion) => opcion.valor === intensidad)?.etiqueta ?? 'Sin definir';
+}
 
 /**
- * Panel de administración del catálogo de clases.
+ * Catálogo de clases del panel.
  *
- * Lista el catálogo completo y permite crear o editar una clase en el mismo lugar. La
- * validación local repite las restricciones de la base para mostrar el error junto al
- * campo; el servidor vuelve a comprobarlas y también exige el rol `admin`.
+ * La tabla muestra el estado de cada clase y la edición se abre sobre la fila elegida, sin
+ * pantallas ni diálogos extra. El código y las calorías no se piden: se derivan del nombre y de
+ * la intensidad. La validación local replica las restricciones de la base y el servidor vuelve
+ * a comprobarlas.
  *
  * @returns La pantalla de clases del panel administrativo.
  */
 export function PantallaClasesAdministracion() {
   const margenes = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const dosColumnas = width >= ANCHO_DOS_COLUMNAS;
+  const tablaCompleta = width >= ANCHO_TABLA;
   const catalogo = useClasesAdministracion();
   const guardar = useGuardarClase();
+  const subirPortada = useSubirPortadaClase();
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [idEdicion, setIdEdicion] = useState<string | null>(null);
   const [errores, setErrores] = useState<Partial<Record<CampoClase, string>>>({});
   const [aviso, setAviso] = useState<string | null>(null);
-  const subirPortada = useSubirPortadaClase();
+
+  const clases = catalogo.data ?? [];
+  const activas = clases.filter((clase) => clase.activa).length;
+  const conPortada = clases.filter((clase) => clase.imagenUrl !== null).length;
 
   const abrirNueva = () => {
     setFormulario(FORMULARIO_VACIO);
@@ -77,7 +101,6 @@ export function PantallaClasesAdministracion() {
 
   const abrirEdicion = (clase: Clase) => {
     setFormulario({
-      codigo: clase.codigo,
       nombre: clase.nombre,
       descripcion: clase.descripcion,
       intensidad: clase.intensidad ?? '',
@@ -92,10 +115,19 @@ export function PantallaClasesAdministracion() {
 
   const cerrarFormulario = () => {
     setFormulario(null);
+    setIdEdicion(null);
     setErrores({});
   };
 
+  const actualizarCampo = <C extends keyof Formulario>(campo: C, valor: Formulario[C]) => {
+    setFormulario((actual) => (actual === null ? actual : { ...actual, [campo]: valor }));
+  };
+
   const elegirPortada = async () => {
+    if (formulario === null) {
+      return;
+    }
+
     const permiso = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
     if (!permiso.granted) {
@@ -117,14 +149,10 @@ export function PantallaClasesAdministracion() {
 
     const url = await subirPortada.mutateAsync({
       archivo: { mimeType: archivo.mimeType, nombre: archivo.fileName, uri: archivo.uri },
-      codigo: formulario?.codigo ?? '',
+      codigo: codigoDesdeNombre(formulario.nombre),
     });
 
     actualizarCampo('imagenUrl', url);
-  };
-
-  const actualizarCampo = <C extends keyof Formulario>(campo: C, valor: Formulario[C]) => {
-    setFormulario((actual) => (actual === null ? actual : { ...actual, [campo]: valor }));
   };
 
   const enviar = () => {
@@ -132,7 +160,10 @@ export function PantallaClasesAdministracion() {
       return;
     }
 
-    const validacion = validarClase(formulario);
+    const validacion = validarClase({
+      ...formulario,
+      codigo: idEdicion ? clases.find((clase) => clase.id === idEdicion)?.codigo : undefined,
+    });
 
     if (!validacion.valido) {
       setErrores(validacion.errores);
@@ -151,11 +182,130 @@ export function PantallaClasesAdministracion() {
     );
   };
 
+  const editor = formulario ? (
+    <View style={estilos.editor}>
+      <View style={estilos.editorCabecera}>
+        <Text style={estilos.editorTitulo}>{idEdicion ? 'Editar clase' : 'Nueva clase'}</Text>
+        <Text style={estilos.editorMeta}>
+          El código y las calorías se calculan solos; podés cambiarlas si hace falta.
+        </Text>
+      </View>
+
+      <View style={estilos.campos}>
+        <View style={estilos.campoDoble}>
+          <Campo
+            error={errores.nombre}
+            etiqueta="Nombre"
+            onChangeText={(texto) => actualizarCampo('nombre', texto)}
+            placeholder="Cross funcional"
+            value={formulario.nombre}
+          />
+        </View>
+
+        <View style={estilos.campo}>
+          <Text style={estilos.etiquetaCampo}>Intensidad</Text>
+          <View style={estilos.chips}>
+            {INTENSIDADES.map((opcion) => {
+              const activa = formulario.intensidad === opcion.valor;
+
+              return (
+                <Pressable
+                  accessibilityLabel={`Intensidad ${opcion.etiqueta}`}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: activa }}
+                  key={opcion.valor}
+                  onPress={() => actualizarCampo('intensidad', opcion.valor)}
+                  style={[estilos.chip, activa && estilos.chipActivo]}
+                >
+                  <Text style={[estilos.chipTexto, activa && estilos.chipTextoActivo]}>
+                    {opcion.etiqueta}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={estilos.campo}>
+          <Text style={estilos.etiquetaCampo}>Calorías</Text>
+          <View style={estilos.valorCalculado}>
+            <Text style={estilos.valorCifra}>{placeholderKcal(formulario.intensidad)}</Text>
+            <Text style={estilos.valorNota}>calculado</Text>
+          </View>
+        </View>
+
+        <View style={estilos.campoDoble}>
+          <Campo
+            error={errores.descripcion}
+            etiqueta="Descripción"
+            multiline
+            onChangeText={(texto) => actualizarCampo('descripcion', texto)}
+            placeholder="Circuitos de fuerza y cardio"
+            value={formulario.descripcion}
+          />
+        </View>
+
+        <View style={estilos.campoDoble}>
+          <Text style={estilos.etiquetaCampo}>Portada</Text>
+          <View style={estilos.portada}>
+            {formulario.imagenUrl ? (
+              <Image
+                accessibilityIgnoresInvertColors
+                source={{ uri: formulario.imagenUrl }}
+                style={estilos.miniatura}
+              />
+            ) : (
+              <View style={estilos.miniaturaVacia} />
+            )}
+            <View style={estilos.portadaTexto}>
+              <Text style={estilos.portadaTitulo}>
+                {formulario.imagenUrl ? 'Portada cargada' : 'Sin portada'}
+              </Text>
+              <Text style={estilos.portadaNota}>Se recorta sola a la tarjeta de la app</Text>
+            </View>
+            <Boton
+              alPresionar={() => void elegirPortada()}
+              titulo={formulario.imagenUrl ? 'Cambiar' : 'Subir'}
+              variante="secundario"
+            />
+          </View>
+        </View>
+
+        <View style={estilos.campoDoble}>
+          <View style={estilos.interruptorFila}>
+            <Text style={estilos.interruptorTexto}>
+              {formulario.activa ? 'Se ofrece a los socios' : 'Guardada como borrador'}
+            </Text>
+            <Switch
+              accessibilityLabel="Clase activa"
+              onValueChange={(valor) => actualizarCampo('activa', valor)}
+              thumbColor={colors.text}
+              trackColor={{ false: colors.surfaceOverlay, true: colors.selection }}
+              value={formulario.activa}
+            />
+          </View>
+        </View>
+      </View>
+
+      <View style={estilos.editorPie}>
+        <Text style={estilos.editorNota}>Los cambios valen para las sesiones futuras.</Text>
+        <View style={estilos.botones}>
+          <Boton alPresionar={cerrarFormulario} titulo="Descartar" variante="secundario" />
+          <Boton
+            alPresionar={enviar}
+            deshabilitado={guardar.isPending}
+            titulo={guardar.isPending ? 'Guardando…' : 'Guardar cambios'}
+          />
+        </View>
+      </View>
+    </View>
+  ) : null;
+
   return (
     <ScrollView
       contentContainerStyle={[
         estilos.contenido,
-        { paddingTop: margenes.top + spacing.lg, paddingBottom: margenes.bottom + spacing.xl },
+        { paddingBottom: margenes.bottom + spacing.xl, paddingTop: margenes.top + spacing.lg },
       ]}
       style={estilos.pantalla}
     >
@@ -166,7 +316,7 @@ export function PantallaClasesAdministracion() {
             Clases
           </Text>
           <Text style={estilos.entradilla}>
-            Catálogo de clases del gimnasio. Los horarios y la asistencia se gestionan aparte.
+            Catálogo de clases del gimnasio. Los horarios y la asistencia se gestionan en Agenda.
           </Text>
         </View>
         <Boton etiquetaAccesible="Crear una clase" alPresionar={abrirNueva} titulo="Nueva clase" />
@@ -178,209 +328,108 @@ export function PantallaClasesAdministracion() {
         </Text>
       ) : null}
 
-      {guardar.error ? (
-        <Text accessibilityLiveRegion="polite" style={estilos.errorGeneral}>
-          No se pudo guardar: {guardar.error.message}
-        </Text>
+      {catalogo.error ? (
+        <View style={estilos.bloqueError}>
+          <Text style={estilos.textoError}>{catalogo.error.message}</Text>
+          <Boton
+            alPresionar={() => void catalogo.refetch()}
+            titulo="Reintentar"
+            variante="secundario"
+          />
+        </View>
       ) : null}
 
-      <View style={[estilos.cuerpo, dosColumnas && estilos.cuerpoAncho]}>
-        <View style={estilos.columnaLista}>
-          <View style={estilos.filaSecundaria}>
-            <Text style={estilos.subtitulo}>Catálogo</Text>
-            <Text style={estilos.contador}>
-              {catalogo.data ? `${catalogo.data.length} clases` : ''}
-            </Text>
-          </View>
+      <View style={estilos.banda}>
+        <View style={estilos.bandaCelda}>
+          <Text style={estilos.etiqueta}>En el catálogo</Text>
+          <Text style={estilos.bandaCifra}>{clases.length}</Text>
+          <Text style={estilos.bandaNota}>{activas} activas</Text>
+        </View>
+        <View style={estilos.bandaCelda}>
+          <Text style={estilos.etiqueta}>Borradores</Text>
+          <Text style={estilos.bandaCifra}>{clases.length - activas}</Text>
+          <Text style={estilos.bandaNota}>no se ofrecen a los socios</Text>
+        </View>
+        <View style={estilos.bandaCelda}>
+          <Text style={estilos.etiqueta}>Con portada</Text>
+          <Text style={estilos.bandaCifra}>{conPortada}</Text>
+          <Text style={estilos.bandaNota}>de {clases.length}</Text>
+        </View>
+      </View>
 
-          {catalogo.isPending ? (
-            <ActivityIndicator accessibilityLabel="Cargando clases" color={colors.text} />
+      {formulario && idEdicion === null ? editor : null}
+
+      <View style={estilos.tabla}>
+        <View style={[estilos.fila, estilos.filaCabecera]}>
+          <Text style={[estilos.celdaCabecera, estilos.colClase]}>Clase</Text>
+          {tablaCompleta ? (
+            <Text style={[estilos.celdaCabecera, estilos.colIntensidad]}>Intensidad</Text>
           ) : null}
-
-          {catalogo.error ? (
-            <View style={estilos.bloqueError}>
-              <Text style={estilos.errorGeneral}>No se pudo leer el catálogo</Text>
-              <Text style={estilos.detalleError}>{catalogo.error.message}</Text>
-              <Boton
-                alPresionar={() => void catalogo.refetch()}
-                titulo="Reintentar"
-                variante="secundario"
-              />
-            </View>
+          {tablaCompleta ? (
+            <Text style={[estilos.celdaCabecera, estilos.colKcal]}>Calorías</Text>
           ) : null}
-
-          {catalogo.data?.length === 0 ? (
-            <Text style={estilos.vacio}>Todavía no hay clases. Creá la primera.</Text>
-          ) : null}
-
-          {catalogo.data?.map((clase) => (
-            <Pressable
-              accessibilityLabel={`Editar ${clase.nombre}`}
-              accessibilityRole="button"
-              key={clase.id}
-              onPress={() => abrirEdicion(clase)}
-              style={({ pressed }) => [estilos.fila, pressed && estilos.filaPresionada]}
-            >
-              <View style={estilos.filaPrincipal}>
-                <Text style={estilos.nombreClase}>{clase.nombre}</Text>
-                <Text style={estilos.metaClase}>
-                  {clase.codigo}
-                  {clase.intensidad ? ` · ${clase.intensidad}` : ''}
-                  {clase.kcalEstimadas === null ? '' : ` · ${clase.kcalEstimadas} kcal`}
-                </Text>
-              </View>
-              <Text style={clase.activa ? estilos.estadoActiva : estilos.estadoInactiva}>
-                {clase.activa ? 'Activa' : 'Inactiva'}
-              </Text>
-            </Pressable>
-          ))}
+          <Text style={[estilos.celdaCabecera, estilos.colEstado]}>Estado</Text>
+          <Text style={[estilos.celdaCabecera, estilos.colAccion]}> </Text>
         </View>
 
-        {formulario ? (
-          <View style={estilos.columnaFormulario}>
-            <Text style={estilos.subtitulo}>{idEdicion ? 'Editar clase' : 'Nueva clase'}</Text>
-
-            <View style={estilos.portada}>
-              {formulario.imagenUrl ? (
-                <Image
-                  accessibilityLabel="Portada de la clase"
-                  resizeMode="cover"
-                  source={{ uri: formulario.imagenUrl }}
-                  style={estilos.portadaImagen}
-                />
-              ) : (
-                <View style={estilos.portadaVacia}>
-                  <Text style={estilos.portadaVaciaTexto}>Sin portada</Text>
-                </View>
-              )}
-
-              <View style={estilos.portadaAcciones}>
-                <Boton
-                  alPresionar={() => void elegirPortada()}
-                  cargando={subirPortada.isPending}
-                  estilo={estilos.accionPortada}
-                  etiquetaAccesible="Subir la portada de la clase"
-                  titulo={formulario.imagenUrl ? 'Cambiar portada' : 'Subir portada'}
-                  variante="secundario"
-                />
-                {formulario.imagenUrl ? (
-                  <Boton
-                    alPresionar={() => actualizarCampo('imagenUrl', null)}
-                    etiquetaAccesible="Quitar la portada"
-                    titulo="Quitar"
-                    variante="secundario"
-                  />
-                ) : null}
-              </View>
-
-              {subirPortada.error ? (
-                <Text style={estilos.errorGeneral}>
-                  No se pudo subir la portada: {subirPortada.error.message}
-                </Text>
-              ) : null}
-            </View>
-
-            <Campo
-              error={errores.nombre}
-              etiqueta="Nombre"
-              onChangeText={(texto) => actualizarCampo('nombre', texto)}
-              placeholder="Cross funcional"
-              value={formulario.nombre}
-            />
-
-            <Campo
-              autoCapitalize="characters"
-              error={errores.codigo}
-              etiqueta="Código"
-              onChangeText={(texto) => actualizarCampo('codigo', texto)}
-              placeholder="CROSS"
-              value={formulario.codigo}
-            />
-
-            <Campo
-              error={errores.descripcion}
-              etiqueta="Descripción"
-              multiline
-              onChangeText={(texto) => actualizarCampo('descripcion', texto)}
-              placeholder="Circuitos de fuerza y cardio"
-              value={formulario.descripcion}
-            />
-
-            <View style={estilos.grupo}>
-              <Text style={estilos.etiquetaCampo}>Intensidad</Text>
-              <View style={estilos.opciones}>
-                {INTENSIDADES.map((intensidad) => {
-                  const activa = formulario.intensidad === intensidad;
-
-                  return (
-                    <Pressable
-                      accessibilityLabel={`Intensidad ${intensidad}`}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: activa }}
-                      key={intensidad}
-                      onPress={() => actualizarCampo('intensidad', activa ? '' : intensidad)}
-                      style={[estilos.opcion, activa && estilos.opcionActiva]}
-                    >
-                      <Text style={[estilos.textoOpcion, activa && estilos.textoOpcionActiva]}>
-                        {intensidad}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              {errores.intensidad ? (
-                <Text style={estilos.errorCampo}>{errores.intensidad}</Text>
-              ) : null}
-            </View>
-
-            <Campo
-              error={errores.kcalEstimadas}
-              etiqueta="Calorías estimadas"
-              keyboardType="number-pad"
-              onChangeText={(texto) => actualizarCampo('kcalEstimadas', texto)}
-              placeholder="450"
-              value={formulario.kcalEstimadas}
-            />
-
-            <Pressable
-              accessibilityLabel="La clase está activa"
-              accessibilityRole="switch"
-              accessibilityState={{ checked: formulario.activa }}
-              onPress={() => actualizarCampo('activa', !formulario.activa)}
-              style={estilos.interruptor}
-            >
-              <View style={[estilos.casilla, formulario.activa && estilos.casillaMarcada]}>
-                {formulario.activa ? <Text style={estilos.tilde}>✓</Text> : null}
-              </View>
-              <Text style={estilos.textoInterruptor}>Disponible para los socios</Text>
-            </Pressable>
-
-            <View style={estilos.acciones}>
-              <Boton
-                alPresionar={enviar}
-                cargando={guardar.isPending}
-                etiquetaAccesible="Guardar clase"
-                estilo={estilos.accionPrincipal}
-                titulo="Guardar"
-              />
-              <Boton alPresionar={cerrarFormulario} titulo="Cancelar" variante="secundario" />
-            </View>
-          </View>
+        {catalogo.isPending ? (
+          <Esqueleto altoFila={56} etiqueta="Cargando clases" filas={5} />
         ) : null}
+
+        {!catalogo.isPending && clases.length === 0 ? (
+          <Text style={estilos.vacio}>Todavía no hay clases. Creá la primera.</Text>
+        ) : null}
+
+        {clases.map((clase) => {
+          const enEdicion = clase.id === idEdicion;
+
+          return (
+            <View key={clase.id}>
+              <View style={[estilos.fila, enEdicion && estilos.filaActiva]}>
+                <View style={estilos.colClase}>
+                  <Text style={estilos.claseNombre}>{clase.nombre}</Text>
+                  <Text style={estilos.claseDetalle}>
+                    {clase.descripcion.length > 0 ? clase.descripcion : 'Sin descripción'}
+                  </Text>
+                </View>
+                {tablaCompleta ? (
+                  <Text style={[estilos.celda, estilos.colIntensidad]}>
+                    {etiquetaIntensidad(clase.intensidad)}
+                  </Text>
+                ) : null}
+                {tablaCompleta ? (
+                  <Text style={[estilos.celda, estilos.colKcal]}>
+                    {clase.kcalEstimadas === null ? '—' : `${clase.kcalEstimadas} kcal`}
+                  </Text>
+                ) : null}
+                <View style={estilos.colEstado}>
+                  <Text style={clase.activa ? estilos.estadoActiva : estilos.estadoBorrador}>
+                    {clase.activa ? 'Activa' : 'Borrador'}
+                  </Text>
+                </View>
+                <View style={estilos.colAccion}>
+                  <BotonIcono
+                    alPresionar={() => (enEdicion ? cerrarFormulario() : abrirEdicion(clase))}
+                    etiqueta={
+                      enEdicion ? `Cerrar la edición de ${clase.nombre}` : `Editar ${clase.nombre}`
+                    }
+                    icono={enEdicion ? 'cerrar' : 'editar'}
+                  />
+                </View>
+              </View>
+
+              {enEdicion && formulario ? <View style={estilos.editorFila}>{editor}</View> : null}
+            </View>
+          );
+        })}
       </View>
     </ScrollView>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: {
-    backgroundColor: colors.background,
-    flex: 1,
-  },
-  contenido: {
-    gap: spacing.lg,
-    paddingHorizontal: spacing.lg,
-  },
+  pantalla: { backgroundColor: colors.background, flex: 1 },
+  contenido: { gap: spacing.lg, paddingHorizontal: spacing.lg },
   cabecera: {
     alignItems: 'flex-start',
     flexDirection: 'row',
@@ -388,236 +437,258 @@ const estilos = StyleSheet.create({
     gap: spacing.md,
     justifyContent: 'space-between',
   },
-  cabeceraTexto: {
-    flexShrink: 1,
-    gap: spacing.xs,
-    minWidth: 260,
-  },
+  cabeceraTexto: { flex: 1, gap: spacing.xs, minWidth: 240 },
   etiqueta: {
-    ...typography.label,
     color: colors.textMuted,
-    letterSpacing: 1.8,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
+    letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
   titulo: {
-    ...typography.title,
     color: colors.text,
-    fontSize: 30,
+    fontFamily: typography.title.fontFamily,
+    fontSize: typography.title.fontSize,
+    lineHeight: typography.title.lineHeight,
   },
   entradilla: {
-    ...typography.body,
-    color: colors.textMuted,
-    maxWidth: 520,
+    color: colors.textSecondary,
+    fontFamily: typography.body.fontFamily,
+    fontSize: typography.body.fontSize,
   },
   aviso: {
-    ...typography.body,
-    color: colors.successBright,
+    color: colors.supportBlue,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
   },
-  errorGeneral: {
-    ...typography.body,
-    color: colors.danger,
-  },
-  detalleError: {
-    ...typography.label,
-    color: colors.textMuted,
-  },
-  cuerpo: {
-    gap: spacing.lg,
-  },
-  cuerpoAncho: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-  },
-  columnaLista: {
-    flex: 2,
-    gap: spacing.sm,
-    minWidth: 0,
-  },
-  columnaFormulario: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.xl,
+  bloqueError: {
+    alignItems: 'center',
+    backgroundColor: colors.dangerVeil,
+    borderColor: colors.dangerLine,
+    borderRadius: radii.md,
     borderWidth: 1,
-    flex: 1,
-    gap: spacing.md,
-    minWidth: 300,
-    padding: spacing.lg,
-  },
-  filaSecundaria: {
-    alignItems: 'baseline',
     flexDirection: 'row',
+    gap: spacing.sm,
     justifyContent: 'space-between',
-    marginBottom: spacing.xs,
+    padding: spacing.md,
   },
-  subtitulo: {
-    ...typography.subtitle,
+  textoError: {
+    color: colors.danger,
+    flex: 1,
+    fontFamily: typography.body.fontFamily,
+    fontSize: typography.body.fontSize,
+  },
+  banda: {
+    borderColor: colors.divider,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    backgroundColor: colors.surfaceBar,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    overflow: 'hidden',
+  },
+  bandaCelda: {
+    borderRightColor: colors.divider,
+    borderRightWidth: 1,
+    flex: 1,
+    gap: spacing.xxs,
+    minWidth: 140,
+    padding: spacing.md,
+  },
+  bandaCifra: {
     color: colors.text,
+    fontFamily: typography.subtitle.fontFamily,
+    fontSize: 24,
+    lineHeight: 28,
   },
-  contador: {
-    ...typography.label,
+  bandaNota: {
     color: colors.textMuted,
+    fontFamily: typography.label.fontFamily,
+    fontSize: 11,
   },
+  tabla: {},
   fila: {
     alignItems: 'center',
     borderBottomColor: colors.divider,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     flexDirection: 'row',
     gap: spacing.md,
-    justifyContent: 'space-between',
-    minHeight: 64,
-    paddingVertical: spacing.smPlus,
-  },
-  filaPresionada: {
-    backgroundColor: colors.surface,
-  },
-  filaPrincipal: {
-    flexShrink: 1,
-    gap: 2,
-  },
-  nombreClase: {
-    ...typography.body,
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  metaClase: {
-    ...typography.label,
-    color: colors.textMuted,
-  },
-  estadoActiva: {
-    ...typography.label,
-    color: colors.successBright,
-  },
-  estadoInactiva: {
-    ...typography.label,
-    color: colors.textMuted,
-  },
-  vacio: {
-    ...typography.body,
-    color: colors.textMuted,
-    marginTop: spacing.sm,
-  },
-  bloqueError: {
-    gap: spacing.sm,
-  },
-  grupo: {
-    gap: spacing.xs,
-  },
-  etiquetaCampo: {
-    ...typography.label,
-    color: colors.textSecondary,
-  },
-  entrada: {
-    ...typography.body,
-    backgroundColor: colors.surfaceRaised,
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    color: colors.text,
-    minHeight: 44,
-    paddingHorizontal: spacing.smPlus,
+    minHeight: 56,
     paddingVertical: spacing.sm,
   },
-  entradaMultilinea: {
-    minHeight: 88,
-    textAlignVertical: 'top',
-  },
-  entradaConError: {
-    borderColor: colors.danger,
-  },
-  errorCampo: {
-    ...typography.label,
-    color: colors.danger,
-  },
-  opciones: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  opcion: {
-    alignItems: 'center',
-    borderColor: colors.border,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    flex: 1,
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: spacing.sm,
-  },
-  opcionActiva: {
-    backgroundColor: colors.surfaceElevated,
-    borderColor: colors.supportBlue,
-  },
-  textoOpcion: {
-    ...typography.label,
+  filaCabecera: { minHeight: 36 },
+  filaActiva: { backgroundColor: colors.selectionVeil },
+  celdaCabecera: {
     color: colors.textMuted,
-    textTransform: 'capitalize',
+    fontFamily: typography.label.fontFamily,
+    fontSize: 10,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
   },
-  textoOpcionActiva: {
+  celda: {
+    color: colors.textSecondary,
+    fontFamily: typography.body.fontFamily,
+    fontSize: typography.body.fontSize,
+  },
+  colClase: { flex: 3, gap: spacing.xxs },
+  colIntensidad: { flex: 1 },
+  colKcal: { flex: 1 },
+  colEstado: { flex: 1 },
+  colAccion: { alignItems: 'flex-end', flex: 1 },
+  claseNombre: {
     color: colors.text,
+    fontFamily: typography.body.fontFamily,
+    fontSize: typography.body.fontSize,
   },
-  interruptor: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: spacing.sm,
-    minHeight: 44,
+  claseDetalle: {
+    color: colors.textMuted,
+    fontFamily: typography.label.fontFamily,
+    fontSize: 11,
   },
-  casilla: {
-    alignItems: 'center',
-    borderColor: colors.border,
+  estadoActiva: {
+    color: colors.successBright,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
+  },
+  estadoBorrador: {
+    color: colors.textMuted,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
+  },
+  botonFila: {
+    borderColor: colors.divider,
     borderRadius: radii.sm,
     borderWidth: 1,
-    height: 22,
     justifyContent: 'center',
-    width: 22,
+    minHeight: 36,
+    paddingHorizontal: spacing.smPlus,
   },
-  casillaMarcada: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  tilde: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 16,
-  },
-  textoInterruptor: {
-    ...typography.body,
+  botonPresionado: { opacity: 0.8 },
+  botonFilaTexto: {
     color: colors.textSecondary,
+    fontFamily: typography.button.fontFamily,
+    fontSize: typography.label.fontSize,
   },
-  acciones: {
+  editor: {
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.divider,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    gap: spacing.md,
+    padding: spacing.md,
+  },
+  editorFila: { marginVertical: spacing.sm },
+  editorCabecera: { gap: spacing.xxs },
+  editorTitulo: {
+    color: colors.text,
+    fontFamily: typography.subtitle.fontFamily,
+    fontSize: typography.subtitle.fontSize,
+  },
+  editorMeta: {
+    color: colors.textMuted,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
+  },
+  campos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  campo: { flexBasis: 180, flexGrow: 1, gap: spacing.xs, minWidth: 160 },
+  campoDoble: { flexBasis: 360, flexGrow: 2, gap: spacing.xs, minWidth: 240 },
+  etiquetaCampo: {
+    color: colors.textMuted,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
+  },
+  chips: { flexDirection: 'row', gap: spacing.sm },
+  chip: {
+    borderColor: colors.divider,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+    paddingHorizontal: spacing.md,
+  },
+  chipActivo: { backgroundColor: colors.selection, borderColor: colors.selection },
+  chipTexto: {
+    color: colors.textSecondary,
+    fontFamily: typography.button.fontFamily,
+    fontSize: typography.label.fontSize,
+  },
+  chipTextoActivo: { color: colors.text },
+  valorCalculado: {
+    alignItems: 'baseline',
+    backgroundColor: colors.surfaceOverlay,
+    borderRadius: radii.md,
     flexDirection: 'row',
     gap: spacing.sm,
-    marginTop: spacing.xs,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
   },
-  accionPrincipal: {
-    flex: 1,
+  valorCifra: {
+    color: colors.text,
+    fontFamily: typography.subtitle.fontFamily,
+    fontSize: typography.subtitle.fontSize,
+  },
+  valorNota: {
+    color: colors.textMuted,
+    fontFamily: typography.label.fontFamily,
+    fontSize: 11,
   },
   portada: {
-    gap: spacing.sm,
-  },
-  portadaImagen: {
-    borderRadius: radii.md,
-    height: 120,
-    width: '100%',
-  },
-  portadaVacia: {
     alignItems: 'center',
-    backgroundColor: colors.surfaceRaised,
-    borderColor: colors.border,
+    backgroundColor: colors.surfaceOverlay,
+    borderColor: colors.divider,
     borderRadius: radii.md,
     borderWidth: 1,
-    height: 120,
-    justifyContent: 'center',
-  },
-  portadaVaciaTexto: {
-    ...typography.label,
-    color: colors.textMuted,
-  },
-  portadaAcciones: {
     flexDirection: 'row',
     gap: spacing.sm,
+    padding: spacing.sm,
   },
-  accionPortada: {
+  miniatura: { borderRadius: radii.sm, height: 40, width: 64 },
+  miniaturaVacia: {
+    backgroundColor: colors.surfaceBadge,
+    borderRadius: radii.sm,
+    height: 40,
+    width: 64,
+  },
+  portadaTexto: { flex: 1, gap: spacing.xxs },
+  portadaTitulo: {
+    color: colors.text,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
+  },
+  portadaNota: {
+    color: colors.textMuted,
+    fontFamily: typography.label.fontFamily,
+    fontSize: 11,
+  },
+  interruptorFila: { alignItems: 'center', flexDirection: 'row', gap: spacing.sm },
+  interruptorTexto: {
+    color: colors.textSecondary,
     flex: 1,
+    fontFamily: typography.body.fontFamily,
+    fontSize: typography.body.fontSize,
+  },
+  editorPie: {
+    alignItems: 'center',
+    borderTopColor: colors.divider,
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    justifyContent: 'space-between',
+    paddingTop: spacing.md,
+  },
+  editorNota: {
+    color: colors.textMuted,
+    flexShrink: 1,
+    fontFamily: typography.label.fontFamily,
+    fontSize: typography.label.fontSize,
+  },
+  botones: { flexDirection: 'row', gap: spacing.sm },
+  vacio: {
+    color: colors.textMuted,
+    fontFamily: typography.body.fontFamily,
+    fontSize: typography.body.fontSize,
+    paddingVertical: spacing.md,
   },
 });

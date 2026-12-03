@@ -1,18 +1,13 @@
 import { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Esqueleto } from '@/components/atoms/Esqueleto';
 import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 
 import { Boton } from '@/components/atoms/Boton';
+import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
 import {
   AvisoModal,
   ModalDialogo,
@@ -24,7 +19,15 @@ import { SupabaseDetallesSesionesRepository } from '@/features/clases/data/Supab
 import { claveConsultaDetallesSesiones } from '@/features/clases/hooks/useCatalogoClases';
 import type { DetalleSesion } from '@/features/inicio/domain/DetalleSesion';
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
-import { colors, fontFamily, radii, spacing, typography } from '@/theme';
+import {
+  colors,
+  fontFamily,
+  radii,
+  spacing,
+  typography,
+  useDispositivoSocio,
+  useEstiloContenidoSocio,
+} from '@/theme';
 
 import {
   agregarClaseAlCalendario,
@@ -102,6 +105,8 @@ const MENSAJES_CALENDARIO = {
 export function PantallaReservas() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const anchoContenido = useEstiloContenidoSocio();
+  const { esEscritorio } = useDispositivoSocio();
   const { reservasQuery, usuarioQuery } = useMisReservas();
   const cancelarMutation = useCancelarReserva();
   const politicaQuery = usePoliticaCancelacion();
@@ -222,55 +227,78 @@ export function PantallaReservas() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={estilos.pantalla}>
-        <View style={[estilos.encabezado, { paddingTop: insets.top }]}>
-          <Pressable
-            accessibilityLabel="Volver"
-            accessibilityRole="button"
-            onPress={volver}
-            style={({ pressed }) => [estilos.botonEncabezado, pressed && estilos.presionado]}
-          >
-            <Image
-              accessible={false}
-              resizeMode="contain"
-              source={ICONOS.volver}
-              style={estilos.iconoVolver}
-            />
-          </Pressable>
-          <Text accessibilityRole="header" style={estilos.tituloEncabezado}>
-            MIS CLASES
-          </Text>
-          <Pressable
-            accessibilityLabel="Ayuda sobre mis clases"
-            accessibilityRole="button"
-            onPress={mostrarAyuda}
-            style={({ pressed }) => [estilos.botonEncabezado, pressed && estilos.presionado]}
-          >
-            <View accessible={false} style={estilos.circuloAyuda}>
-              <Text style={estilos.textoAyuda}>?</Text>
-            </View>
-          </Pressable>
-        </View>
+        {esEscritorio ? (
+          <BarraSuperiorSocio
+            acciones={
+              <Pressable
+                accessibilityLabel="Ayuda sobre mis clases"
+                accessibilityRole="button"
+                onPress={mostrarAyuda}
+                style={({ pressed }) => [estilos.botonEncabezado, pressed && estilos.presionado]}
+              >
+                <View accessible={false} style={estilos.circuloAyuda}>
+                  <Text style={estilos.textoAyuda}>?</Text>
+                </View>
+              </Pressable>
+            }
+            subtitulo="Revisá tus próximas clases y gestioná tu agenda"
+            titulo="Reservas"
+          />
+        ) : (
+          <View style={[estilos.encabezado, { paddingTop: insets.top }]}>
+            <Pressable
+              accessibilityLabel="Volver"
+              accessibilityRole="button"
+              onPress={volver}
+              style={({ pressed }) => [estilos.botonEncabezado, pressed && estilos.presionado]}
+            >
+              <Image
+                accessible={false}
+                resizeMode="contain"
+                source={ICONOS.volver}
+                style={estilos.iconoVolver}
+              />
+            </Pressable>
+            <Text accessibilityRole="header" style={estilos.tituloEncabezado}>
+              MIS CLASES
+            </Text>
+            <Pressable
+              accessibilityLabel="Ayuda sobre mis clases"
+              accessibilityRole="button"
+              onPress={mostrarAyuda}
+              style={({ pressed }) => [estilos.botonEncabezado, pressed && estilos.presionado]}
+            >
+              <View accessible={false} style={estilos.circuloAyuda}>
+                <Text style={estilos.textoAyuda}>?</Text>
+              </View>
+            </Pressable>
+          </View>
+        )}
 
         <ScrollView
           contentContainerStyle={[
             estilos.contenido,
+            esEscritorio && estilos.contenidoEscritorio,
+            anchoContenido,
             { paddingBottom: insets.bottom + spacing.xxl },
           ]}
           showsVerticalScrollIndicator={false}
         >
-          <View style={estilos.introduccion}>
-            <Text accessibilityRole="header" style={estilos.titulo}>
-              TUS RESERVAS
-            </Text>
-            <Text style={estilos.descripcion}>
-              Revisa tus próximas clases y gestiona tu agenda.
-            </Text>
-          </View>
+          {esEscritorio ? null : (
+            <View style={estilos.introduccion}>
+              <Text accessibilityRole="header" style={estilos.titulo}>
+                TUS RESERVAS
+              </Text>
+              <Text style={estilos.descripcion}>
+                Revisa tus próximas clases y gestiona tu agenda.
+              </Text>
+            </View>
+          )}
 
           <View
             accessibilityLabel="Filtrar reservas"
             accessibilityRole="tablist"
-            style={estilos.segmentado}
+            style={[estilos.segmentado, esEscritorio && estilos.segmentadoEscritorio]}
           >
             <Pressable
               accessibilityLabel={`Próximas, ${textoReservasConfirmadas(proximas.length)}`}
@@ -341,8 +369,7 @@ export function PantallaReservas() {
               accessibilityRole="progressbar"
               style={estilos.estado}
             >
-              <ActivityIndicator color={colors.action} size="large" />
-              <Text style={estilos.textoEstado}>Cargando tus clases…</Text>
+              <Esqueleto altoFila={96} etiqueta="Cargando tus reservas" filas={3} />
             </View>
           ) : null}
 
@@ -384,21 +411,31 @@ export function PantallaReservas() {
               </View>
 
               {proximas.length > 0 ? (
-                proximas.map((reserva) => (
-                  <View key={reserva.id} style={estilos.bloqueReserva}>
-                    <TarjetaReserva
-                      agregandoCalendario={agregandoCalendarioId === reserva.id}
-                      alAgregarCalendario={() => void agregarCalendario(reserva)}
-                      alCancelar={() => abrirCancelacion(reserva)}
-                      cancelando={cancelarMutation.isPending && reservaACancelar?.id === reserva.id}
-                      codigoClase={codigosPorSesion.get(reserva.sesionId) ?? null}
-                      detalle={detallesQuery.data?.get(reserva.sesionId) ?? null}
-                      proxima
-                      reserva={reserva}
-                    />
-                    <AvisoCancelacion horas={politicaQuery.data} reserva={reserva} />
-                  </View>
-                ))
+                <View style={esEscritorio ? estilos.rejillaReservas : estilos.listaReservas}>
+                  {proximas.map((reserva) => (
+                    <View
+                      key={reserva.id}
+                      style={[
+                        estilos.bloqueReserva,
+                        esEscritorio && estilos.columnaReservaEscritorio,
+                      ]}
+                    >
+                      <TarjetaReserva
+                        agregandoCalendario={agregandoCalendarioId === reserva.id}
+                        alAgregarCalendario={() => void agregarCalendario(reserva)}
+                        alCancelar={() => abrirCancelacion(reserva)}
+                        cancelando={
+                          cancelarMutation.isPending && reservaACancelar?.id === reserva.id
+                        }
+                        codigoClase={codigosPorSesion.get(reserva.sesionId) ?? null}
+                        detalle={detallesQuery.data?.get(reserva.sesionId) ?? null}
+                        proxima
+                        reserva={reserva}
+                      />
+                      <AvisoCancelacion horas={politicaQuery.data} reserva={reserva} />
+                    </View>
+                  ))}
+                </View>
               ) : (
                 <EstadoVacio
                   mensaje="Cuando reserves una clase, aparecerá aquí."
@@ -416,15 +453,21 @@ export function PantallaReservas() {
               </View>
 
               {historial.length > 0 ? (
-                historial.map((reserva) => (
-                  <TarjetaReserva
-                    key={reserva.id}
-                    codigoClase={codigosPorSesion.get(reserva.sesionId) ?? null}
-                    detalle={detallesQuery.data?.get(reserva.sesionId) ?? null}
-                    proxima={false}
-                    reserva={reserva}
-                  />
-                ))
+                <View style={esEscritorio ? estilos.rejillaReservas : estilos.listaReservas}>
+                  {historial.map((reserva) => (
+                    <View
+                      key={reserva.id}
+                      style={esEscritorio ? estilos.columnaReservaEscritorio : undefined}
+                    >
+                      <TarjetaReserva
+                        codigoClase={codigosPorSesion.get(reserva.sesionId) ?? null}
+                        detalle={detallesQuery.data?.get(reserva.sesionId) ?? null}
+                        proxima={false}
+                        reserva={reserva}
+                      />
+                    </View>
+                  ))}
+                </View>
               ) : (
                 <EstadoVacio
                   mensaje="Aquí verás tus reservas pasadas o canceladas."
@@ -630,6 +673,9 @@ const estilos = StyleSheet.create({
     // El frame deja 64 px entre el encabezado y el título.
     paddingTop: 64,
   },
+  contenidoEscritorio: {
+    paddingTop: spacing.lg,
+  },
   introduccion: {
     gap: spacing.xs,
   },
@@ -652,6 +698,23 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     height: 46,
     padding: spacing.xs,
+  },
+  segmentadoEscritorio: {
+    maxWidth: 440,
+    width: '100%',
+  },
+  listaReservas: {
+    gap: spacing.md,
+  },
+  rejillaReservas: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  columnaReservaEscritorio: {
+    flexBasis: '48%',
+    flexGrow: 1,
+    minWidth: 320,
   },
   segmento: {
     alignItems: 'center',

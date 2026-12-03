@@ -50,7 +50,7 @@ export default function InicioRecepcion() {
         <Pressable
           accessibilityLabel="Ver la app del socio"
           accessibilityRole="button"
-          onPress={() => navegacion.push('/(tabs)')}
+          onPress={() => navegacion.push('/(socio)/(tabs)')}
           style={({ pressed }) => [estilos.accionSecundaria, pressed && estilos.presionado]}
         >
           <Text style={estilos.textoSecundario}>Ver la app del socio</Text>
@@ -89,8 +89,11 @@ const estilos = StyleSheet.create({
     flex: 1,
   },
   contenido: {
+    alignSelf: 'center',
     gap: spacing.lg,
+    maxWidth: 640,
     paddingHorizontal: spacing.lg,
+    width: '100%',
   },
   cabecera: {
     gap: spacing.xs,

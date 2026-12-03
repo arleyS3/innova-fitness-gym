@@ -1,4 +1,7 @@
 import type { EntradaPlan } from './Plan';
+import { codigoDesdeNombre } from './codigos.ts';
+
+export { codigoDesdeNombre };
 
 /** Valores tal como llegan del formulario, antes de normalizarse. */
 export type CamposPlan = {
@@ -21,7 +24,6 @@ export type ValidacionPlan = {
 
 const PRECIO_VALIDO = /^\d+(\.\d{1,2})?$/;
 const LARGO_MINIMO_CODIGO = 3;
-const LARGO_MAXIMO_CODIGO = 24;
 const LARGO_MINIMO_NOMBRE = 3;
 const LARGO_MAXIMO_NOMBRE = 80;
 const PERIODO_MINIMO = 1;
@@ -35,27 +37,6 @@ function normalizarBeneficios(texto: string): string[] {
     .split('\n')
     .map((linea) => linea.trim())
     .filter((linea) => linea.length > 0);
-}
-
-/**
- * Genera el código del plan a partir de su nombre.
- *
- * Quita los acentos, pasa a mayúsculas y reemplaza cualquier separador por un guion, que es el
- * formato que acepta la base. El código no se escribe a mano para que el catálogo quede
- * consistente y no dependa de lo que tipee cada persona.
- *
- * @param nombre - Nombre visible del plan.
- * @returns El código derivado, sin guiones al inicio ni al final, de hasta 24 caracteres.
- */
-export function codigoDesdeNombre(nombre: string): string {
-  return nombre
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, '-')
-    .replace(/^-+/, '')
-    .slice(0, LARGO_MAXIMO_CODIGO)
-    .replace(/-+$/, '');
 }
 
 /**

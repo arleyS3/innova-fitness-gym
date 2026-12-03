@@ -18,8 +18,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 import { colors, fontFamily, radii, spacing, typography } from '@/theme';
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
+import { CamposObjetivoPeso } from '../components/CamposObjetivoPeso';
 import { SupabaseAutenticacionRepository } from '../data/SupabaseAutenticacionRepository';
-import { esquemaDatosRegistro, obtenerEstadosCamposRegistro } from '../domain/credencialesRegistro';
+import {
+  esquemaDatosRegistro,
+  interpretarPesoInicial,
+  interpretarTalla,
+  obtenerEstadosCamposRegistro,
+  type ObjetivoPeso,
+} from '../domain/credencialesRegistro';
 import { mensajeErrorRegistro } from '../domain/mensajeErrorRegistro';
 import { claveConsultaUsuarioActual } from '../hooks/useUsuarioActual';
 
@@ -45,6 +52,9 @@ export function PantallaRegistro() {
   const [aviso, setAviso] = useState('');
   const [nombreTocado, setNombreTocado] = useState(false);
   const [intentoEnvio, setIntentoEnvio] = useState(false);
+  const [objetivo, setObjetivo] = useState<ObjetivoPeso>('bajar');
+  const [peso, setPeso] = useState('');
+  const [talla, setTalla] = useState('');
   const router = useRouter();
   const cache = useQueryClient();
   const estados = obtenerEstadosCamposRegistro({
@@ -64,6 +74,9 @@ export function PantallaRegistro() {
       correo,
       contrasena,
       confirmarContrasena: confirmacion,
+      objetivoPeso: objetivo,
+      pesoKg: interpretarPesoInicial(peso),
+      tallaCm: interpretarTalla(talla),
     });
     if (!resultado.success) {
       setError(resultado.error.issues[0]?.message ?? 'Revisá tus datos.');
@@ -78,12 +91,17 @@ export function PantallaRegistro() {
         resultado.data.correo,
         resultado.data.contrasena,
         Linking.createURL('auth/email-confirmation'),
+        {
+          objetivoPeso: resultado.data.objetivoPeso,
+          pesoKg: resultado.data.pesoKg,
+          tallaCm: resultado.data.tallaCm,
+        },
       );
       if (registro.requiereConfirmacion)
         setAviso('Revisá tu correo para confirmar tu cuenta antes de iniciar sesión.');
       else {
         cache.setQueryData(claveConsultaUsuarioActual, registro.usuario);
-        router.replace('/(tabs)');
+        router.replace('/(socio)/(tabs)');
       }
     } catch (errorRegistro) {
       setError(mensajeErrorRegistro(errorRegistro));
@@ -225,6 +243,17 @@ export function PantallaRegistro() {
                 : 'Mostrar confirmación de contraseña',
             },
           )}
+
+          <CamposObjetivoPeso
+            alCambiarObjetivo={setObjetivo}
+            alCambiarPeso={setPeso}
+            deshabilitado={cargando}
+            alCambiarTalla={setTalla}
+            objetivo={objetivo}
+            peso={peso}
+            talla={talla}
+          />
+
           {error ? (
             <Text accessibilityLiveRegion="polite" style={s.error}>
               {error}

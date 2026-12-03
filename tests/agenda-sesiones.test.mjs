@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {
-  fechasDeRepeticion,
-  validarSesion,
-} from '../src/features/administracion/domain/agenda.ts';
+import { fechasDeRepeticion, validarSesion } from '../src/features/administracion/domain/agenda.ts';
 
 const LUNES = new Date(2026, 10, 2, 18, 30);
 
@@ -20,7 +17,7 @@ test('repite en los días elegidos hasta el corte, inclusive', () => {
 
   assert.deepEqual(
     fechas.map((fecha) => fecha.getDate()),
-    [2, 4, 9]
+    [2, 4, 9],
   );
 });
 

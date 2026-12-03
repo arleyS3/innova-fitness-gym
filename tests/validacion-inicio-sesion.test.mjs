@@ -72,6 +72,7 @@ test('valida los campos de registro y normaliza nombre y correo', () => {
     correo: ' ejemplo@correo.com ',
     contrasena: '12345678',
     confirmarContrasena: '12345678',
+    objetivoPeso: 'bajar',
   });
   assert.equal(resultado.success, true);
   assert.deepEqual(resultado.data, {
@@ -79,6 +80,7 @@ test('valida los campos de registro y normaliza nombre y correo', () => {
     correo: 'ejemplo@correo.com',
     contrasena: '12345678',
     confirmarContrasena: '12345678',
+    objetivoPeso: 'bajar',
   });
 });
 
@@ -89,18 +91,21 @@ test('rechaza nombre requerido, contraseña corta y confirmación distinta', () 
       correo: 'a@b.com',
       contrasena: '12345678',
       confirmarContrasena: '12345678',
+      objetivoPeso: 'bajar',
     },
     {
       nombreCompleto: 'A B',
       correo: 'a@b.com',
       contrasena: '1234567',
       confirmarContrasena: '1234567',
+      objetivoPeso: 'subir',
     },
     {
       nombreCompleto: 'A B',
       correo: 'a@b.com',
       contrasena: '12345678',
       confirmarContrasena: '87654321',
+      objetivoPeso: 'mantener',
     },
   ])
     assert.equal(esquemaDatosRegistro.safeParse(datos).success, false);

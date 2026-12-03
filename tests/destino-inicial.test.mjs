@@ -7,8 +7,16 @@ test('la administración entra al panel desde web', () => {
   assert.equal(calcularDestinoInicial('web', ['admin']), '/administracion/clases');
 });
 
-test('recepción entra a las pestañas desde web', () => {
-  assert.equal(calcularDestinoInicial('web', ['staff']), '/(tabs)');
+test('recepción entra al panel desde web', () => {
+  assert.equal(calcularDestinoInicial('web', ['staff']), '/administracion/clases');
+});
+
+test('una cuenta con los dos roles de personal entra al panel desde web', () => {
+  assert.equal(calcularDestinoInicial('web', ['admin', 'staff']), '/administracion/clases');
+});
+
+test('un coach entra a su clase desde web', () => {
+  assert.equal(calcularDestinoInicial('web', ['coach']), '/mi-clase');
 });
 
 test('recepción entra al escaneo desde el teléfono', () => {
@@ -22,6 +30,6 @@ test('un coach entra a su clase desde el teléfono', () => {
 });
 
 test('una cuenta sin roles entra a la app del socio', () => {
-  assert.equal(calcularDestinoInicial('web', []), '/(tabs)');
-  assert.equal(calcularDestinoInicial('android', []), '/(tabs)');
+  assert.equal(calcularDestinoInicial('web', []), '/(socio)/(tabs)');
+  assert.equal(calcularDestinoInicial('android', []), '/(socio)/(tabs)');
 });

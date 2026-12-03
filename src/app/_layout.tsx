@@ -24,9 +24,11 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppProviders } from '@/providers/AppProviders';
+import { aplicarEstiloDeScroll } from '@/theme/scrollWeb';
 import { colors } from '@/theme';
 
 WebBrowser.maybeCompleteAuthSession();
+aplicarEstiloDeScroll();
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -66,18 +68,12 @@ export default function RootLayout() {
             }}
           >
             <Stack.Screen name="index" options={{ headerShown: false }} />
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="(socio)" options={{ headerShown: false }} />
             <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-            <Stack.Screen name="clase/[sesionId]" options={{ headerShown: false }} />
-            <Stack.Screen name="reservas" options={{ title: 'Reservas' }} />
-            <Stack.Screen name="membresia" options={{ title: 'Membresía' }} />
-            <Stack.Screen name="acceso-qr" options={{ headerShown: false }} />
             <Stack.Screen name="recepcion/ingreso" options={{ headerShown: false }} />
             <Stack.Screen name="recepcion/index" options={{ headerShown: false }} />
             <Stack.Screen name="mi-clase" options={{ headerShown: false }} />
             <Stack.Screen name="administracion" options={{ headerShown: false }} />
-            <Stack.Screen name="notificaciones" options={{ title: 'Notificaciones' }} />
-            <Stack.Screen name="reserva-confirmada" options={{ headerShown: false }} />
           </Stack>
         </AppProviders>
       </SafeAreaProvider>

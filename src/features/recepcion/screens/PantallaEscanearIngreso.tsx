@@ -169,11 +169,14 @@ const estilos = StyleSheet.create({
   },
   encabezado: {
     alignItems: 'center',
+    alignSelf: 'center',
     flexDirection: 'row',
     gap: spacing.sm,
     justifyContent: 'space-between',
+    maxWidth: 640,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+    width: '100%',
   },
   volver: {
     alignItems: 'center',
@@ -198,22 +201,28 @@ const estilos = StyleSheet.create({
     width: 44,
   },
   contenido: {
+    alignSelf: 'center',
     flex: 1,
     gap: spacing.md,
+    maxWidth: 640,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
+    width: '100%',
   },
   titulo: {
     ...typography.title,
     color: colors.text,
   },
   marco: {
+    alignSelf: 'center',
     aspectRatio: 1,
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderRadius: radii.xl,
     borderWidth: 1,
+    maxWidth: 380,
     overflow: 'hidden',
+    width: '100%',
   },
   avisoCamara: {
     alignItems: 'center',

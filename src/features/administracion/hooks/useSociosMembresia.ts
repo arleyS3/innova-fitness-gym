@@ -5,6 +5,7 @@ import { obtenerClienteSupabase } from '@/services/supabaseClient';
 import { SupabaseSocioRepository } from '../data/SupabaseSocioRepository';
 import type { CobroMembresia, SocioMembresia } from '../domain/SocioMembresia';
 
+/** Clave de la consulta que resuelve sociosmembresia del panel. */
 export const claveSociosMembresia = ['administracion', 'socios'] as const;
 
 /** Lee los socios con el estado de su membresía. */

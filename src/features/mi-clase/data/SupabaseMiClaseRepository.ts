@@ -46,15 +46,14 @@ export class SupabaseMiClaseRepository implements MiClaseRepository {
 
     const hoy = new Date();
     const inicioDia = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
-    const finDia = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1);
 
     const { data, error } = await this.cliente
       .from('sesiones_clase')
       .select('id, inicio, fin, cupo, sala, clases!inner (nombre)')
       .eq('instructor_id', coachId)
       .gte('inicio', inicioDia.toISOString())
-      .lt('inicio', finDia.toISOString())
-      .order('inicio', { ascending: true });
+      .order('inicio', { ascending: true })
+      .limit(20);
 
     if (error) {
       throw new Error(error.message);

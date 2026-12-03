@@ -4,13 +4,13 @@ import { useRolesPersonales } from './useRolesPersonales';
 export { claveRolesPersonales as claveRolAdministracion } from './useRolesPersonales';
 
 /**
- * Indica si la cuenta autenticada administra el gimnasio.
+ * Indica qué puede hacer la cuenta autenticada dentro del panel de gestión.
  *
  * @param habilitado - Permite evitar la consulta en plataformas que no usan el panel.
- * @returns Estado de carga y si la cuenta administra el gimnasio.
+ * @returns Estado de carga, si la cuenta administra el gimnasio y si es personal del panel.
  */
 export function useRolAdministracion(habilitado = true) {
-  const { cargando, esAdministrador } = useRolesPersonales(habilitado);
+  const { cargando, esAdministrador, esRecepcion } = useRolesPersonales(habilitado);
 
-  return { cargando, esAdministrador };
+  return { cargando, esAdministrador, esRecepcion };
 }

@@ -8,7 +8,14 @@ module.exports = defineConfig([
   configuracionPrettier,
   {
     // `supabase/functions` es código Deno: tiene su propio runtime y tipos.
-    ignores: ['.expo/**', '.visual/**', 'dist/**', 'node_modules/**', 'supabase/functions/**'],
+    ignores: [
+      '.expo/**',
+      '.visual/**',
+      'dist/**',
+      'node_modules/**',
+      'supabase/functions/**',
+      '.worktrees/**',
+    ],
   },
   {
     files: ['**/*.{ts,tsx}'],

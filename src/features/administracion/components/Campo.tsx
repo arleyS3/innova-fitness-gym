@@ -52,10 +52,12 @@ const estilos = StyleSheet.create({
     ...typography.label,
     color: colors.textSecondary,
   },
+  // El control vive sobre una tarjeta: usa la superficie de controles y el divisor del
+  // sistema, no el mismo relleno que su contenedor (era invisible sobre `surfaceRaised`).
   entrada: {
     ...typography.body,
-    backgroundColor: colors.surfaceRaised,
-    borderColor: colors.border,
+    backgroundColor: colors.surfaceOverlay,
+    borderColor: colors.divider,
     borderRadius: radii.md,
     borderWidth: 1,
     color: colors.text,

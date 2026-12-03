@@ -1,11 +1,32 @@
 export { PantallaAgendaAdministracion } from './screens/PantallaAgendaAdministracion';
+export { PantallaEquipo } from './screens/PantallaEquipo';
 export { PantallaClasesAdministracion } from './screens/PantallaClasesAdministracion';
 export { PantallaCoachesAdministracion } from './screens/PantallaCoachesAdministracion';
 export { PantallaMembresiasAdministracion } from './screens/PantallaMembresiasAdministracion';
+export { PantallaReportes } from './screens/PantallaReportes';
+export { PantallaRolesPermisos } from './screens/PantallaRolesPermisos';
 export { useCrearSesiones, useSesionesAgenda } from './hooks/useAgendaAdministracion';
 export { useClasesAdministracion, useGuardarClase } from './hooks/useClasesAdministracion';
 export { useCoachesAdministracion, useCrearCoach } from './hooks/useCoachesAdministracion';
 export { useGuardarPlan, usePlanesAdministracion } from './hooks/usePlanesAdministracion';
+export {
+  claveRolesPanel,
+  useAlternarCapacidad,
+  useCapacidadesDelRol,
+  useCrearRol,
+  useEliminarRol,
+  useRenombrarRol,
+  useRolesPanel,
+} from './hooks/useRolesPanel';
+export {
+  claveEquipo,
+  useAsignarRol,
+  useCrearCuentaEquipo,
+  useEquipo,
+  useGuardarFicha,
+  useQuitarRol,
+} from './hooks/useEquipo';
+export { claveReportes, useReportes } from './hooks/useReportes';
 export { useRolAdministracion } from './hooks/useRolAdministracion';
 export { useRolesPersonales } from './hooks/useRolesPersonales';
 export { calcularDestinoInicial } from './domain/destinoInicial';

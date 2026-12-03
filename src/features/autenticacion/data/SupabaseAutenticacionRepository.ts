@@ -1,7 +1,27 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 
 import type { AutenticacionRepository } from '../domain/AutenticacionRepository';
+import type { ObjetivoPeso } from '../domain/credencialesRegistro';
 import type { Usuario } from '../domain/Usuario';
+
+/**
+ * Origen del documento cuando el código corre en un navegador.
+ *
+ * Se decide por la presencia de `document` y no por `Platform` para no arrastrar
+ * `react-native` a este módulo: los tests lo importan en Node y el paquete no se puede
+ * interpretar ahí.
+ *
+ * @returns El origen con protocolo, o una cadena vacía fuera de la web.
+ */
+function obtenerOrigenWeb(): string {
+  const navegador = globalThis as { document?: unknown; location?: { origin?: string } };
+
+  if (typeof navegador.document === 'undefined') {
+    return '';
+  }
+
+  return navegador.location?.origin ?? '';
+}
 
 /** Implementa la autenticación de Innova Fitness mediante Supabase Auth. */
 export class SupabaseAutenticacionRepository implements AutenticacionRepository {
@@ -27,12 +47,18 @@ export class SupabaseAutenticacionRepository implements AutenticacionRepository 
     correo: string,
     contrasena: string,
     emailRedirectTo: string,
+    perfilInicial?: { objetivoPeso?: ObjetivoPeso; pesoKg?: number; tallaCm?: number },
   ): Promise<{ usuario: Usuario; requiereConfirmacion: boolean }> {
     const { data, error } = await this.cliente.auth.signUp({
       email: correo.trim().toLowerCase(),
       password: contrasena,
       options: {
-        data: { full_name: nombre.trim() },
+        data: {
+          full_name: nombre.trim(),
+          ...(perfilInicial?.objetivoPeso ? { objetivo_peso: perfilInicial.objetivoPeso } : {}),
+          ...(perfilInicial?.pesoKg === undefined ? {} : { peso_kg: perfilInicial.pesoKg }),
+          ...(perfilInicial?.tallaCm === undefined ? {} : { talla_cm: perfilInicial.tallaCm }),
+        },
         emailRedirectTo,
       },
     });
@@ -76,6 +102,12 @@ export class SupabaseAutenticacionRepository implements AutenticacionRepository 
   }
 
   async iniciarSesionConGoogle(): Promise<Usuario | null> {
+    const origenWeb = obtenerOrigenWeb();
+
+    if (origenWeb) {
+      return this.iniciarSesionConGoogleEnWeb(origenWeb);
+    }
+
     const Linking = await import('expo-linking');
     const WebBrowser = await import('expo-web-browser');
     const urlRedireccion = Linking.createURL('auth/callback');
@@ -95,13 +127,36 @@ export class SupabaseAutenticacionRepository implements AutenticacionRepository 
       throw new Error('No se recibió el código de autorización de Google.');
     }
 
-    const { data: sesion, error: errorIntercambio } =
-      await this.cliente.auth.exchangeCodeForSession(codigo);
+    return this.completarInicioSesionConCodigo(codigo);
+  }
 
-    if (errorIntercambio) throw errorIntercambio;
-    if (!sesion.user) throw new Error('Supabase no devolvió el usuario autenticado.');
+  /**
+   * Pide la autorización de Google con una redirección del documento completo.
+   *
+   * En el navegador no hay una sesión de navegador que abrir ni una app a la que volver: el
+   * código PKCE regresa a `/auth/callback`, que lo canjea con `completarInicioSesionConCodigo`.
+   * Por eso este camino no devuelve usuario: el documento ya está navegando a Google.
+   *
+   * @returns `null`, porque la página se va antes de tener una sesión.
+   */
+  private async iniciarSesionConGoogleEnWeb(origen: string): Promise<null> {
+    const { error } = await this.cliente.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${origen}/auth/callback` },
+    });
 
-    return mapearUsuario(sesion.user);
+    if (error) throw error;
+
+    return null;
+  }
+
+  async completarInicioSesionConCodigo(codigo: string): Promise<Usuario> {
+    const { data, error } = await this.cliente.auth.exchangeCodeForSession(codigo);
+
+    if (error) throw error;
+    if (!data.user) throw new Error('Supabase no devolvió el usuario autenticado.');
+
+    return mapearUsuario(data.user);
   }
 
   async obtenerUsuarioActual(): Promise<Usuario | null> {

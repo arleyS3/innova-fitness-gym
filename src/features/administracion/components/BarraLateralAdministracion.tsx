@@ -1,19 +1,13 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 
 import { useCerrarSesion, useUsuarioActual } from '@/features/autenticacion';
+import { modulosDelPanelConCapacidades } from '@/features/administracion/domain/capacidades';
+import { useCapacidadesPropias } from '@/features/administracion/hooks/useCapacidadesPropias';
 import { colors, radii, spacing, typography } from '@/theme';
 
 /** Ancho fijo de la barra lateral en escritorio. */
 const ANCHO_BARRA = 232;
-
-/** Enlaces del panel que muestra la barra lateral. */
-const ENLACES = [
-  { ruta: '/administracion/clases', etiqueta: 'Clases' },
-  { ruta: '/administracion/agenda', etiqueta: 'Agenda' },
-  { ruta: '/administracion/membresias', etiqueta: 'Membresías' },
-  { ruta: '/administracion/coaches', etiqueta: 'Coaches' },
-] as const;
 
 /** Calcula hasta dos iniciales del nombre visible. */
 function inicialesDe(nombre: string | null, correo: string | null): string {
@@ -33,8 +27,9 @@ function inicialesDe(nombre: string | null, correo: string | null): string {
 /**
  * Barra lateral del panel de administración.
  *
- * Agrupa la navegación del panel, la marca y la sesión de quien administra. Solo se muestra
- * en pantallas anchas de web; en móvil el panel usa la navegación de pila.
+ * Agrupa la navegación del panel, la marca y la sesión del personal. Solo muestra los módulos
+ * que el rol de la cuenta puede abrir, y solo aparece en pantallas anchas de web; en móvil el
+ * panel usa la navegación de pila.
  *
  * @returns La barra lateral del panel.
  */
@@ -42,24 +37,28 @@ export function BarraLateralAdministracion() {
   const rutaActual = usePathname();
   const navegacion = useRouter();
   const { data: usuario } = useUsuarioActual();
+  const { capacidades } = useCapacidadesPropias();
   const cerrarSesion = useCerrarSesion();
   const iniciales = inicialesDe(usuario?.nombreVisible ?? null, usuario?.correoElectronico ?? null);
+  const modulos = modulosDelPanelConCapacidades(capacidades);
 
   return (
     <View style={estilos.barra}>
       <View style={estilos.marca}>
-        <Image
-          accessibilityLabel="Innova Fitness"
-          resizeMode="contain"
-          source={require('../../../../assets/images/innova-logo-56586a.png')}
-          style={estilos.logo}
-        />
+        <View style={estilos.cajaLogo}>
+          <Image
+            accessibilityLabel="Innova Fitness"
+            resizeMode="contain"
+            source={require('../../../../assets/images/innova-logo-56586a.png')}
+            style={estilos.logo}
+          />
+        </View>
       </View>
 
-      <View style={estilos.navegacion}>
+      <ScrollView contentContainerStyle={estilos.navegacion} style={estilos.desplazable}>
         <Text style={estilos.grupo}>Administración</Text>
 
-        {ENLACES.map((enlace) => {
+        {modulos.map((enlace) => {
           const activo = rutaActual.startsWith(enlace.ruta);
 
           return (
@@ -77,7 +76,7 @@ export function BarraLateralAdministracion() {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
 
       <View style={estilos.sesion}>
         <View style={estilos.identidad}>
@@ -115,19 +114,33 @@ const estilos = StyleSheet.create({
     borderRightColor: colors.divider,
     borderRightWidth: 1,
     gap: spacing.xxl,
+    height: '100%',
+    minHeight: 0,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,
     width: ANCHO_BARRA,
   },
   marca: {
+    paddingBottom: spacing.md,
     paddingHorizontal: spacing.sm,
+    paddingTop: spacing.xxs,
+  },
+  cajaLogo: {
+    height: 34,
+    width: 91,
   },
   logo: {
-    height: 44,
-    width: 132,
+    // Misma caja que la barra del socio.
+    height: '100%',
+    width: '100%',
+  },
+  desplazable: {
+    flex: 1,
+    minHeight: 0,
   },
   navegacion: {
-    flex: 1,
+    gap: spacing.xxs,
+    paddingBottom: spacing.sm,
   },
   grupo: {
     ...typography.label,
@@ -140,7 +153,7 @@ const estilos = StyleSheet.create({
   enlace: {
     borderRadius: radii.md,
     justifyContent: 'center',
-    marginBottom: 2,
+    marginBottom: spacing.xxs,
     minHeight: 44,
     paddingHorizontal: spacing.smPlus,
   },

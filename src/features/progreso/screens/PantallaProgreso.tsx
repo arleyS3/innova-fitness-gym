@@ -1,9 +1,19 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Boton } from '@/components/atoms/Boton';
+import { BarraSuperiorSocio } from '@/components/organisms/BarraSuperiorSocio';
+import { FormularioPeso } from '../components/FormularioPeso';
 import { EncabezadoConectado } from '@/features/perfil';
-import { colors, fontFamily, radii, spacing, typography } from '@/theme';
+import {
+  colors,
+  fontFamily,
+  radii,
+  spacing,
+  typography,
+  useDispositivoSocio,
+  useEstiloContenidoSocio,
+} from '@/theme';
 
 import { EsqueletoProgreso } from '../components/EsqueletoProgreso';
 import { GraficaPeso } from '../components/GraficaPeso';
@@ -20,27 +30,10 @@ import {
   calcularTendencia,
   combinarPuntosHistoricos,
   construirSeriePeso,
-  evaluarAvance,
   mesesDeVentana,
   resumirSemana,
 } from '../domain/progresoPersonal';
 import { useProgresoPersonal } from '../hooks/useProgresoPersonal';
-
-/** Leyenda del gráfico: punto relleno para lo real y guion para la meta. */
-function Leyenda() {
-  return (
-    <View style={estilos.leyenda}>
-      <View style={estilos.leyendaPar}>
-        <View style={estilos.puntoLeyenda} />
-        <Text style={estilos.textoLeyenda}>REAL</Text>
-      </View>
-      <View style={estilos.leyendaPar}>
-        <View style={estilos.guionLeyenda} />
-        <Text style={estilos.textoLeyenda}>META</Text>
-      </View>
-    </View>
-  );
-}
 
 /** Contenido con datos reales del titular. */
 function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
@@ -52,7 +45,6 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
     primera === null ? null : { fecha: primera.medidoEn, pesoKg: primera.pesoKg },
     serie.puntos,
   );
-  const avance = evaluarAvance({ puntos: puntosBase, metaPesoKg: progreso.metaPesoKg });
   const objetivo = calcularObjetivoPeso({
     puntos: puntosBase,
     metaPesoKg: progreso.metaPesoKg,
@@ -62,60 +54,37 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
     resumirSemana(progreso.objetivoSemanal, progreso.sesionesSemana, ahora),
   );
 
+  const { esEscritorio } = useDispositivoSocio();
+
+  const evolucion = (
+    <BloqueEvolucion
+      ahora={ahora}
+      objetivoPeso={progreso.objetivoPeso}
+      serie={serie}
+      tallaCm={progreso.tallaCm}
+      tendencia={tendencia}
+    />
+  );
+
+  if (esEscritorio) {
+    return (
+      <View style={estilosEscritorio.grilla}>
+        <View style={estilosEscritorio.principal}>
+          {evolucion}
+          <TarjetaMetaSemanal cumplimiento={cumplimiento} />
+        </View>
+
+        <View style={estilosEscritorio.lateral}>
+          <TarjetaObjetivo objetivo={objetivo} />
+          <TarjetaTiempoEntrenando antiguedad={antiguedad} />
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={estilos.secciones}>
-      <View style={estilos.cabecera}>
-        <Text style={estilos.titular}>EVOLUCIÓN DE PESO</Text>
-        <PillTendencia tendencia={tendencia} />
-      </View>
-
-      <View style={estilos.tarjeta}>
-        <View style={estilos.cabeceraTarjeta}>
-          <View style={estilos.tituloConIcono}>
-            <Svg height={14} width={14}>
-              <Path
-                d="M1 10.5 5.5 6 8.5 8.5 13 3"
-                fill="none"
-                stroke={colors.supportBlue}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.6}
-              />
-            </Svg>
-            <Text style={estilos.tituloTarjeta}>Historial Semestral</Text>
-          </View>
-          <Leyenda />
-        </View>
-
-        {serie.estado === 'con-evolucion' ? (
-          <GraficaPeso
-            metaPesoKg={serie.metaPesoKg}
-            meses={mesesDeVentana(ahora)}
-            puntos={serie.puntos}
-          />
-        ) : (
-          <Text style={estilos.mensajeFaltante}>
-            {serie.mensaje ?? 'Todavía no hay mediciones suficientes.'}
-          </Text>
-        )}
-
-        <View style={estilos.divisor} />
-
-        <View style={estilos.pieTarjeta}>
-          <View style={estilos.avance}>
-            <View
-              style={[
-                estilos.puntoEstado,
-                avance.estado === 'a-revisar' ? estilos.puntoAviso : null,
-              ]}
-            />
-            <Text style={estilos.textoAvance}>{avance.detalle}</Text>
-          </View>
-          {avance.etiqueta === null ? null : (
-            <Text style={estilos.etiquetaAvance}>{avance.etiqueta}</Text>
-          )}
-        </View>
-      </View>
+      {evolucion}
 
       <View style={estilos.filaTarjetas}>
         <TarjetaObjetivo objetivo={objetivo} />
@@ -127,14 +96,78 @@ function ContenidoProgreso({ progreso }: { progreso: ProgresoPersonal }) {
   );
 }
 
+/** Props del bloque de evolución de peso. */
+type BloqueEvolucionProps = {
+  ahora: Date;
+  objetivoPeso: 'bajar' | 'subir' | 'mantener' | null;
+  tallaCm: number | null;
+  serie: ReturnType<typeof construirSeriePeso>;
+  tendencia: ReturnType<typeof calcularTendencia>;
+};
+
+/**
+ * Cabecera y tarjeta del historial de peso.
+ *
+ * Vive aparte porque escritorio y móvil comparten el mismo bloque y sólo cambia dónde se
+ * coloca: a la izquierda en la grilla de escritorio, arriba en la columna móvil.
+ */
+function BloqueEvolucion({ ahora, objetivoPeso, serie, tallaCm, tendencia }: BloqueEvolucionProps) {
+  return (
+    <>
+      <View style={estilos.cabecera}>
+        <Text style={estilos.titular}>EVOLUCIÓN DE PESO</Text>
+        <PillTendencia tendencia={tendencia} />
+      </View>
+
+      <View style={estilos.tarjeta}>
+        {serie.estado === 'con-evolucion' ? (
+          <GraficaPeso
+            metaPesoKg={serie.metaPesoKg}
+            meses={mesesDeVentana(ahora)}
+            objetivoPeso={objetivoPeso}
+            puntos={serie.puntos}
+            tallaCm={tallaCm}
+          />
+        ) : (
+          <Text style={estilos.mensajeFaltante}>
+            {serie.mensaje ?? 'Todavía no hay mediciones suficientes.'}
+          </Text>
+        )}
+      </View>
+    </>
+  );
+}
+
 /** Pantalla de progreso del socio, según el diseño de Figma. */
 export function PantallaProgreso() {
   const progresoQuery = useProgresoPersonal();
+  const contenedor = useEstiloContenidoSocio();
+  const { esEscritorio } = useDispositivoSocio();
+  const [registrandoPeso, setRegistrandoPeso] = useState(false);
 
   return (
     <View style={estilos.areaSegura}>
-      <EncabezadoConectado />
-      <ScrollView contentContainerStyle={estilos.contenido} showsVerticalScrollIndicator={false}>
+      {esEscritorio ? (
+        <BarraSuperiorSocio
+          acciones={
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setRegistrandoPeso((abierto) => !abierto)}
+              style={({ pressed }) => [estilos.accionBarra, pressed && estilos.presionado]}
+            >
+              <Text style={estilos.textoAccionBarra}>Registrar peso</Text>
+            </Pressable>
+          }
+          subtitulo="Tu peso, tu objetivo y cómo venís"
+          titulo="Progreso"
+        />
+      ) : (
+        <EncabezadoConectado />
+      )}
+      <ScrollView
+        contentContainerStyle={[estilos.contenido, contenedor]}
+        showsVerticalScrollIndicator={false}
+      >
         {progresoQuery.isPending ? <EsqueletoProgreso /> : null}
 
         {progresoQuery.isError ? (
@@ -165,7 +198,19 @@ export function PantallaProgreso() {
           </View>
         ) : null}
 
+        {registrandoPeso ? <FormularioPeso alCerrar={() => setRegistrandoPeso(false)} /> : null}
+
         {progresoQuery.data ? <ContenidoProgreso progreso={progresoQuery.data} /> : null}
+
+        {registrandoPeso || progresoQuery.data === undefined ? null : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setRegistrandoPeso(true)}
+            style={({ pressed }) => [estilos.accionMovil, pressed && estilos.presionado]}
+          >
+            <Text style={estilos.textoAccionMovil}>Registrar peso</Text>
+          </Pressable>
+        )}
       </ScrollView>
     </View>
   );
@@ -175,6 +220,32 @@ const estilos = StyleSheet.create({
   accionError: {
     marginTop: spacing.md,
     width: '100%',
+  },
+  presionado: {
+    opacity: 0.7,
+  },
+  accionBarra: {
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+  },
+  textoAccionBarra: {
+    color: colors.supportBlue,
+    fontFamily: fontFamily.plusJakartaSans.semiBold,
+    fontSize: 13,
+  },
+  accionMovil: {
+    alignItems: 'center',
+    borderColor: colors.divider,
+    borderRadius: 12,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 48,
+  },
+  textoAccionMovil: {
+    color: colors.textSecondary,
+    fontFamily: fontFamily.plusJakartaSans.semiBold,
+    fontSize: 14,
   },
   areaSegura: {
     backgroundColor: colors.background,
@@ -329,5 +400,23 @@ const estilos = StyleSheet.create({
     letterSpacing: 0.8,
     lineHeight: 34,
     textTransform: 'uppercase',
+  },
+});
+
+/** Estilos exclusivos del Progreso de escritorio. */
+const estilosEscritorio = StyleSheet.create({
+  grilla: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: spacing.lg,
+  },
+  principal: {
+    flex: 1,
+    gap: spacing.lg,
+    minWidth: 0,
+  },
+  lateral: {
+    gap: spacing.lg,
+    width: 340,
   },
 });
