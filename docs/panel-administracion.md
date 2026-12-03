@@ -119,6 +119,32 @@ Después de entrar, la ruta inicial decide el destino:
 | Móvil      | `coach`           | `/mi-clase`            |
 | Móvil      | socio             | Pestañas del socio     |
 
+### La espera del arranque
+
+Una sola definición dibuja la espera: `src/components/organisms/PantallaCargando.tsx`. Se ve en la
+primera pintura, mientras cargan las fuentes, y en la ruta inicial mientras se resuelven la sesión
+y los roles. `PantallaCargando` es la forma por defecto —el texto visible es «Cargando»— y
+`PantallaEspera` acepta un `mensaje` para las rutas que necesitan decir qué esperan; el nombre
+accesible, el rol de progreso, la marca de ocupado y el anuncio amable no cambian en ninguno de los
+dos casos.
+
+El indicador dejó de ser un anillo estático: son tres lóbulos de acento (`colors.accent`) sobre la
+pista atenuada (`colors.surfaceRaised`). En web la animación la corre una hoja inyectada al arrancar
+desde `src/theme/loaderWeb.ts` —tampoco va en `app/+html.tsx`, por la misma razón que el scroll y el
+foco—, que alcanza la vista por el atributo `data-indicador-carga`. La geometría es la de un
+indicador de tres losetas de fondo (`background-size: 50.5% 220%`) ubicadas en `-100%`, `0%` y
+`100%`, con `animation: l9 2s infinite linear`; el recorrido se acota al 25%/75% del alto para que
+ningún lóbulo se pierda en el borde del anillo. En nativo no hay CSS: la misma figura se dibuja con
+tres vistas y gira una vuelta cada 2 s con el driver nativo.
+
+Con `prefers-reduced-motion: reduce` el giro se detiene y los lóbulos quedan quietos sobre la pista:
+la espera se sigue viendo ocupada. En nativo la decisión la toma
+`AccessibilityInfo.isReduceMotionEnabled()`, con el mismo resultado.
+
+El retorno del ingreso con Google (`src/app/(auth)/auth/callback.tsx`) todavía dibuja su propio
+indicador en línea con «Conectando con tu cuenta de Google…»; es el único lugar que no pasó por
+`PantallaEspera`.
+
 ## Rutas
 
 | Ruta                           | Pantalla                                  |

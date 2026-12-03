@@ -203,7 +203,9 @@ const { GestureHandlerRootView } = await import('react-native-gesture-handler');
 const { SafeAreaProvider } = await import('react-native-safe-area-context');
 const { AppProviders } = await import('@/providers/AppProviders');
 const { Stack } = await import('expo-router');
-const { PantallaCargando } = await import('@/components/organisms/PantallaCargando');
+const { Image, Text } = await import('react-native');
+const { PantallaCargando, PantallaEspera } =
+  await import('@/components/organisms/PantallaCargando');
 const { default: RootLayout } = await import('../src/app/_layout.tsx');
 
 /**
@@ -329,4 +331,187 @@ test('el mapa de fuentes se sigue pidiendo completo', () => {
     'PlusJakartaSans_600SemiBold',
     'PlusJakartaSans_700Bold',
   ]);
+});
+
+/**
+ * Lee un archivo del repositorio; devuelve vacío si todavía no existe.
+ *
+ * @param relativa - Ruta relativa a la raíz del proyecto.
+ * @returns El contenido del archivo, o cadena vacía si no existe.
+ */
+function leer(relativa) {
+  try {
+    return readFileSync(new URL(`../${relativa}`, import.meta.url), 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+/** Texto con los espacios colapsados, para comparar sin depender del formato. */
+const sinEspacios = (texto) => texto.replace(/\s+/g, ' ');
+
+/** Pantalla de espera compartida y la hoja que anima su indicador en web. */
+const PANTALLA_ESPERA = 'src/components/organisms/PantallaCargando.tsx';
+const HOJA_ESPERA = 'src/theme/loaderWeb.ts';
+
+// El logo se resuelve con `require`, que existe en Metro pero no en el Node de la prueba. Se
+// declara en el global para poder dibujar la pantalla sin cambiar cómo la app carga la imagen.
+globalThis.require = (ruta) => `asset:${ruta}`;
+
+/**
+ * Dibuja la espera y devuelve los elementos de su árbol.
+ *
+ * @param props - Opciones de la espera.
+ * @returns Los elementos del árbol dibujado.
+ */
+function dibujarEspera(props = {}) {
+  return elementosDelArbol(PantallaEspera(props));
+}
+
+test('la espera sin mensaje muestra «Cargando» y conserva el estado accesible', () => {
+  const elementos = dibujarEspera();
+
+  assert.deepEqual(
+    elementos
+      .filter((elemento) => elemento.type === Text)
+      .map((elemento) => elemento.props.children),
+    ['Cargando'],
+    'el texto visible por defecto es «Cargando»',
+  );
+
+  const region = elementos.find((elemento) => elemento.props.accessibilityRole === 'progressbar');
+
+  assert.ok(region, 'la espera se anuncia como barra de progreso');
+  assert.equal(region.props.accessibilityLabel, 'Verificando tu sesión');
+  assert.equal(region.props.accessibilityLiveRegion, 'polite');
+  assert.deepEqual(region.props.accessibilityState, { busy: true });
+});
+
+test('la espera conserva el logo del arranque', () => {
+  const elementos = dibujarEspera();
+
+  assert.ok(
+    elementos.some((elemento) => elemento.type === Image),
+    'el logo sigue en la pantalla de espera',
+  );
+});
+
+test('la espera acepta el mensaje de la ruta que la usa', () => {
+  const mensaje = 'Conectando con tu cuenta de Google…';
+  const elementos = dibujarEspera({ mensaje });
+
+  assert.deepEqual(
+    elementos
+      .filter((elemento) => elemento.type === Text)
+      .map((elemento) => elemento.props.children),
+    [mensaje],
+    'el mensaje reemplaza al texto por defecto',
+  );
+});
+
+test('PantallaCargando sigue siendo la espera con el texto por defecto', () => {
+  const elemento = PantallaCargando({});
+
+  assert.equal(elemento.type, PantallaEspera, 'la espera del arranque es la misma pantalla');
+  assert.equal(elemento.props.mensaje, undefined, 'el arranque no impone un mensaje propio');
+});
+
+test('la vista del indicador lleva la marca que anima la hoja web', () => {
+  const marcada = dibujarEspera().find(
+    (elemento) => elemento.props.dataSet?.indicadorCarga === 'true',
+  );
+
+  assert.ok(marcada, 'la vista del indicador declara dataSet para que la hoja la encuentre');
+  assert.match(
+    sinEspacios(leer(HOJA_ESPERA)),
+    /\[data-indicador-carga='true'\]/,
+    'la hoja usa el mismo atributo que escribe react-native-web',
+  );
+});
+
+test('la hoja del indicador se inyecta una sola vez con los tokens del tema', () => {
+  const hoja = leer(HOJA_ESPERA);
+
+  assert.notEqual(hoja, '', 'existe src/theme/loaderWeb.ts');
+  assert.match(
+    hoja,
+    /export function aplicarEstiloDeLoader\(\): void \{/,
+    'el módulo exporta el inyector que llama el layout',
+  );
+  assert.match(hoja, /import \{ colors \} from '\.\/colors';/, 'lee los tokens del tema');
+  assert.doesNotMatch(hoja, /#[0-9a-f]{3,8}/i, 'no inventa colores: usa los tokens del tema');
+  assert.match(hoja, /const ID = '[^']+';/, 'el módulo declara el id de su etiqueta de estilo');
+  assert.match(
+    hoja,
+    /typeof document === 'undefined' \|\| document\.getElementById\(ID\)/,
+    'no hace nada fuera del navegador ni duplica el estilo ya inyectado',
+  );
+  assert.match(hoja, /estilo\.id = ID;/, 'la etiqueta lleva el id del guard');
+  assert.match(hoja, /document\.head\.appendChild\(estilo\);/, 'la hoja se inyecta en el head');
+});
+
+test('el indicador dibuja tres lóbulos con la geometría y el tiempo pedidos', () => {
+  const hoja = sinEspacios(leer(HOJA_ESPERA));
+  const lobulos =
+    hoja.match(
+      /radial-gradient\(circle closest-side, \$\{colors\.accent\} 79\.5%, transparent 80%\)/g,
+    ) ?? [];
+
+  assert.equal(lobulos.length, 3, 'el indicador se dibuja con tres lóbulos de acento');
+  assert.match(hoja, /background-size: 50\.5% 220%;/, 'la geometría de las losetas es la pedida');
+  assert.match(
+    hoja,
+    /background-position: -100% \d+%, 0% \d+%, 100% \d+%;/,
+    'los lóbulos se ubican en -100%, 0% y 100%',
+  );
+  assert.match(hoja, /animation: l9 2s infinite linear;/, 'la animación es l9, de 2 s y lineal');
+  assert.match(
+    hoja,
+    /@keyframes l9 \{ to \{ background-position: -100% \d+%, 0% \d+%, 100% \d+%; \} \}/,
+    'el ciclo mueve las tres losetas y vuelve a empezar',
+  );
+});
+
+test('con menos movimiento los lóbulos se quedan quietos pero a la vista', () => {
+  const hoja = sinEspacios(leer(HOJA_ESPERA));
+  const desde = hoja.indexOf('@media (prefers-reduced-motion: reduce)');
+
+  assert.notEqual(desde, -1, 'la hoja declara la preferencia de menos movimiento');
+
+  const reducido = hoja.slice(desde);
+
+  assert.match(reducido, /animation: none;/, 'la espera deja de girar');
+  assert.match(
+    reducido,
+    /background-position: -100% \d+%, 0% \d+%, 100% \d+%;/,
+    'los tres lóbulos siguen a la vista: la espera se sigue anunciando ocupada',
+  );
+});
+
+test('en nativo el indicador gira de verdad y respeta menos movimiento', () => {
+  const fuente = sinEspacios(leer(PANTALLA_ESPERA));
+
+  assert.match(fuente, /Platform\.OS === 'web'/, 'la rama web es explícita');
+  assert.match(
+    fuente,
+    /AccessibilityInfo\.isReduceMotionEnabled\(\)/,
+    'la caída nativa pregunta por la preferencia del sistema',
+  );
+  assert.match(fuente, /Animated\.loop\(/, 'en nativo el indicador gira con una animación real');
+  assert.match(fuente, /useNativeDriver: true/, 'el giro corre en el driver nativo');
+  assert.match(fuente, /Easing\.linear/, 'el giro es lineal, como la hoja web');
+  assert.match(fuente, /const DURACION_GIRO = 2000;/, 'el giro dura los mismos 2 s que en web');
+  assert.match(fuente, /outputRange: \['0deg', '360deg'\]/, 'el giro da la vuelta completa');
+  assert.match(fuente, /\[0, 1, 2\]\.map\(/, 'el indicador nativo dibuja tres lóbulos');
+});
+
+test('el layout inyecta la hoja del indicador junto a los demás estilos', () => {
+  const layout = sinEspacios(leer('src/app/_layout.tsx'));
+
+  assert.match(layout, /import \{ aplicarEstiloDeLoader \} from '@\/theme\/loaderWeb';/);
+  assert.match(
+    layout,
+    /aplicarEstiloDeScroll\(\); aplicarEstiloDeFoco\(\); aplicarEstiloDeLoader\(\);/,
+    'los tres estilos globales se inyectan al arrancar',
+  );
 });
