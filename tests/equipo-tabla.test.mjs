@@ -310,6 +310,24 @@ test('la tabla del equipo comparte la geometría del panel y marca al socio', ()
   );
 });
 
+test('los tres puntos de acciones se apilan en vertical como el resto del panel', () => {
+  const estiloPuntos = TABLA.match(/puntos: \{([^}]*)\}/)?.[1] ?? '';
+
+  assert.match(
+    estiloPuntos,
+    /flexDirection: 'column'/,
+    'los tres puntos van en columna, no en fila',
+  );
+  assert.match(estiloPuntos, /gap: 3/, 'la separación entre puntos es la del resto del panel');
+  assert.match(estiloPuntos, /height: 44/, 'el disparador conserva el objetivo táctil de 44');
+  assert.match(estiloPuntos, /width: 44/, 'el disparador conserva el ancho táctil de 44');
+  assert.match(
+    TABLA,
+    /(?:<View style=\{estilos\.punto\} \/>\s*){3}/,
+    'el disparador sigue dibujando tres puntos',
+  );
+});
+
 test('el menú de la fila se despliega anclado a los tres puntos, no en un diálogo', () => {
   assert.match(
     TABLA,

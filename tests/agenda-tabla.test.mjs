@@ -324,7 +324,7 @@ registerHooks({
   },
 });
 
-const { Text, Pressable, Modal, fijarAncho } = await import(urlReactNative);
+const { Text, Pressable, Modal, View, fijarAncho } = await import(urlReactNative);
 const { isValidElement, reiniciarEntorno, renderizar } = await import(urlRuntimeReact);
 const { AgendaSemanaTabla } =
   await import('../src/features/administracion/components/AgendaSemanaTabla.tsx');
@@ -587,6 +587,34 @@ test('«Abrir cupos» solo aparece con la capacidad y el pasado no ofrece mutaci
     ),
     'la sesión terminada sigue visible, sin acciones',
   );
+});
+
+test('el disparador de acciones apila los tres puntos en vertical', () => {
+  const { vista } = montar();
+  const disparador = menuDe(vista(), 'Spinning');
+
+  assert.ok(disparador, 'la fila próxima no dibuja su disparador de acciones');
+
+  const estilo = disparador.props
+    .style({ pressed: false })
+    .reduce((acumulado, parte) => Object.assign(acumulado, parte), {});
+
+  assert.equal(estilo.flexDirection, 'column', 'los tres puntos van en columna, no en fila');
+  assert.equal(estilo.gap, 3, 'la separación entre puntos es la del resto del panel');
+  assert.equal(estilo.height, 44, 'el disparador conserva el objetivo táctil de 44');
+  assert.equal(estilo.width, 44, 'el disparador conserva el ancho táctil de 44');
+
+  const puntos = disparador.props.children.filter((hijo) => hijo.type === View);
+
+  assert.equal(puntos.length, 3, 'el disparador sigue dibujando tres puntos');
+
+  for (const punto of puntos) {
+    assert.deepEqual(
+      { height: punto.props.style.height, width: punto.props.style.width },
+      { height: 4, width: 4 },
+      'el punto mantiene su tamaño',
+    );
+  }
 });
 
 test('en pantalla angosta la fila se apila sin encabezados ni desplazamiento lateral', () => {

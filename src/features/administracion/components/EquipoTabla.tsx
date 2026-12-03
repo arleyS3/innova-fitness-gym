@@ -276,7 +276,7 @@ const estilos = StyleSheet.create({
   puntos: {
     alignItems: 'center',
     borderRadius: radii.sm,
-    flexDirection: 'row',
+    flexDirection: 'column',
     gap: 3,
     height: 44,
     justifyContent: 'center',
