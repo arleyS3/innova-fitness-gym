@@ -4,7 +4,6 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/atoms/Boton';
-import { BotonIcono } from '@/components/atoms/BotonIcono';
 import { FiltroTemporal } from '@/components/atoms/FiltroTemporal';
 import { CampoFecha } from '@/components/molecules/CampoFecha';
 import { useAvisos } from '@/components/organisms/AvisoFlotante';
@@ -348,6 +347,12 @@ export function PantallaProgramarSesion() {
 
         {errorFormulario ? <Text style={estilos.errorCampo}>{errorFormulario}</Text> : null}
 
+        {/*
+          La única salida es «Volver a la agenda», arriba y a la vista desde que se abre la
+          pantalla. Antes había una segunda, una «×» junto a «Programar»: hacía lo mismo y solo
+          confundía —se leía como «cancelar la carga» en vez de «salir sin guardar»—, así que se
+          fue. Salir sigue sin crear nada: vuelve a la agenda de la semana de origen.
+        */}
         <View style={estilos.acciones}>
           <Boton
             alPresionar={enviar}
@@ -355,12 +360,6 @@ export function PantallaProgramarSesion() {
             etiquetaAccesible="Programar la sesión"
             estilo={estilos.accionPrincipal}
             titulo="Programar"
-          />
-          <BotonIcono
-            alPresionar={volverALaAgenda}
-            etiqueta="Descartar el formulario"
-            icono="cerrar"
-            pista="Descartar"
           />
         </View>
       </View>

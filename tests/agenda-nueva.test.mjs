@@ -223,7 +223,13 @@ test('el alta pide fecha, hora y corte con el control de fecha del sistema', () 
 test('el alta reusa los controles del panel y no inventa otros', () => {
   assert.match(fuenteAlta, /import \{ Campo \} from '\.\.\/components\/Campo';/, 'falta el campo');
   assert.match(fuenteAlta, /import \{ Boton \} from '@\/components\/atoms\/Boton';/);
-  assert.match(fuenteAlta, /import \{ BotonIcono \} from '@\/components\/atoms\/BotonIcono';/);
+  // La «×» junto a «Programar» se fue: la salida es la de arriba, así que el átomo de icono ya no
+  // se importa en esta pantalla.
+  assert.equal(
+    fuenteAlta.includes('BotonIcono'),
+    false,
+    'el alta sigue importando el átomo de icono que ya no dibuja',
+  );
   assert.match(
     fuenteAlta,
     /import \{ FiltroTemporal \} from '@\/components\/atoms\/FiltroTemporal';/,
@@ -234,10 +240,12 @@ test('el alta reusa los controles del panel y no inventa otros', () => {
     'el alta perdió el aviso flotante del panel',
   );
 
-  // El descarte sigue siendo el ícono de cerrar, con su nombre accesible y su pista corta.
-  assert.match(fuenteAlta, /icono="cerrar"/, 'el alta no descarta con el ícono de cerrar');
-  assert.match(fuenteAlta, /etiqueta="Descartar el formulario"/, 'el ícono no dice qué descarta');
-  assert.match(fuenteAlta, /pista="Descartar"/, 'el tooltip del descarte perdió su texto');
+  // El descarte es una sola salida, arriba y a la vista: no se anuncia un segundo descarte.
+  assert.equal(
+    fuenteAlta.includes('etiqueta="Descartar el formulario"'),
+    false,
+    'el alta volvió a anunciar un descarte además del de arriba',
+  );
   assert.match(
     fuenteAlta,
     /etiquetaAccesible="Programar la sesión"/,
@@ -296,15 +304,17 @@ test('después de programar se vuelve a la agenda de la semana de origen', () =>
 });
 
 test('descartar el borrador vuelve a la agenda sin guardar nada', () => {
-  assert.match(
-    fuenteAlta,
-    /alPresionar=\{volverALaAgenda\} etiqueta="Descartar el formulario"/,
-    'descartar el borrador ya no vuelve a la agenda',
-  );
+  // La salida es una sola y está arriba: llegar al formulario no agrega un segundo control que
+  // cierre la pantalla.
   assert.match(
     fuenteAlta,
     /<Boton alPresionar=\{volverALaAgenda\} titulo="Volver a la agenda"/,
     'la pantalla no tiene una salida explícita a la agenda',
+  );
+  assert.equal(
+    (fuenteAlta.match(/alPresionar=\{volverALaAgenda\}/g) ?? []).length,
+    1,
+    'la salida a la agenda dejó de ser una sola: el botón de arriba tiene que ser el único',
   );
 
   const volver = tramoEntre(fuenteAlta, 'const volverALaAgenda = () => {', '};');

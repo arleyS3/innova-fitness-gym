@@ -231,6 +231,18 @@ export const Path = nativo(function SvgPath() {
 });
 `;
 
+/** Doble de `react-native-ui-datepicker`: el selector de fecha y hora del campo. */
+const fuenteSelector = `
+function nativo(componente) {
+  componente.esNativo = true;
+  return componente;
+}
+
+export default nativo(function DateTimePicker() {
+  return null;
+});
+`;
+
 /** Doble de `expo-router`: router de prueba y parámetros de la ruta. */
 const fuenteExpoRouter = `
 export const entorno = {
@@ -330,6 +342,7 @@ export function useAvisos() {
 const urlRuntimeReact = `data:text/javascript,${encodeURIComponent(fuenteRuntimeReact)}`;
 const urlReactNative = `data:text/javascript,${encodeURIComponent(fuenteReactNative)}`;
 const urlSvg = `data:text/javascript,${encodeURIComponent(fuenteSvg)}`;
+const urlSelector = `data:text/javascript,${encodeURIComponent(fuenteSelector)}`;
 const urlExpoRouter = `data:text/javascript,${encodeURIComponent(fuenteExpoRouter)}`;
 const urlAreasSeguras = `data:text/javascript,${encodeURIComponent(fuenteAreasSeguras)}`;
 const urlAgenda = `data:text/javascript,${encodeURIComponent(fuenteAgenda)}`;
@@ -341,6 +354,7 @@ const dobles = new Map([
   ['react/jsx-runtime', urlRuntimeReact],
   ['react-native', urlReactNative],
   ['react-native-svg', urlSvg],
+  ['react-native-ui-datepicker', urlSelector],
   ['expo-router', urlExpoRouter],
   ['react-native-safe-area-context', urlAreasSeguras],
   ['../hooks/useAgendaAdministracion', urlAgenda],
@@ -406,6 +420,7 @@ registerHooks({
 
 const { ScrollView, Text, TextInput } = await import(urlReactNative);
 const { isValidElement, reiniciarEntorno, renderizar } = await import(urlRuntimeReact);
+const { default: DateTimePicker } = await import(urlSelector);
 const { entorno } = await import(urlExpoRouter);
 const { registro } = await import(urlAgenda);
 const { registro: registroAvisos } = await import(urlAvisos);
@@ -519,21 +534,27 @@ function presionar(vista, etiqueta) {
 }
 
 /**
- * Escribe un valor en el control de fecha del sistema, como el navegador en la web.
+ * Elige un día en el calendario del campo, como cuando se toca una celda.
  *
- * El estado del componente queda guardado, así que la próxima pasada de `vista()` ya lo dibuja.
+ * El campo abre su panel, la librería emite el día elegido y el panel se cierra con «Confirmar la
+ * fecha»: el formulario queda con el valor que el usuario ve. El estado del componente queda
+ * guardado, así que la próxima pasada de `vista()` ya lo dibuja.
  *
  * @param vista - Función que entrega la vista actual.
  * @param etiqueta - Nombre accesible del campo.
- * @param valor - Valor ISO que entrega el control.
+ * @param fecha - Día elegido, tal como lo entrega la librería.
  */
-function escribirFecha(vista, etiqueta, valor) {
-  const campo = vista().find(
-    (elemento) => elemento.type === 'input' && elemento.props['aria-label'] === etiqueta,
-  );
+function elegirFecha(vista, etiqueta, fecha) {
+  presionar(vista, etiqueta);
 
-  assert.ok(campo, `la pantalla no dibuja el campo «${etiqueta}»`);
-  campo.props.onChange({ target: { value: valor } });
+  const calendario = vista().find((elemento) => elemento.type === DateTimePicker);
+
+  assert.ok(calendario, `la pantalla no abre el calendario de «${etiqueta}»`);
+  assert.equal(typeof calendario.props.onChange, 'function', 'el calendario no emite el día');
+
+  calendario.props.onChange({ date: fecha });
+
+  presionar(vista, 'Confirmar la fecha');
 }
 
 /**
@@ -603,13 +624,26 @@ test('sin historial pero con la semana de la ruta, vuelve a esa semana', () => {
   ]);
 });
 
-test('descartar el borrador vuelve a la agenda sin crear nada', () => {
+test('salir del alta vuelve a la agenda sin crear nada y es la única salida', () => {
   const { vista, llamadas, mutaciones } = montar({ puedeVolver: false });
 
-  presionar(vista, 'Descartar el formulario');
+  // Una sola salida, la de arriba, siempre visible: junto a «Programar» no hay un segundo control
+  // que cierre el formulario.
+  const salidas = vista().filter(
+    (elemento) => elemento.props?.accessibilityLabel === 'Volver a la agenda',
+  );
+
+  assert.equal(salidas.length, 1, 'el alta dibuja más de una salida a la agenda');
+  assert.equal(
+    control(vista(), 'Descartar el formulario'),
+    undefined,
+    'el alta todavía dibuja la «×» de descartar junto a «Programar»',
+  );
+
+  presionar(vista, 'Volver a la agenda');
 
   assert.deepEqual(llamadas, [['replace', '/administracion/agenda']]);
-  assert.deepEqual(mutaciones, [], 'descartar el borrador no crea sesiones');
+  assert.deepEqual(mutaciones, [], 'salir del alta no crea sesiones');
 });
 
 test('un borrador vacío no se envía y muestra los errores del dominio', () => {
@@ -631,7 +665,7 @@ test('la vista previa cuenta la serie elegida antes de guardar', () => {
 
   presionar(vista, 'Clase Cross funcional');
   presionar(vista, 'Instructor Ana');
-  escribirFecha(vista, 'Fecha', iso(INICIO));
+  elegirFecha(vista, 'Fecha', INICIO);
 
   // Sin días elegidos se guarda una sola sesión: la vista previa tiene que anunciar una, no cero.
   const unaSola = textosDe(vista());
@@ -654,7 +688,7 @@ test('la vista previa cuenta la serie elegida antes de guardar', () => {
     'la vista previa anuncia una cuenta cuando a la serie le falta el corte',
   );
 
-  escribirFecha(vista, 'Hasta', iso(CORTE));
+  elegirFecha(vista, 'Hasta', CORTE);
 
   const textos = textosDe(vista());
 
@@ -673,10 +707,10 @@ test('programar envía la sesión validada y, con el servidor confirmado, vuelve
 
   presionar(vista, 'Clase Cross funcional');
   presionar(vista, 'Instructor Ana');
-  escribirFecha(vista, 'Fecha', iso(INICIO));
+  elegirFecha(vista, 'Fecha', INICIO);
   presionar(vista, 'Repetir el lunes');
   presionar(vista, 'Repetir el miércoles');
-  escribirFecha(vista, 'Hasta', iso(CORTE));
+  elegirFecha(vista, 'Hasta', CORTE);
   presionar(vista, 'Programar la sesión');
 
   assert.equal(mutaciones.length, 1, 'el alta no envió la sesión');
@@ -699,6 +733,30 @@ test('programar envía la sesión validada y, con el servidor confirmado, vuelve
     { detalle: 'Cross funcional', mensaje: '5 sesiones creadas', tono: 'exito' },
   ]);
   assert.deepEqual(llamadas, [['replace', '/administracion/agenda']]);
+});
+
+test('la hora se elige en el selector y llega a la sesión programada', () => {
+  const { vista, mutaciones } = montar();
+
+  presionar(vista, 'Clase Cross funcional');
+  presionar(vista, 'Instructor Ana');
+  elegirFecha(vista, 'Fecha', INICIO);
+
+  // El campo de la hora abre su selector de hora —no el calendario de días— y la hora que emite el
+  // carrusel es la que guarda el formulario.
+  presionar(vista, 'Hora (HH:MM)');
+
+  const selector = vista().find((elemento) => elemento.type === DateTimePicker);
+
+  assert.ok(selector, 'el campo de la hora no abre su selector');
+  assert.equal(selector.props.timePicker, true, 'el selector de la hora no es el de la hora');
+
+  selector.props.onChange({ date: new Date(2031, 0, 6, 9, 45) });
+  presionar(vista, 'Confirmar la hora');
+  presionar(vista, 'Programar la sesión');
+
+  assert.equal(mutaciones.length, 1, 'el alta no envió la sesión');
+  assert.equal(mutaciones[0].valor.hora, '09:45', 'la hora elegida no llegó a la sesión');
 });
 
 test('el selector de clase filtra sus opciones y las restaura al vaciar el filtro', () => {
@@ -802,7 +860,7 @@ test('el rechazo del servidor se lee dentro del formulario y no navega', () => {
 
   presionar(vista, 'Clase Cross funcional');
   presionar(vista, 'Instructor Ana');
-  escribirFecha(vista, 'Fecha', iso(INICIO));
+  elegirFecha(vista, 'Fecha', INICIO);
   presionar(vista, 'Programar la sesión');
 
   assert.equal(mutaciones.length, 1, 'el alta no envió la sesión');

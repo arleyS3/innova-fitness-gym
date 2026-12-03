@@ -271,6 +271,10 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
   vista previa y la acción principal van debajo, a lo ancho. Las filas se envuelven solas, así que
   en pantalla angosta cada campo baja a su propia línea en el mismo orden de lectura y nada
   desborda el ancho. La tarjeta topa en 880 px y la lista de cada selector en cuatro filas.
+- La pantalla tiene **una sola salida**: «Volver a la agenda», arriba y siempre visible. Antes había
+  una «×» junto a «Programar» que hacía lo mismo —volver sin guardar— y se leía como un «cancelar»
+  de la carga; se fue para no ofrecer dos caminos al mismo acto. Salir sigue sin crear nada: la
+  salida sólo navega y vuelve a la semana de origen.
 - Clase e instructor se eligen en un **selector buscable** (`SelectorBuscable`, extensión local del
   alta): un filtro con su propio nombre accesible —«Filtrar clase», «Filtrar instructor»— y una
   lista acotada con scroll propio, para que un catálogo largo o un equipo grande no empujen el
@@ -278,6 +282,21 @@ Todo se mide en el calendario de `America/Lima`, así que «hoy» no depende de 
   (`normalizarBusqueda`: sin acentos ni mayúsculas) sobre el nombre y el código de la clase;
   vaciarlo devuelve la lista completa, la opción elegida se anuncia como seleccionada y, si nada
   coincide, el mensaje conserva la consulta escrita para poder corregirla.
+- La fecha, la hora y el corte se eligen en `CampoFecha`, que dibuja **el selector instalado**
+  (`react-native-ui-datepicker`) con los tokens del tema: un calendario real para el día y el
+  carrusel de la hora para la hora, iguales en la web y en el móvil, en vez del control plano del
+  navegador (`type="date"` y `type="time"`) y del texto con barras del móvil. El campo muestra el
+  valor en el formato que se lee —`DD/MM/AAAA` o `HH:MM`—, abre su panel al presionarlo y escribe
+  en el formulario el valor que valida el dominio (`AAAA-MM-DD` y `HH:MM`); `min` y `max` acotan lo
+  que el calendario deja elegir. El panel se abre debajo del campo —no es una capa modal, así que
+  el teclado sigue recorriendo el formulario—, dice qué campo edita y se cierra con «Listo» o se
+  vacía con «Limpiar» sin tocar nada más.
+- El carrusel de la hora **sólo se opera arrastrando**, así que el panel de la hora suma dos campos
+  numéricos —«Hora de la sesión» y «Minutos de la sesión»— para cargarla con el teclado y el lector
+  de pantalla: sus valores salen del mismo `HH:MM` y escriben el mismo valor, y una hora imposible
+  (24:59) no llega al formulario —se avisa junto al campo con «Esa hora no existe»—. El disparador
+  de cada campo se anuncia como botón y dice si su panel está abierto, y el panel anuncia qué campo
+  edita («Calendario de Fecha», «Selector de hora de Hora (HH:MM)»).
 - La tabla y el alta **comparten la guarda del módulo**: el armazón del panel asocia la ruta del
   alta al módulo de agenda, así que una cuenta sin agenda no entra por URL. Las mutaciones no se
   movieron: crear vive en el alta; editar, abrir cupos y cancelar siguen en la agenda con sus

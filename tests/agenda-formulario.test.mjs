@@ -177,31 +177,48 @@ test('el esquema propio de los chips ya no existe', () => {
   }
 });
 
-test('el botón del alta descarta el borrador con el ícono de cerrar', () => {
+test('el alta sale por una sola salida y descartar el borrador no crea nada', () => {
   const tramo = tramoEntreEn(fuenteAlta, 'etiquetaAccesible="Programar la sesión"', '</View>');
 
-  assert.match(tramo, /<BotonIcono/, 'el botón del alta no usa el átomo de icono');
-  assert.match(tramo, /icono="cerrar"/, 'el botón del alta no usa el ícono de cerrar');
-  assert.match(
-    tramo,
-    /etiqueta="Descartar el formulario"/,
-    'el ícono no dice qué descarta para un lector de pantalla',
+  // La salida es una sola y vive arriba, siempre visible: junto a «Programar» no queda un segundo
+  // control que cierre el formulario. Dos caminos para el mismo acto confunden —el de arriba ya
+  // está a la vista desde que se abre la pantalla— y el ícono suelto se leía como «cancelar».
+  assert.doesNotMatch(tramo, /<BotonIcono/, 'el alta todavía dibuja un ícono junto a «Programar»');
+  assert.equal(
+    tramo.includes('icono="cerrar"'),
+    false,
+    'el alta todavía dibuja la «×» de cerrar junto a «Programar»',
   );
-  assert.match(tramo, /pista="Descartar"/, 'el tooltip de la web no muestra el nombre corto');
-
-  const pista = tramo.match(/pista="([^"]*)"/)?.[1] ?? '';
-
-  assert.ok(pista.length > 0 && pista.length <= 13, `la pista «${pista}» no es de una línea corta`);
+  assert.equal(
+    fuenteAlta.includes('etiqueta="Descartar el formulario"'),
+    false,
+    'el alta todavía anuncia un segundo descarte además del de arriba',
+  );
+  assert.equal(
+    fuenteAlta.includes('BotonIcono'),
+    false,
+    'el alta sigue importando el átomo de icono que ya no dibuja',
+  );
+  assert.equal(
+    (fuenteAlta.match(/alPresionar=\{volverALaAgenda\}/g) ?? []).length,
+    1,
+    'el alta tiene más de una salida a la agenda: la de arriba tiene que ser la única',
+  );
   assert.match(
-    tramo,
-    /alPresionar=\{volverALaAgenda\}/,
-    'el ícono ya no vuelve a la agenda descartando el borrador',
+    fuenteAlta,
+    /<Boton alPresionar=\{volverALaAgenda\} titulo="Volver a la agenda"/,
+    'la salida que queda dejó de estar arriba y a la vista',
   );
   assert.equal(
     tramo.includes('titulo="Cancelar"'),
     false,
     'el alta todavía dibuja un «Cancelar» de texto',
   );
+
+  // Descartar es sólo salir: la salida no dispara la mutación que crea sesiones.
+  const volver = tramoEntreEn(fuenteAlta, 'const volverALaAgenda = () => {', '};');
+
+  assert.equal(volver.includes('mutate('), false, 'salir del alta crea sesiones');
 
   for (const [nombre, origen] of [
     ['la agenda', fuente],

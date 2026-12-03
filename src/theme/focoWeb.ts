@@ -1,12 +1,10 @@
 import { colors } from './colors';
-import { typography } from './typography';
 
 /** Marca del estilo ya inyectado, para no duplicarlo. */
 const ID = 'innova-foco-campos';
 
 /**
- * Anillo de foco de los campos y aspecto de los controles nativos de fecha y hora, con los tokens
- * del sistema.
+ * Anillo de foco de los campos, con los tokens del sistema.
  *
  * Vive acá y no en `+html.tsx` por la misma razón que el estilo del scroll: el proyecto exporta
  * como SPA, así que ese archivo nunca llega al navegador. Se inyecta una vez al arrancar y
@@ -16,6 +14,10 @@ const ID = 'innova-foco-campos';
  * Cuando el borde visible lo dibuja un contenedor, el input interno es transparente y sin borde:
  * ahí el anillo va sobre el contenedor marcado con `data-campo-foco` para que siga su radio.
  * El foco nunca pinta el borde del campo: ese canal comunica el estado de error.
+ *
+ * El control de fecha y de hora ya no es un `<input>` nativo —lo dibuja `react-native-ui-datepicker`
+ * y se pinta con los tokens del tema—, así que acá sólo quedan las reglas de foco de los campos de
+ * texto. Las que pintaban el control nativo de fecha y hora se fueron con él.
  *
  * El cuerpo desplazable de un diálogo es un puerto de scroll —recorta lo que se sale de su caja—
  * y el relleno del diálogo vive en su contenido, no en el puerto. Ahí el anillo de afuera se corta
@@ -85,72 +87,6 @@ textarea:focus-visible {
 [data-foco-en-scroll-modal="true"] [data-campo-foco="true"] textarea:focus {
   box-shadow: none;
   outline: none;
-}
-
-/*
- * El control nativo de fecha y de hora.
- *
- * CampoFecha dibuja la caja en su contenedor —superficie, borde, radio y medidas de Campo— y deja
- * adentro un input transparente y sin borde, con la clase campo-nativo: así el campo se ve igual
- * que cualquier otro del sistema. Lo que el navegador pinta *dentro* de ese control se pinta acá.
- *
- * El panel desplegable del calendario y el de las horas los dibuja el navegador fuera del
- * documento, con su propia tipografía y sus propios colores: no son estilizables y no se intenta
- * estilizarlos. Lo único que decide que ese panel salga oscuro es color-scheme: dark en el campo.
- */
-.campo-nativo {
-  background: transparent;
-  border: 0;
-  box-sizing: border-box;
-  color: ${colors.text};
-  color-scheme: dark;
-  font-family: ${typography.body.fontFamily};
-  font-size: ${typography.body.fontSize}px;
-  line-height: ${typography.body.lineHeight}px;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-}
-
-input[type='date'],
-input[type='time'] {
-  min-height: 22px;
-}
-
-/*
- * El botón que abre el calendario o la lista de horas es un ícono que dibuja el navegador. Con
- * color-scheme: dark —que ya declara .campo-nativo— el navegador entrega ese indicador claro, así
- * que acá no se invierte: un filter: invert(1) lo devolvería negro sobre esta superficie oscura y
- * lo haría desaparecer. Basta con dejarlo translúcido para que acompañe al texto en vez de competir
- * con él; al pasar el cursor se vuelve opaco.
- */
-input[type='date']::-webkit-calendar-picker-indicator,
-input[type='time']::-webkit-calendar-picker-indicator {
-  cursor: pointer;
-  opacity: 0.75;
-}
-
-input[type='date']::-webkit-calendar-picker-indicator:hover,
-input[type='time']::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
-}
-
-/*
- * Los segmentos del valor (dd/mm/aaaa y hh:mm) son los que se leen y se editan: heredan el color de
- * texto del tema, porque el gris claro del navegador se pierde sobre esta superficie.
- */
-input[type='date']::-webkit-datetime-edit,
-input[type='time']::-webkit-datetime-edit,
-input[type='date']::-webkit-datetime-edit-fields-wrapper,
-input[type='time']::-webkit-datetime-edit-fields-wrapper,
-input[type='date']::-webkit-datetime-edit-text,
-input[type='time']::-webkit-datetime-edit-text,
-input[type='date']::-webkit-datetime-edit-day-field,
-input[type='date']::-webkit-datetime-edit-month-field,
-input[type='date']::-webkit-datetime-edit-year-field,
-input[type='time']::-webkit-datetime-edit-hour-field,
-input[type='time']::-webkit-datetime-edit-minute-field {
-  color: ${colors.text};
 }
 `;
 
