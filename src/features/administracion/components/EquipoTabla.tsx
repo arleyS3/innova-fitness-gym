@@ -59,8 +59,8 @@ type Props = {
  *
  * Comparte la geometría de las tablas del panel —encabezado alineado con las celdas, filas de
  * 64 px y la columna de acciones de 56 px— para que Equipo y Membresías se lean igual. En
- * pantallas angostas los roles y la ficha pasan debajo del nombre: el nombre, el correo y las
- * acciones nunca quedan fuera de vista.
+ * pantallas angostas los roles y la ficha pasan debajo del nombre —y la ficha solo se dibuja
+ * cuando la persona tiene una—: el nombre, el correo y las acciones nunca quedan fuera de vista.
  *
  * El menú de acciones se despliega anclado al botón de esa fila, no como diálogo ni como hoja:
  * elegir una acción lo cierra antes de abrir el modal que corresponda, así nunca quedan dos
@@ -117,11 +117,20 @@ export function EquipoTabla({ personas, roles, acciones }: Props) {
     );
   };
 
-  const ficha = (persona: PersonaEquipo) => {
+  /**
+   * Dibuja la ficha de coach de una persona.
+   *
+   * @param persona - Persona del equipo.
+   * @param dibujarVacio - Si dibuja el marcador «—» cuando la persona no tiene ficha. La columna
+   *   propia de ficha lo necesita para no dejar la celda muda; debajo del nombre, en cambio, sólo
+   *   agrega una raya sin significado y por eso no se dibuja.
+   * @returns La ficha, el marcador vacío o nada.
+   */
+  const ficha = (persona: PersonaEquipo, dibujarVacio: boolean) => {
     const resumen = resumenFichaCoach(persona);
 
     if (!resumen) {
-      return <Text style={estilos.sinDato}>—</Text>;
+      return dibujarVacio ? <Text style={estilos.sinDato}>—</Text> : null;
     }
 
     const estado = resumen.dictaClases ? 'Dicta clases' : 'No dicta clases';
@@ -147,9 +156,18 @@ export function EquipoTabla({ personas, roles, acciones }: Props) {
             {columna.titulo}
           </Text>
         ))}
-        <Text accessibilityRole="header" style={[estilos.tituloColumna, estilos.columnaAcciones]}>
-          Acciones
-        </Text>
+        {/*
+          La columna de acciones mide 56 px y «ACCIONES» ocupa 69 px con la tipografía de etiqueta:
+          en una línea no cabe, y el texto de la web parte la palabra al medio («ACCION / ES»). La
+          ranura no dibuja la palabra —como la de Membresías— y conserva su nombre accesible, así
+          sigue siendo el encabezado de la columna en cualquier ancho.
+        */}
+        <Text
+          accessibilityLabel="Acciones"
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={[estilos.tituloColumna, estilos.columnaAcciones]}
+        />
       </View>
 
       {menu === null ? null : (
@@ -173,14 +191,14 @@ export function EquipoTabla({ personas, roles, acciones }: Props) {
               {completa ? null : (
                 <>
                   {insignias(persona)}
-                  {ficha(persona)}
+                  {ficha(persona, false)}
                 </>
               )}
             </View>
 
             {resto.map((columna) => (
               <View key={columna.titulo} style={[estilos.celda, { flex: columna.peso }]}>
-                {columna.titulo === 'Roles' ? insignias(persona) : ficha(persona)}
+                {columna.titulo === 'Roles' ? insignias(persona) : ficha(persona, true)}
               </View>
             ))}
 

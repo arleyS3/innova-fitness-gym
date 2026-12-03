@@ -310,6 +310,65 @@ test('la tabla del equipo comparte la geometría del panel y marca al socio', ()
   );
 });
 
+test('el encabezado de acciones no se parte en ancho estrecho y sigue siendo un encabezado', () => {
+  const encabezadoAcciones =
+    TABLA.match(/<Text\b[^>]*accessibilityLabel="Acciones"[\s\S]{0,600}?(?:\/>|<\/Text>)/)?.[0] ??
+    '';
+
+  assert.notEqual(encabezadoAcciones, '', 'la columna de acciones conserva su encabezado');
+  // La ranura de acciones mide 56 px y «ACCIONES» ocupa 69 px con la tipografía de etiqueta, así
+  // que en una sola línea no cabe: el texto de la web parte la palabra al medio («ACCION / ES»).
+  // Por eso la ranura no dibuja la palabra y conserva su nombre accesible.
+  assert.doesNotMatch(
+    encabezadoAcciones,
+    /Acciones\s*<\/Text>/,
+    'la ranura de 56 px no dibuja la palabra que se parte en dos líneas',
+  );
+  assert.match(
+    encabezadoAcciones,
+    /numberOfLines=\{1\}/,
+    'el encabezado nunca ocupa dos líneas, mida lo que mida la pantalla',
+  );
+  assert.match(
+    encabezadoAcciones,
+    /accessibilityRole="header"/,
+    'las acciones siguen anunciándose como un encabezado de la tabla',
+  );
+  assert.match(
+    encabezadoAcciones,
+    /estilos\.columnaAcciones/,
+    'la ranura conserva el ancho compartido de la columna de acciones',
+  );
+  assert.match(
+    encabezadoAcciones,
+    /estilos\.tituloColumna/,
+    'el encabezado conserva la tipografía del resto de la tabla',
+  );
+});
+
+test('en ancho estrecho no se dibuja el marcador vacío de la ficha bajo el nombre', () => {
+  assert.match(
+    TABLA,
+    /if \(!resumen\) \{\s*return dibujarVacio \? <Text style=\{estilos\.sinDato\}>—<\/Text> : null;/,
+    'sin ficha, el marcador «—» depende de dónde se dibuja',
+  );
+  assert.match(
+    TABLA,
+    /resumen\.especialidad \?\? 'Ficha incompleta'/,
+    'una persona con ficha real la sigue mostrando',
+  );
+  assert.match(
+    TABLA,
+    /\{ficha\(persona, false\)\}/,
+    'debajo del nombre no queda una raya sin significado',
+  );
+  assert.match(
+    TABLA,
+    /columna\.titulo === 'Roles' \? insignias\(persona\) : ficha\(persona, true\)/,
+    'la columna propia de ficha conserva su marcador',
+  );
+});
+
 test('los tres puntos de acciones se apilan en vertical como el resto del panel', () => {
   const estiloPuntos = TABLA.match(/puntos: \{([^}]*)\}/)?.[1] ?? '';
 
