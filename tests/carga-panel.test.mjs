@@ -202,10 +202,10 @@ test('Socios del panel de membresías usa esqueletos en vez del indicador suelto
 
   const esqueleto = exigirEsqueleto(socios, 'la lista de socios no dibuja un esqueleto');
 
-  assert.match(esqueleto, /altoFila=\{64\}/, 'la fila de socios mide 64 px');
+  assert.match(esqueleto, /altoFila=\{56\}/, 'la fila de socios mide 56 px');
   assert.match(esqueleto, /etiqueta="Cargando socios"/);
 
-  // Las dos listas del panel comparten la fila de 64 px, así que el plan también la usa.
+  // Las dos listas del panel comparten la fila de 56 px, así que el plan también la usa.
   assert.match(sinEspacios(socios), /No se pudieron leer los socios/);
   assert.match(sinEspacios(socios), /titulo="Reintentar"/);
   assert.match(sinEspacios(socios), /Todavía no hay socios registrados/);
@@ -214,7 +214,7 @@ test('Socios del panel de membresías usa esqueletos en vez del indicador suelto
   const planes = seccion(PANTALLA_MEMBRESIAS, "pestana === 'planes' ?", "pestana === 'socios' ?");
   assert.match(
     exigirEsqueleto(planes, 'la lista de planes no dibuja un esqueleto'),
-    /altoFila=\{64\}/,
+    /altoFila=\{56\}/,
     'la fila de planes comparte la misma geometría que la de socios',
   );
 });

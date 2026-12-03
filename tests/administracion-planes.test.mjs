@@ -450,3 +450,39 @@ test('la tabla de planes y socios declara la letra del encabezado de Clases', ()
     );
   }
 });
+
+test('la fila y la franja del encabezado copian el ritmo de la fila de Clases', () => {
+  const filaClases = bloqueDeEstilos(TABLA_CLASES, 'fila');
+  const cabeceraClases = bloqueDeEstilos(TABLA_CLASES, 'filaCabecera');
+  const fila = bloqueDeEstilos(TABLA_MEMBRESIAS, 'fila');
+  const encabezado = bloqueDeEstilos(TABLA_MEMBRESIAS, 'encabezado');
+
+  for (const [bloque, nombre] of [
+    [fila, 'la fila'],
+    [encabezado, 'la franja del encabezado'],
+  ]) {
+    for (const clave of ['alignItems', 'gap', 'paddingHorizontal', 'paddingVertical']) {
+      assert.equal(
+        declarado(bloque, clave),
+        declarado(filaClases, clave),
+        `${nombre} de membresías no declara ${clave} como la fila de Clases`,
+      );
+    }
+    assert.equal(
+      declarado(bloque, 'borderBottomWidth'),
+      declarado(filaClases, 'borderBottomWidth'),
+      `${nombre} de membresías no dibuja la línea de separación de Clases`,
+    );
+  }
+
+  assert.equal(
+    declarado(fila, 'minHeight'),
+    declarado(filaClases, 'minHeight'),
+    'la fila de membresías no tiene el alto mínimo de la fila de Clases',
+  );
+  assert.equal(
+    declarado(encabezado, 'minHeight'),
+    declarado(cabeceraClases, 'minHeight'),
+    'la franja del encabezado no tiene el alto de la cabecera de Clases',
+  );
+});

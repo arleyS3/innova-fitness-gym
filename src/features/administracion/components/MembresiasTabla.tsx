@@ -16,6 +16,7 @@ import {
   useWindowDimensions,
   type PressableProps,
   type ViewInstance,
+  type ViewStyle,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -54,12 +55,44 @@ const ALTO_DISPARADOR = 44;
 /** Separación entre el disparador de tres puntos y su panel. */
 const SEPARACION_MENU = 6;
 
+/**
+ * Ranura de una columna: la medida que comparten su título y su celda.
+ *
+ * Copia el reparto de Clases. Una columna de identidad, sin `ancho`, crece con el espacio que
+ * sobra y es la que cede primero en pantallas angostas. Una columna de valor lleva ancho propio y
+ * un piso de `minWidth`, así nunca se encoge por debajo de su título ni deja que dos rótulos se
+ * toquen. Como el encabezado y las filas piden la misma ranura, cada título cae sobre su columna.
+ *
+ * @param columna - Columna a medir.
+ * @returns Los estilos de ancho de la ranura.
+ */
+function ranuraDeColumna(columna: ColumnaTabla): ViewStyle {
+  if (columna.ancho === undefined) {
+    return { flexGrow: columna.peso ?? 1, flexShrink: 1, minWidth: columna.anchoMinimo ?? 0 };
+  }
+
+  return {
+    flexGrow: 0,
+    flexShrink: 1,
+    minWidth: columna.anchoMinimo ?? columna.ancho,
+    width: columna.ancho,
+  };
+}
+
 /** Columna de una tabla de membresías. */
 export type ColumnaTabla = {
   /** Título que encabeza la columna. */
   titulo: string;
-  /** Reparto del ancho disponible; por defecto una parte. */
+  /** Reparto del ancho disponible entre las columnas flexibles; por defecto una parte. */
   peso?: number;
+  /** Ancho propio de una columna de valor, como las columnas compactas de Clases. */
+  ancho?: number;
+  /**
+   * Piso de ancho de la columna, el mismo que usa el encabezado: es lo que impide que el título se
+   * encoja hasta montarse sobre el de al lado. En la columna de identidad también admite `0`, que
+   * es lo que la deja ceder espacio en pantallas angostas.
+   */
+  anchoMinimo?: number;
   /** Alineación de la columna; las cifras van a la derecha. */
   alineacion?: 'izquierda' | 'derecha';
   /** Indica si la columna se esconde en pantallas angostas. */
@@ -115,6 +148,12 @@ type Props = {
  * misma ranura de acciones—, hay una fila por registro y el paginador va al pie. En pantallas
  * angostas esconde las columnas marcadas `ocultaEnAngosto` y el detalle de cada fila pasa debajo de
  * su nombre, así el nombre, el estado y las acciones nunca quedan fuera de vista.
+ *
+ * Las medidas de la tabla son las de Clases: la misma sangría y la misma separación entre columnas
+ * en la franja del encabezado y en las filas, el mismo alto mínimo de fila y la misma línea de
+ * separación. Cada columna de valor lleva ancho propio y un piso de `minWidth`, así dos títulos
+ * nunca se tocan ni a lo ancho ni cuando la tabla se apila; la columna de identidad se queda con lo
+ * que sobra y es la que cede primero.
  *
  * Las acciones de la fila viven detrás de los tres puntos verticales del borde derecho: los puntos
  * van dentro del mismo cuadro de 44 por 44, con borde y esquina redondeada, que dibuja Clases, y el
@@ -239,14 +278,14 @@ export function MembresiasTabla({
   }, [esWeb, menuAbierto]);
 
   return (
-    <View style={estilos.tabla}>
+    <View>
       <View style={estilos.encabezado}>
         {visibles.map(({ columna }) => (
           <View
             key={columna.titulo}
             style={[
               estilos.celda,
-              { flex: columna.peso ?? 1 },
+              ranuraDeColumna(columna),
               columna.alineacion === 'derecha' && estilos.aLaDerecha,
             ]}
           >
@@ -278,7 +317,7 @@ export function MembresiasTabla({
                 key={columna.titulo}
                 style={[
                   estilos.celda,
-                  { flex: columna.peso ?? 1 },
+                  ranuraDeColumna(columna),
                   columna.alineacion === 'derecha' && estilos.aLaDerecha,
                 ]}
               >
@@ -396,23 +435,22 @@ export function MembresiasTabla({
 }
 
 const estilos = StyleSheet.create({
-  tabla: {
-    gap: spacing.xxs,
-  },
+  // La franja del encabezado lleva la misma sangría, la misma separación y la misma línea que las
+  // filas, con el alto de la cabecera de Clases: así cada título cae sobre su columna.
   encabezado: {
     alignItems: 'center',
     borderBottomColor: colors.divider,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.md,
     minHeight: 36,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
   // El título se lee como la cabecera de Clases: la familia del rótulo a 10 px —el tamaño que
   // Clases escribe a mano—, con su espaciado, sus mayúsculas y el gris apagado del panel. Sin el
-  // interlineado del rótulo de 12 px, que acá sobra. La sangría horizontal no se copia de Clases:
-  // sigue la de las filas de esta tabla, así cada título cae sobre su columna.
+  // interlineado del rótulo de 12 px, que acá sobra. La posición horizontal sale de la ranura de la
+  // columna, la misma que usan las filas, así cada título cae sobre su columna.
   tituloColumna: {
     color: colors.textMuted,
     fontFamily: typography.label.fontFamily,
@@ -426,7 +464,6 @@ const estilos = StyleSheet.create({
   celda: {
     gap: spacing.xxs,
     justifyContent: 'center',
-    minWidth: 0,
   },
   aLaDerecha: {
     alignItems: 'flex-end',
@@ -437,16 +474,18 @@ const estilos = StyleSheet.create({
     position: 'relative',
     width: ANCHO_ACCIONES,
   },
+  // Las filas van pegadas, sin separación entre ellas: la línea de cada fila es la que separa,
+  // como en la tabla de Clases.
   fila: {
     alignItems: 'center',
     borderBottomColor: colors.divider,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     flexDirection: 'row',
-    gap: spacing.sm,
-    // El alto es el mismo que dibuja `Esqueleto` mientras la página viaja.
-    minHeight: 64,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.smPlus,
+    gap: spacing.md,
+    // El alto mínimo es el de Clases y el mismo que dibuja `Esqueleto` mientras la página viaja.
+    minHeight: 56,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     position: 'relative',
   },
   // El menú se dibuja fuera de la caja de la fila: la fila abierta se eleva para pasar por encima

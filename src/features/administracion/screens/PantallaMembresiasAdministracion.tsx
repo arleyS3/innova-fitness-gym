@@ -33,21 +33,33 @@ const METODOS: { valor: MetodoPago; etiqueta: string }[] = [
   { valor: 'otro', etiqueta: 'Otro' },
 ];
 
-/** Columnas de la tabla de socios; en pantallas angostas quedan nombre, estado y acciones. */
+/**
+ * Columnas de la tabla de socios; en pantallas angostas quedan nombre, estado y acciones.
+ *
+ * Llevan la geometría de las columnas de Clases: la de identidad se queda con el ancho sobrante y
+ * es la única que cede espacio, y cada columna de valor tiene ancho propio y un piso `anchoMinimo`
+ * que impide que su título se monte sobre el de al lado.
+ */
 const COLUMNAS_SOCIOS: ColumnaTabla[] = [
   { titulo: 'Socio', peso: 2.4 },
-  { titulo: 'Plan', peso: 1.2, ocultaEnAngosto: true },
-  { titulo: 'Vence', peso: 1, ocultaEnAngosto: true },
-  { titulo: 'Estado', peso: 0.9 },
+  { titulo: 'Plan', ancho: 132, anchoMinimo: 104, ocultaEnAngosto: true },
+  { titulo: 'Vence', ancho: 128, anchoMinimo: 104, ocultaEnAngosto: true },
+  { titulo: 'Estado', ancho: 112, anchoMinimo: 84 },
 ];
 
-/** Columnas de la tabla de planes, con el precio y el período a la vista. */
+/** Columnas de la tabla de planes, con el precio y los beneficios a la derecha. */
 const COLUMNAS_PLANES: ColumnaTabla[] = [
   { titulo: 'Plan', peso: 2.2 },
-  { titulo: 'Precio', peso: 0.9, alineacion: 'derecha' },
-  { titulo: 'Período', peso: 0.9, ocultaEnAngosto: true },
-  { titulo: 'Beneficios', peso: 0.8, alineacion: 'derecha', ocultaEnAngosto: true },
-  { titulo: 'Estado', peso: 0.8 },
+  { titulo: 'Precio', ancho: 112, anchoMinimo: 50, alineacion: 'derecha' },
+  { titulo: 'Período', ancho: 112, anchoMinimo: 72, ocultaEnAngosto: true },
+  {
+    titulo: 'Beneficios',
+    ancho: 128,
+    anchoMinimo: 74,
+    alineacion: 'derecha',
+    ocultaEnAngosto: true,
+  },
+  { titulo: 'Estado', ancho: 112, anchoMinimo: 44 },
 ];
 
 type FormularioPlan = {
@@ -455,8 +467,8 @@ export function PantallaMembresiasAdministracion() {
             </View>
 
             {planes.isPending ? (
-              // El alto es el `minHeight` de `estilos.fila`: la lista no crece al llegar.
-              <Esqueleto altoFila={64} etiqueta="Cargando planes" filas={4} />
+              // El alto es el `minHeight` de la fila de la tabla: la lista no crece al llegar.
+              <Esqueleto altoFila={56} etiqueta="Cargando planes" filas={4} />
             ) : null}
 
             {planes.error ? (
@@ -531,8 +543,8 @@ export function PantallaMembresiasAdministracion() {
             </View>
 
             {socios.cargando ? (
-              // Misma fila de 64 px que los planes de la otra pestaña.
-              <Esqueleto altoFila={64} etiqueta="Cargando socios" filas={4} />
+              // Misma fila de 56 px que los planes de la otra pestaña.
+              <Esqueleto altoFila={56} etiqueta="Cargando socios" filas={4} />
             ) : null}
 
             {socios.error ? (

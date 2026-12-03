@@ -370,7 +370,7 @@ test('el encabezado y las celdas comparten la ranura y la alineación de cada co
 
   assert.match(
     encabezado,
-    /\[ estilos\.celda, \{ flex: columna\.peso \?\? 1 \}/,
+    /\[ estilos\.celda, ranuraDeColumna\(columna\)/,
     'el encabezado usa la misma ranura que las celdas',
   );
   assert.match(
@@ -1689,6 +1689,7 @@ const TOKENS_DEL_TEMA = {
   'colors.textMuted': PALETA.textMuted,
   'spacing.sm': ESPACIADO.sm,
   'spacing.xs': ESPACIADO.xs,
+  'spacing.md': ESPACIADO.md,
   'typography.label.fontFamily': TIPOGRAFIA.label.fontFamily,
 };
 
@@ -1723,21 +1724,32 @@ const LETRA_CABECERA_CLASES = {
   ),
 };
 
-/** Columnas de la pestaña de socios, con las dos que se esconden en pantallas angostas. */
+/**
+ * Columnas de la pestaña de socios, con las dos que se esconden en pantallas angostas.
+ *
+ * Son las mismas de la pantalla: la de identidad se queda con lo que sobra y es la única que cede
+ * espacio, como en Clases; las de valor llevan ancho propio y piso.
+ */
 const COLUMNAS_SOCIOS = [
   { peso: 2.4, titulo: 'Socio' },
-  { ocultaEnAngosto: true, peso: 1.2, titulo: 'Plan' },
-  { ocultaEnAngosto: true, peso: 1, titulo: 'Vence' },
-  { peso: 0.9, titulo: 'Estado' },
+  { ancho: 132, anchoMinimo: 104, ocultaEnAngosto: true, titulo: 'Plan' },
+  { ancho: 128, anchoMinimo: 104, ocultaEnAngosto: true, titulo: 'Vence' },
+  { ancho: 112, anchoMinimo: 84, titulo: 'Estado' },
 ];
 
 /** Columnas de la pestaña de planes, con el precio y los beneficios a la derecha. */
 const COLUMNAS_PLANES = [
   { peso: 2.2, titulo: 'Plan' },
-  { alineacion: 'derecha', peso: 0.9, titulo: 'Precio' },
-  { ocultaEnAngosto: true, peso: 0.9, titulo: 'Período' },
-  { alineacion: 'derecha', ocultaEnAngosto: true, peso: 0.8, titulo: 'Beneficios' },
-  { peso: 0.8, titulo: 'Estado' },
+  { alineacion: 'derecha', ancho: 112, anchoMinimo: 50, titulo: 'Precio' },
+  { ancho: 112, anchoMinimo: 72, ocultaEnAngosto: true, titulo: 'Período' },
+  {
+    alineacion: 'derecha',
+    ancho: 128,
+    anchoMinimo: 74,
+    ocultaEnAngosto: true,
+    titulo: 'Beneficios',
+  },
+  { ancho: 112, anchoMinimo: 44, titulo: 'Estado' },
 ];
 
 /**
@@ -1908,6 +1920,257 @@ test('la ranura de acciones del encabezado queda vacía y con el ancho de las fi
     assert.ok(
       !elementosDelArbol(banda).some((nodo) => nodo.props?.children === 'Acciones'),
       'la palabra Acciones no se escribe en el encabezado de membresías',
+    );
+  }
+});
+
+/* ---------------------------------------------------------------------------------------------
+ * La tabla de membresías se lee como la de Clases: columnas con piso propio, el mismo ritmo de
+ * fila y el mismo aire del encabezado. Las medidas de Clases se leen de su fuente; las de
+ * membresías, del árbol que la tabla dibuja.
+ * ------------------------------------------------------------------------------------------- */
+
+/** Ancho aproximado de un carácter del título: mayúsculas de la familia del rótulo. */
+const ANCHO_CARACTER = LETRA_CABECERA_CLASES.fontSize * 0.62;
+
+/**
+ * Ancho que ocupa un título de columna, con su espaciado entre letras.
+ *
+ * Es una cota conservadora: la familia del rótulo es más angosta que esto, así que un título que
+ * entra en esta medida entra en su ranura y no se monta sobre la columna de al lado.
+ *
+ * @param {string} titulo - Título tal como se dibuja, en mayúsculas por el estilo.
+ * @returns {number} El ancho en píxeles que el título necesita.
+ */
+function anchoTitulo(titulo) {
+  return titulo.length * (ANCHO_CARACTER + LETRA_CABECERA_CLASES.letterSpacing);
+}
+
+/** Contenido de una fila a 1440 px de ventana, ya sin la barra lateral ni las sangrías del panel. */
+const ANCHO_FILA_ESCRITORIO = 1094;
+
+/** Contenido de una fila en el teléfono de 390 px, donde la tabla se apila. */
+const ANCHO_FILA_ANGOSTO = 276;
+
+/** Ancho de la ranura de acciones que comparten el encabezado y las filas. */
+const RANURA_ACCIONES = 56;
+
+/**
+ * Ranura de una columna: la vista que envuelve a su título o a su celda.
+ *
+ * @param {unknown} arbol - Árbol de la tabla.
+ * @param {import('react').ReactElement} elemento - Título o celda de la columna.
+ * @returns {import('react').ReactElement} La ranura que la contiene.
+ */
+function ranuraDe(arbol, elemento) {
+  return caminoHasta(arbol, elemento).at(-2);
+}
+
+/**
+ * Geometría horizontal de una ranura, que el encabezado y las filas tienen que compartir.
+ *
+ * @param {object} estilo - Estilos aplanados de la ranura.
+ * @returns {object} Ancho propio, crecimiento, piso y alineación de la ranura.
+ */
+function geometriaDe(estilo) {
+  return {
+    alineacion: estilo.alignItems,
+    ancho: estilo.width,
+    crece: estilo.flexGrow,
+    encoge: estilo.flexShrink,
+    piso: estilo.minWidth,
+  };
+}
+
+test('cada título entra en su ranura y no puede montarse sobre el vecino', async () => {
+  const tabla = await cargarTabla();
+
+  for (const columnas of [COLUMNAS_SOCIOS, COLUMNAS_PLANES]) {
+    const arbol = dibujarCon(tabla, columnas, ANCHO_TABLA_COMPLETA_EN_PRUEBA);
+    const titulos = encabezadosDe(arbol);
+
+    assert.equal(titulos.length, columnas.length, 'la tabla dibuja una ranura por columna');
+
+    for (const titulo of titulos) {
+      const ranura = geometriaDe(estiloDe(ranuraDe(arbol, titulo)));
+      const texto = titulo.props.children;
+
+      assert.ok(
+        Number.isFinite(ranura.piso),
+        `la columna «${texto}» no declara el piso de ancho de su ranura`,
+      );
+
+      if (ranura.ancho === undefined) {
+        assert.equal(
+          ranura.piso,
+          0,
+          `la columna de identidad «${texto}» no lleva piso: es la que cede espacio en pantallas angostas`,
+        );
+        assert.ok(ranura.crece > 0, `la columna de identidad «${texto}» no crece con lo que sobra`);
+
+        continue;
+      }
+
+      assert.ok(
+        ranura.piso >= anchoTitulo(texto),
+        `el título «${texto}» necesita ${anchoTitulo(texto)} px y su ranura acepta ${ranura.piso} px: se montaría sobre la columna de al lado`,
+      );
+      assert.ok(
+        ranura.ancho >= ranura.piso,
+        `la columna «${texto}» se dibuja más angosta que su propio piso`,
+      );
+      assert.equal(ranura.crece, 0, `la columna de valor «${texto}» no crece: lleva ancho propio`);
+    }
+  }
+});
+
+test('las ranuras caben en la fila a 1440 px y en la tabla apilada', async () => {
+  const tabla = await cargarTabla();
+  const casos = [
+    { ancho: 1440, disponible: ANCHO_FILA_ESCRITORIO, nombre: 'la ventana de 1440 px' },
+    { ancho: 390, disponible: ANCHO_FILA_ANGOSTO, nombre: 'la tabla apilada del teléfono' },
+  ];
+
+  for (const columnas of [COLUMNAS_SOCIOS, COLUMNAS_PLANES]) {
+    for (const caso of casos) {
+      const arbol = dibujarCon(tabla, columnas, caso.ancho);
+      const banda = hijosDe(arbol)[0];
+      const ranuras = hijosDe(banda)
+        .slice(0, -1)
+        .map((ranura) => geometriaDe(estiloDe(ranura)));
+      const gap = estiloDe(banda).gap;
+      const separaciones = gap * ranuras.length;
+      const minimos = ranuras.reduce((total, ranura) => total + ranura.piso, 0);
+      const ocupado = minimos + separaciones + RANURA_ACCIONES;
+
+      assert.ok(ranuras.length > 0, 'el encabezado dibuja las columnas de la tabla');
+      assert.ok(
+        ocupado <= caso.disponible,
+        `en ${caso.nombre} las columnas piden al menos ${ocupado} px y la fila tiene ${caso.disponible} px: se desbordan`,
+      );
+
+      const flexible = ranuras.findIndex((ranura) => ranura.ancho === undefined);
+      const resto =
+        caso.disponible -
+        (minimos - (flexible === -1 ? 0 : ranuras[flexible].piso)) -
+        separaciones -
+        RANURA_ACCIONES;
+
+      assert.ok(flexible >= 0, 'una columna se queda con el ancho sobrante');
+      assert.ok(
+        resto >= anchoTitulo(encabezadosDe(arbol)[flexible].props.children),
+        `en ${caso.nombre} a la columna flexible le quedan ${resto} px y su título no entra`,
+      );
+    }
+  }
+});
+
+test('el encabezado y la celda de cada columna se miden igual', async () => {
+  const tabla = await cargarTabla();
+
+  for (const columnas of [COLUMNAS_SOCIOS, COLUMNAS_PLANES]) {
+    const arbol = dibujarCon(tabla, columnas, 1440);
+    const [banda, fila] = hijosDe(arbol);
+    const enEncabezado = hijosDe(banda)
+      .slice(0, -1)
+      .map((ranura) => geometriaDe(estiloDe(ranura)));
+    const enFila = hijosDe(fila)
+      .slice(0, -1)
+      .map((ranura) => geometriaDe(estiloDe(ranura)));
+
+    assert.equal(
+      enEncabezado.length,
+      columnas.length,
+      'el encabezado dibuja una ranura por columna',
+    );
+    assert.equal(enFila.length, columnas.length, 'la fila dibuja una celda por columna');
+
+    for (const [indice, columna] of columnas.entries()) {
+      assert.deepEqual(
+        enFila[indice],
+        enEncabezado[indice],
+        `la columna «${columna.titulo}» no cae sobre su título: el encabezado y la celda se miden distinto`,
+      );
+    }
+  }
+});
+
+test('la fila y la franja del encabezado llevan el alto y el aire de Clases', async () => {
+  const tabla = await cargarTabla();
+  const arbol = dibujarCon(tabla, COLUMNAS_PLANES, 1440);
+  const [banda, fila] = hijosDe(arbol);
+  const filaClases = bloqueDeEstilos(TABLA_CLASES, 'fila');
+  const cabeceraClases = bloqueDeEstilos(TABLA_CLASES, 'filaCabecera');
+
+  /**
+   * Valor que Clases declara en su fila.
+   *
+   * @param {string} clave - Declaración buscada.
+   * @returns {number | string} El valor que dibuja Clases.
+   */
+  const enClases = (clave) => resolverDeclarado(declarado(filaClases, clave));
+
+  assert.equal(
+    estiloDe(fila).minHeight,
+    enClases('minHeight'),
+    'la fila no tiene el alto de Clases',
+  );
+  assert.equal(
+    estiloDe(fila).paddingVertical,
+    enClases('paddingVertical'),
+    'la fila no deja el aire vertical de Clases',
+  );
+  assert.equal(
+    estiloDe(fila).paddingHorizontal,
+    enClases('paddingHorizontal'),
+    'la fila no arranca en la sangría de Clases',
+  );
+  assert.equal(estiloDe(fila).gap, enClases('gap'), 'la fila no separa sus columnas como Clases');
+  assert.equal(
+    estiloDe(fila).borderBottomWidth,
+    enClases('borderBottomWidth'),
+    'la línea que separa las filas no tiene el grosor de Clases',
+  );
+  assert.equal(
+    estiloDe(banda).minHeight,
+    resolverDeclarado(declarado(cabeceraClases, 'minHeight')),
+    'la franja del encabezado no tiene el alto de la cabecera de Clases',
+  );
+  assert.equal(
+    estiloDe(banda).paddingHorizontal,
+    enClases('paddingHorizontal'),
+    'la franja del encabezado no arranca en la sangría de Clases',
+  );
+  assert.equal(
+    estiloDe(banda).gap,
+    enClases('gap'),
+    'la franja del encabezado no separa sus columnas como Clases',
+  );
+  assert.equal(
+    estiloDe(banda).borderBottomWidth,
+    enClases('borderBottomWidth'),
+    'la línea del encabezado no tiene el grosor de Clases',
+  );
+});
+
+test('las columnas que la pantalla declara son las que la tabla mide', () => {
+  for (const [nombre, columnas] of [
+    ['COLUMNAS_SOCIOS', COLUMNAS_SOCIOS],
+    ['COLUMNAS_PLANES', COLUMNAS_PLANES],
+  ]) {
+    const bloque = tramo(PANTALLA_SOCIOS, nombre, '];');
+
+    assert.deepEqual(
+      [...bloque.matchAll(/ancho: (\d+)/g)].map(([, ancho]) => Number(ancho)),
+      columnas.filter((columna) => columna.ancho !== undefined).map((columna) => columna.ancho),
+      `los anchos de ${nombre} en la pantalla no son los que la tabla mide`,
+    );
+    assert.deepEqual(
+      [...bloque.matchAll(/anchoMinimo: (\d+)/g)].map(([, ancho]) => Number(ancho)),
+      columnas
+        .filter((columna) => columna.anchoMinimo !== undefined)
+        .map((columna) => columna.anchoMinimo),
+      `los pisos de ancho de ${nombre} en la pantalla no son los que la tabla mide`,
     );
   }
 });
