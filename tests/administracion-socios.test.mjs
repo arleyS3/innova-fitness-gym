@@ -659,6 +659,28 @@ const urlTablaMembresias = new URL(
   import.meta.url,
 ).href;
 
+/**
+ * Doble de `react-native` para la tabla, con el ancho que fija cada prueba.
+ *
+ * Reexporta los mismos marcadores —son los mismos objetos, así el resto de la prueba los
+ * reconoce— y sólo cambia `useWindowDimensions`, que es lo que la tabla mira para decidir qué
+ * columnas dibuja. Sin ancho fijado se mide como el teléfono de las demás pruebas.
+ */
+const urlReactNativeAncho = `data:text/javascript,${encodeURIComponent(`
+export * from ${JSON.stringify(urlAyudasReactNative)};
+export function useWindowDimensions() {
+  return {
+    fontScale: 1,
+    height: 844,
+    scale: 2,
+    width: globalThis.__anchoTablaMembresias ?? 390,
+  };
+}
+`)}`;
+
+/** Ancho de pantalla con el que la tabla dibuja todas sus columnas. */
+const ANCHO_TABLA_COMPLETA_EN_PRUEBA = 1280;
+
 const dobles = new Map([
   ['@/services/supabaseClient', urlClienteSupabase],
   ['@tanstack/react-query', urlReactQuery],
@@ -689,6 +711,11 @@ function archivoDeModulo(base) {
 
 registerHooks({
   resolve(especificador, contexto, siguiente) {
+    // La tabla se mide con el ancho que fija la prueba: el resto del grafo conserva el suyo.
+    if (especificador === 'react-native' && contexto.parentURL === urlTablaMembresias) {
+      return { shortCircuit: true, url: urlReactNativeAncho };
+    }
+
     const doble = dobles.get(especificador);
 
     if (doble) {
@@ -739,6 +766,9 @@ const { clavePlanesAdministracion } =
 const { invalidacionesDePrueba, reiniciarInvalidaciones } = await import(urlReactQuery);
 /** Paleta real: el panel de acciones se compara contra el mismo color que dibuja la app. */
 const { colors: PALETA } = await import('../src/theme/colors.ts');
+/** Tipografía y espaciado reales: el encabezado se compara contra los tokens que dibuja la app. */
+const { typography: TIPOGRAFIA } = await import('../src/theme/typography.ts');
+const { spacing: ESPACIADO } = await import('../src/theme/spacing.ts');
 
 /**
  * Corre las claves que el hook pidió invalidar sobre un cliente de consultas real y devuelve, por
@@ -1642,4 +1672,242 @@ test('la fila abierta y su panel se elevan sobre sus hermanas en la web', async 
     hermanas.every((nodo) => (estiloDe(nodo).zIndex ?? 0) < estiloFila.zIndex),
     'la fila abierta pasa por encima de sus hermanas, no sólo en Android',
   );
+});
+
+/** Fuente de la tabla de Clases: fija la letra y la franja que el encabezado de membresías copia. */
+const TABLA_CLASES = leer('src/features/administracion/components/TablaClasesAdministracion.tsx');
+
+/** Declaración de un bloque de estilos de una fuente, ya sin espacios repetidos. */
+const bloqueDeEstilos = (codigo, nombre) => tramo(codigo, `${nombre}: {`, '}');
+
+/** Valor escrito de una declaración dentro de un bloque de estilos. */
+const declarado = (bloque, clave) =>
+  new RegExp(`${clave}: ([^,}]+)`).exec(bloque)?.[1]?.trim() ?? '';
+
+/** Tokens reales del tema, para comparar lo que se dibuja y no el nombre del token. */
+const TOKENS_DEL_TEMA = {
+  'colors.textMuted': PALETA.textMuted,
+  'spacing.sm': ESPACIADO.sm,
+  'spacing.xs': ESPACIADO.xs,
+  'typography.label.fontFamily': TIPOGRAFIA.label.fontFamily,
+};
+
+/**
+ * Resuelve el valor escrito de una declaración: número, cadena o token del tema.
+ *
+ * @param {string} valor - Declaración tal como está escrita en la fuente.
+ * @returns {number | string} El valor que la app dibuja.
+ */
+function resolverDeclarado(valor) {
+  if (valor in TOKENS_DEL_TEMA) {
+    return TOKENS_DEL_TEMA[valor];
+  }
+
+  return valor.startsWith("'") ? valor.slice(1, -1) : Number(valor);
+}
+
+/** Letra del encabezado de Clases, leída de su propia declaración de estilos. */
+const LETRA_CABECERA_CLASES = {
+  color: resolverDeclarado(declarado(bloqueDeEstilos(TABLA_CLASES, 'celdaCabecera'), 'color')),
+  fontFamily: resolverDeclarado(
+    declarado(bloqueDeEstilos(TABLA_CLASES, 'celdaCabecera'), 'fontFamily'),
+  ),
+  fontSize: resolverDeclarado(
+    declarado(bloqueDeEstilos(TABLA_CLASES, 'celdaCabecera'), 'fontSize'),
+  ),
+  letterSpacing: resolverDeclarado(
+    declarado(bloqueDeEstilos(TABLA_CLASES, 'celdaCabecera'), 'letterSpacing'),
+  ),
+  textTransform: resolverDeclarado(
+    declarado(bloqueDeEstilos(TABLA_CLASES, 'celdaCabecera'), 'textTransform'),
+  ),
+};
+
+/** Columnas de la pestaña de socios, con las dos que se esconden en pantallas angostas. */
+const COLUMNAS_SOCIOS = [
+  { peso: 2.4, titulo: 'Socio' },
+  { ocultaEnAngosto: true, peso: 1.2, titulo: 'Plan' },
+  { ocultaEnAngosto: true, peso: 1, titulo: 'Vence' },
+  { peso: 0.9, titulo: 'Estado' },
+];
+
+/** Columnas de la pestaña de planes, con el precio y los beneficios a la derecha. */
+const COLUMNAS_PLANES = [
+  { peso: 2.2, titulo: 'Plan' },
+  { alineacion: 'derecha', peso: 0.9, titulo: 'Precio' },
+  { ocultaEnAngosto: true, peso: 0.9, titulo: 'Período' },
+  { alineacion: 'derecha', ocultaEnAngosto: true, peso: 0.8, titulo: 'Beneficios' },
+  { peso: 0.8, titulo: 'Estado' },
+];
+
+/**
+ * Dibuja la tabla con las columnas y el ancho pedidos, en una pasada de render.
+ *
+ * @param {object} tabla - Componente y doble de `react` cargados.
+ * @param {Array} columnas - Columnas a dibujar.
+ * @param {number} ancho - Ancho de pantalla con el que se resuelve el corte de columnas.
+ * @returns {unknown} El árbol de elementos de la tabla.
+ */
+function dibujarCon(tabla, columnas, ancho) {
+  globalThis.__anchoTablaMembresias = ancho;
+
+  try {
+    return tabla.react.renderizar(tabla.MembresiasTabla, {
+      alAnterior() {},
+      alSiguiente() {},
+      columnas,
+      filas: FILAS_TABLA,
+      hayPaginaAnterior: false,
+      hayPaginaSiguiente: false,
+      pagina: 0,
+    });
+  } finally {
+    delete globalThis.__anchoTablaMembresias;
+  }
+}
+
+/**
+ * Títulos de columna dibujados por la tabla, en el orden de sus columnas.
+ *
+ * @param {unknown} arbol - Árbol de la tabla.
+ * @returns {import('react').ReactElement[]} Las celdas de cabecera.
+ */
+function encabezadosDe(arbol) {
+  return elementosDelArbol(arbol).filter((nodo) => nodo.props?.accessibilityRole === 'header');
+}
+
+/**
+ * Letra visible de una celda del árbol: sólo lo que cambia cómo se lee.
+ *
+ * @param {import('react').ReactElement} elemento - Celda dibujada.
+ * @returns {object} Color, familia, tamaño, espaciado y transformación.
+ */
+function letraDe(elemento) {
+  const estilo = estiloDe(elemento);
+
+  return {
+    color: estilo.color,
+    fontFamily: estilo.fontFamily,
+    fontSize: estilo.fontSize,
+    letterSpacing: estilo.letterSpacing,
+    textTransform: estilo.textTransform,
+  };
+}
+
+test('la cabecera de membresías se lee con la misma letra que la de Clases', async () => {
+  const tabla = await cargarTabla();
+
+  assert.deepEqual(
+    LETRA_CABECERA_CLASES,
+    {
+      color: PALETA.textMuted,
+      fontFamily: TIPOGRAFIA.label.fontFamily,
+      fontSize: 10,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+    },
+    'Clases escribe su cabecera a 10 px con la familia del rótulo, espaciada y en mayúsculas',
+  );
+
+  const dibujados = encabezadosDe(dibujarTabla(tabla));
+
+  assert.ok(dibujados.length > 0, 'la tabla dibuja los títulos de sus columnas');
+
+  for (const titulo of dibujados) {
+    assert.deepEqual(
+      letraDe(titulo),
+      LETRA_CABECERA_CLASES,
+      `el título «${titulo.props.children}» no se lee como la cabecera de Clases`,
+    );
+    assert.equal(
+      estiloDe(titulo).lineHeight,
+      undefined,
+      `el título «${titulo.props.children}» no arrastra el interlineado del rótulo de 12 px`,
+    );
+  }
+});
+
+test('con todas las columnas a la vista, planes y socios conservan la letra de la cabecera', async () => {
+  const tabla = await cargarTabla();
+
+  for (const columnas of [COLUMNAS_SOCIOS, COLUMNAS_PLANES]) {
+    const dibujados = encabezadosDe(dibujarCon(tabla, columnas, ANCHO_TABLA_COMPLETA_EN_PRUEBA));
+
+    assert.equal(
+      dibujados.length,
+      columnas.length,
+      'a lo ancho la tabla dibuja el título de cada columna',
+    );
+
+    for (const titulo of dibujados) {
+      assert.deepEqual(
+        letraDe(titulo),
+        LETRA_CABECERA_CLASES,
+        `el título «${titulo.props.children}» no se lee como la cabecera de Clases`,
+      );
+    }
+  }
+});
+
+test('la franja del encabezado mide y centra como la franja de Clases', async () => {
+  const tabla = await cargarTabla();
+  const arbol = dibujarCon(tabla, COLUMNAS_PLANES, ANCHO_TABLA_COMPLETA_EN_PRUEBA);
+  const [banda] = hijosDe(arbol);
+  const estiloBanda = estiloDe(banda);
+  const filaClases = bloqueDeEstilos(TABLA_CLASES, 'fila');
+  const cabeceraClases = bloqueDeEstilos(TABLA_CLASES, 'filaCabecera');
+
+  assert.equal(
+    estiloBanda.minHeight,
+    resolverDeclarado(declarado(cabeceraClases, 'minHeight')),
+    'la franja del encabezado tiene el alto de la cabecera de Clases',
+  );
+  assert.equal(
+    estiloBanda.alignItems,
+    resolverDeclarado(declarado(filaClases, 'alignItems')),
+    'la franja del encabezado centra sus títulos en vertical como Clases',
+  );
+  assert.equal(
+    estiloBanda.paddingVertical,
+    resolverDeclarado(declarado(filaClases, 'paddingVertical')),
+    'la franja del encabezado deja el mismo aire vertical que Clases',
+  );
+});
+
+test('la franja del encabezado arranca en la misma sangría que las filas', async () => {
+  const tabla = await cargarTabla();
+  const arbol = dibujarCon(tabla, COLUMNAS_SOCIOS, ANCHO_TABLA_COMPLETA_EN_PRUEBA);
+  const [banda, fila] = hijosDe(arbol);
+
+  assert.ok(estiloDe(fila).paddingHorizontal > 0, 'las filas dejan su sangría');
+  assert.equal(
+    estiloDe(banda).paddingHorizontal,
+    estiloDe(fila).paddingHorizontal,
+    'la franja del encabezado arranca donde arrancan sus filas, para no correr las columnas',
+  );
+});
+
+test('la ranura de acciones del encabezado queda vacía y con el ancho de las filas', async () => {
+  const tabla = await cargarTabla();
+
+  for (const columnas of [COLUMNAS_SOCIOS, COLUMNAS_PLANES]) {
+    const [banda] = hijosDe(dibujarCon(tabla, columnas, ANCHO_TABLA_COMPLETA_EN_PRUEBA));
+    const ranura = hijosDe(banda).at(-1);
+
+    assert.deepEqual(hijosDe(ranura), [], 'la ranura de acciones del encabezado no dibuja nada');
+    assert.equal(
+      estiloDe(ranura).width,
+      56,
+      'la ranura mide lo mismo que la de cada fila, así las columnas coinciden',
+    );
+    assert.equal(
+      estiloDe(ranura).alignItems,
+      'flex-end',
+      'la ranura se alinea con el borde derecho como la de las filas',
+    );
+    assert.ok(
+      !elementosDelArbol(banda).some((nodo) => nodo.props?.children === 'Acciones'),
+      'la palabra Acciones no se escribe en el encabezado de membresías',
+    );
+  }
 });

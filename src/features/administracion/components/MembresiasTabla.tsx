@@ -407,10 +407,16 @@ const estilos = StyleSheet.create({
     gap: spacing.sm,
     minHeight: 36,
     paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.sm,
   },
+  // El título se lee como la cabecera de Clases: la familia del rótulo a 10 px —el tamaño que
+  // Clases escribe a mano—, con su espaciado, sus mayúsculas y el gris apagado del panel. Sin el
+  // interlineado del rótulo de 12 px, que acá sobra. La sangría horizontal no se copia de Clases:
+  // sigue la de las filas de esta tabla, así cada título cae sobre su columna.
   tituloColumna: {
-    ...typography.label,
     color: colors.textMuted,
+    fontFamily: typography.label.fontFamily,
+    fontSize: 10,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },

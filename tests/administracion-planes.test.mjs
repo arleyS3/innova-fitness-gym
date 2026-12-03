@@ -426,3 +426,27 @@ test('las dos tablas de membresías —planes y socios— reciben el mismo panel
   );
   assert.match(tabla, /estilos\.menuTitulo/, 'las dos listas reciben el panel titulado');
 });
+
+/** Fuente de la tabla de Clases: fija la letra que el encabezado compartido debe copiar. */
+const TABLA_CLASES = leer('src/features/administracion/components/TablaClasesAdministracion.tsx');
+const TABLA_MEMBRESIAS = leer('src/features/administracion/components/MembresiasTabla.tsx');
+
+/** Declaración de un bloque de estilos de una fuente, ya sin espacios repetidos. */
+const bloqueDeEstilos = (codigo, nombre) => tramo(codigo, `${nombre}: {`, '}');
+
+/** Valor escrito de una declaración dentro de un bloque de estilos. */
+const declarado = (bloque, clave) =>
+  new RegExp(`${clave}: ([^,}]+)`).exec(bloque)?.[1]?.trim() ?? '';
+
+test('la tabla de planes y socios declara la letra del encabezado de Clases', () => {
+  const clases = bloqueDeEstilos(TABLA_CLASES, 'celdaCabecera');
+  const membresias = bloqueDeEstilos(TABLA_MEMBRESIAS, 'tituloColumna');
+
+  for (const clave of ['color', 'fontFamily', 'fontSize', 'letterSpacing', 'textTransform']) {
+    assert.equal(
+      declarado(membresias, clave),
+      declarado(clases, clave),
+      `el encabezado que comparten planes y socios no declara ${clave} como el de Clases`,
+    );
+  }
+});
