@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PantallaEspera } from '@/components/organisms/PantallaCargando';
 import { claveConsultaUsuarioActual } from '@/features/autenticacion/hooks/useUsuarioActual';
 import { SupabaseAutenticacionRepository } from '@/features/autenticacion/data/SupabaseAutenticacionRepository';
 import { obtenerClienteSupabase } from '@/services/supabaseClient';
@@ -21,7 +22,7 @@ function primerParametro(valor: string | string[] | undefined): string | undefin
  * usuario en la caché de consultas y se entra al inicio del socio. Es el mismo patrón de
  * `auth/email-confirmation`, que ya resuelve el intercambio en el navegador.
  *
- * @returns La pantalla de espera o el aviso de fallo del ingreso.
+ * @returns La espera compartida del arranque o el aviso de fallo del ingreso.
  */
 export default function RetornoGoogle() {
   const parametros = useLocalSearchParams<{
@@ -52,32 +53,25 @@ export default function RetornoGoogle() {
       .catch(() => setFalloIntercambio(true));
   }, [cache, codigo, errorDeSupabase, router]);
 
+  if (!fallo) {
+    return <PantallaEspera mensaje="Conectando con tu cuenta de Google…" />;
+  }
+
   return (
     <SafeAreaView style={estilos.fondo}>
       <View style={estilos.contenido}>
-        {fallo ? (
-          <>
-            <Text accessibilityRole="header" style={estilos.titulo}>
-              No pudimos completar el ingreso con Google
-            </Text>
-            <Text style={estilos.mensaje}>
-              {descripcionDelError ??
-                'La autorización venció o se canceló. Volvé a intentarlo desde el acceso.'}
-            </Text>
-            <Link href="/iniciar-sesion" asChild>
-              <Pressable accessibilityRole="link" style={estilos.accion}>
-                <Text style={estilos.enlace}>Volver a iniciar sesión</Text>
-              </Pressable>
-            </Link>
-          </>
-        ) : (
-          <>
-            <ActivityIndicator color={colors.selection} size="large" />
-            <Text accessibilityLiveRegion="polite" style={estilos.mensaje}>
-              Conectando con tu cuenta de Google…
-            </Text>
-          </>
-        )}
+        <Text accessibilityRole="header" style={estilos.titulo}>
+          No pudimos completar el ingreso con Google
+        </Text>
+        <Text style={estilos.mensaje}>
+          {descripcionDelError ??
+            'La autorización venció o se canceló. Volvé a intentarlo desde el acceso.'}
+        </Text>
+        <Link href="/iniciar-sesion" asChild>
+          <Pressable accessibilityRole="link" style={estilos.accion}>
+            <Text style={estilos.enlace}>Volver a iniciar sesión</Text>
+          </Pressable>
+        </Link>
       </View>
     </SafeAreaView>
   );

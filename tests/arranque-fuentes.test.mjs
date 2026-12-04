@@ -16,6 +16,7 @@ import { isValidElement } from 'react';
  */
 const raizFuentes = fileURLToPath(new URL('../src', import.meta.url));
 const urlLayout = '/src/app/_layout.tsx';
+const urlRetornoGoogle = '/src/app/(auth)/auth/callback.tsx';
 
 /** Error con el que el navegador reporta la fuente que no carga. */
 const ERROR_FUENTES = new Error(
@@ -82,11 +83,97 @@ const urlFuentes = moduloDoble(`
   }
 `);
 
-/** Doble de `expo-router`: el stack y sus pantallas solo se reconocen en el árbol. */
+/**
+ * Doble de `expo-router`: el stack y sus pantallas solo se reconocen en el árbol; la ruta del
+ * retorno de Google declara además los parámetros de la URL y el destino de la redirección.
+ */
 const urlRouter = moduloDoble(`
+  let parametros = {};
+  let destinos = [];
   export function Stack() { return null; }
   Stack.Screen = function Screen() { return null; };
   export function ErrorBoundary() { return null; }
+  export function Link() { return null; }
+  export function useLocalSearchParams() { return parametros; }
+  export function useRouter() { return { replace: (ruta) => destinos.push(ruta) }; }
+  export function configurarParametros(nuevos) { parametros = nuevos; }
+  export function reiniciarNavegacion() { destinos = []; }
+  export function redirecciones() { return destinos; }
+`);
+
+/**
+ * Doble de `react` para el retorno de Google: guarda el estado y las referencias entre pasadas de
+ * render y deja los efectos para que la prueba los ejecute a mano.
+ */
+const urlReactRetornoGoogle = moduloDoble(`
+  let estados = [];
+  let referencias = [];
+  let posicion = 0;
+  let efectos = [];
+
+  export function reiniciarHooks() {
+    estados = [];
+    referencias = [];
+    posicion = 0;
+    efectos = [];
+  }
+
+  export function iniciarRender() { posicion = 0; }
+
+  export function useState(valorInicial) {
+    const indice = posicion++;
+    if (!(indice in estados)) {
+      estados[indice] = typeof valorInicial === 'function' ? valorInicial() : valorInicial;
+    }
+    function actualizar(nuevo) {
+      estados[indice] = typeof nuevo === 'function' ? nuevo(estados[indice]) : nuevo;
+    }
+    return [estados[indice], actualizar];
+  }
+
+  export function useRef(valorInicial) {
+    const indice = posicion++;
+    if (!(indice in referencias)) referencias[indice] = { current: valorInicial };
+    return referencias[indice];
+  }
+
+  export function useEffect(efecto) { efectos.push(efecto); }
+
+  export function ejecutarEfectos() {
+    const pendientes = efectos;
+    efectos = [];
+    return Promise.all(pendientes.map((efecto) => efecto()));
+  }
+`);
+
+/** Doble de `@tanstack/react-query`: la caché solo registra lo que guarda la ruta. */
+const urlCache = moduloDoble(`
+  let guardados = [];
+  export function useQueryClient() {
+    return { setQueryData: (clave, valor) => guardados.push([clave, valor]) };
+  }
+  export function reiniciarCache() { guardados = []; }
+  export function datosGuardados() { return guardados; }
+`);
+
+/** Doble del repositorio de autenticación: la prueba decide si el canje resuelve o falla. */
+const urlRepositorio = moduloDoble(`
+  let respuesta = { resultado: null, error: null };
+  let codigos = [];
+  export class SupabaseAutenticacionRepository {
+    constructor(cliente) { this.cliente = cliente; }
+    completarInicioSesionConCodigo(codigo) {
+      codigos.push(codigo);
+      return respuesta.error
+        ? Promise.reject(respuesta.error)
+        : Promise.resolve(respuesta.resultado);
+    }
+  }
+  export function configurarIntercambio(nueva) {
+    respuesta = { resultado: null, error: null, ...nueva };
+    codigos = [];
+  }
+  export function codigosIntercambiados() { return codigos; }
 `);
 
 /** Módulos de la app y de Expo que se cambian por dobles en esta prueba. */
@@ -96,7 +183,7 @@ const dobles = new Map([
   ['react/jsx-runtime', new URL('./ayudas/jsxRuntimeDePrueba.mjs', import.meta.url).href],
   ['react-native-reanimated', moduloDoble('export {};')],
   ['react-native-gesture-handler', moduloMarcadores(['GestureHandlerRootView'])],
-  ['react-native-safe-area-context', moduloMarcadores(['SafeAreaProvider'])],
+  ['react-native-safe-area-context', moduloMarcadores(['SafeAreaProvider', 'SafeAreaView'])],
   ['expo-font', urlFuentes],
   ['expo-router', urlRouter],
   ['expo-status-bar', moduloMarcadores(['StatusBar'])],
@@ -134,6 +221,16 @@ const dobles = new Map([
     ),
   ],
   ['@/providers/AppProviders', moduloMarcadores(['AppProviders'])],
+  ['@tanstack/react-query', urlCache],
+  ['@/features/autenticacion/data/SupabaseAutenticacionRepository', urlRepositorio],
+  [
+    '@/features/autenticacion/hooks/useUsuarioActual',
+    moduloDoble("export const claveConsultaUsuarioActual = ['usuarioActual'];\n"),
+  ],
+  [
+    '@/services/supabaseClient',
+    moduloDoble('export function obtenerClienteSupabase() { return {}; }'),
+  ],
 ]);
 
 /**
@@ -170,6 +267,10 @@ registerHooks({
       return { shortCircuit: true, url: urlReact };
     }
 
+    if (especificador === 'react' && contexto.parentURL?.endsWith(urlRetornoGoogle)) {
+      return { shortCircuit: true, url: urlReactRetornoGoogle };
+    }
+
     const base = especificador.startsWith('@/')
       ? path.join(raizFuentes, especificador.slice(2))
       : especificador.startsWith('.') && contexto.parentURL?.startsWith('file:')
@@ -202,11 +303,23 @@ const { configurarFuentes, familiasSolicitadas } = await import('expo-font');
 const { GestureHandlerRootView } = await import('react-native-gesture-handler');
 const { SafeAreaProvider } = await import('react-native-safe-area-context');
 const { AppProviders } = await import('@/providers/AppProviders');
-const { Stack } = await import('expo-router');
-const { Image, Text } = await import('react-native');
+const { Stack, Link, configurarParametros, reiniciarNavegacion, redirecciones } =
+  await import('expo-router');
+const { reiniciarCache, datosGuardados } = await import('@tanstack/react-query');
+const { configurarIntercambio, codigosIntercambiados } =
+  await import('@/features/autenticacion/data/SupabaseAutenticacionRepository');
+const { claveConsultaUsuarioActual } =
+  await import('@/features/autenticacion/hooks/useUsuarioActual');
+const {
+  reiniciarHooks: reiniciarHooksDeRetorno,
+  iniciarRender: iniciarRenderDeRetorno,
+  ejecutarEfectos: ejecutarEfectosDeRetorno,
+} = await import(urlReactRetornoGoogle);
+const { ActivityIndicator, Image, Text } = await import('react-native');
 const { PantallaCargando, PantallaEspera } =
   await import('@/components/organisms/PantallaCargando');
 const { default: RootLayout } = await import('../src/app/_layout.tsx');
+const { default: RetornoGoogle } = await import('../src/app/(auth)/auth/callback.tsx');
 
 /**
  * Recorre el árbol de elementos y devuelve sus elementos en orden de aparición.
@@ -514,4 +627,168 @@ test('el layout inyecta la hoja del indicador junto a los demás estilos', () =>
     /aplicarEstiloDeScroll\(\); aplicarEstiloDeFoco\(\); aplicarEstiloDeLoader\(\);/,
     'los tres estilos globales se inyectan al arrancar',
   );
+});
+
+/** Ruta del retorno de Google, que tiene que usar la misma espera que el resto de la app. */
+const RETORNO_GOOGLE = 'src/app/(auth)/auth/callback.tsx';
+
+/** Mensaje visible de la espera del retorno de Google. */
+const MENSAJE_GOOGLE = 'Conectando con tu cuenta de Google…';
+
+/**
+ * Dibuja el retorno de Google con los parámetros que trae la URL del proveedor.
+ *
+ * @param parametros - Parámetros de la URL de retorno.
+ * @returns Los elementos del árbol dibujado.
+ */
+function dibujarRetornoGoogle(parametros) {
+  configurarParametros(parametros);
+  iniciarRenderDeRetorno();
+
+  return elementosDelArbol(RetornoGoogle());
+}
+
+/**
+ * Prepara un montaje nuevo del retorno de Google, sin el estado de la prueba anterior.
+ *
+ * @param parametros - Parámetros de la URL de retorno.
+ * @returns Los elementos del árbol dibujado.
+ */
+function montarRetornoGoogle(parametros) {
+  reiniciarHooksDeRetorno();
+  reiniciarNavegacion();
+  reiniciarCache();
+
+  return dibujarRetornoGoogle(parametros);
+}
+
+/** Deja correr las promesas que dispara el efecto de canje. */
+function esperarPromesas() {
+  return new Promise((resolver) => setImmediate(resolver));
+}
+
+/** Textos visibles del árbol, en orden de aparición. */
+function textos(elementos) {
+  return elementos
+    .filter((elemento) => elemento.type === Text)
+    .map((elemento) => elemento.props.children);
+}
+
+test('el retorno de Google dibuja la espera compartida con su mensaje', () => {
+  configurarIntercambio({});
+  const elementos = montarRetornoGoogle({ code: 'codigo-pkce' });
+  const espera = elementos.find((elemento) => elemento.type === PantallaEspera);
+
+  assert.ok(espera, 'el retorno usa la pantalla de espera compartida, no una copia local');
+  assert.equal(espera.props.mensaje, MENSAJE_GOOGLE, 'conserva el texto que ya decía la ruta');
+  assert.ok(
+    !elementos.some((elemento) => elemento.type === ActivityIndicator),
+    'el indicador local ya no se dibuja',
+  );
+});
+
+test('el retorno de Google no conserva el indicador ni la etiqueta locales', () => {
+  const fuente = sinEspacios(leer(RETORNO_GOOGLE));
+
+  assert.match(
+    fuente,
+    /import \{ PantallaEspera \} from '@\/components\/organisms\/PantallaCargando';/,
+    'la espera se importa del componente compartido',
+  );
+  assert.match(
+    fuente,
+    new RegExp(`<PantallaEspera mensaje="${MENSAJE_GOOGLE}" />`),
+    'la ruta le pasa su mensaje a la espera compartida',
+  );
+  assert.doesNotMatch(fuente, /ActivityIndicator/, 'el indicador en línea desapareció');
+  assert.doesNotMatch(
+    fuente,
+    /accessibilityLiveRegion/,
+    'el anuncio accesible lo pone la espera compartida',
+  );
+});
+
+test('el retorno de Google canjea el código y entra al inicio del socio', async () => {
+  const usuario = { correoElectronico: 'persona@example.com', identificador: 'usuario-1' };
+  configurarIntercambio({ resultado: usuario });
+  montarRetornoGoogle({ code: 'codigo-pkce' });
+
+  await ejecutarEfectosDeRetorno();
+  await esperarPromesas();
+
+  assert.deepEqual(codigosIntercambiados(), ['codigo-pkce'], 'el código se canjea una vez');
+  assert.deepEqual(
+    datosGuardados(),
+    [[claveConsultaUsuarioActual, usuario]],
+    'el usuario queda en la caché de consultas',
+  );
+  assert.deepEqual(redirecciones(), ['/(socio)/(tabs)'], 'la sesión sigue al inicio del socio');
+});
+
+test('el retorno de Google no repite el canje del mismo código', async () => {
+  configurarIntercambio({ resultado: {} });
+  montarRetornoGoogle({ code: 'codigo-pkce' });
+  await ejecutarEfectosDeRetorno();
+  await esperarPromesas();
+
+  dibujarRetornoGoogle({ code: 'codigo-pkce' });
+  await ejecutarEfectosDeRetorno();
+  await esperarPromesas();
+
+  assert.deepEqual(
+    codigosIntercambiados(),
+    ['codigo-pkce'],
+    'el mismo código no se canjea dos veces',
+  );
+});
+
+test('el retorno de Google conserva el aviso del proveedor y su enlace', () => {
+  configurarIntercambio({});
+  const elementos = montarRetornoGoogle({
+    error: 'access_denied',
+    error_description: 'La autorización se canceló en Google.',
+  });
+
+  assert.deepEqual(textos(elementos), [
+    'No pudimos completar el ingreso con Google',
+    'La autorización se canceló en Google.',
+    'Volver a iniciar sesión',
+  ]);
+
+  const enlace = elementos.find((elemento) => elemento.type === Link);
+
+  assert.ok(enlace, 'el aviso ofrece volver al acceso');
+  assert.equal(enlace.props.href, '/iniciar-sesion');
+  assert.ok(
+    !elementos.some((elemento) => elemento.type === PantallaEspera),
+    'un fallo no deja la espera en pantalla',
+  );
+});
+
+test('el retorno de Google sin código muestra el aviso de siempre', () => {
+  configurarIntercambio({});
+  const elementos = montarRetornoGoogle({});
+
+  assert.deepEqual(textos(elementos), [
+    'No pudimos completar el ingreso con Google',
+    'La autorización venció o se canceló. Volvé a intentarlo desde el acceso.',
+    'Volver a iniciar sesión',
+  ]);
+});
+
+test('una falla del canje deja el aviso y no redirige', async () => {
+  configurarIntercambio({ error: new Error('sin red') });
+  montarRetornoGoogle({ code: 'codigo-pkce' });
+
+  await ejecutarEfectosDeRetorno();
+  await esperarPromesas();
+
+  const elementos = dibujarRetornoGoogle({ code: 'codigo-pkce' });
+
+  assert.deepEqual(textos(elementos), [
+    'No pudimos completar el ingreso con Google',
+    'La autorización venció o se canceló. Volvé a intentarlo desde el acceso.',
+    'Volver a iniciar sesión',
+  ]);
+  assert.deepEqual(redirecciones(), [], 'una falla no navega al inicio del socio');
 });
