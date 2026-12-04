@@ -1,4 +1,11 @@
 # Innova Fitness Gym
+| Usuarios                                     | Contraseña                                                                                                                                     |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| innova.admin.demo@gmail.com                  | Innova2026!                                                                                                                                    |
+| innova.instructor.demo@gmail.com             | Innova2026!                                                                                                                                    |
+| innova.personal.demo@gmail.com               | Innova2026!                                                                                                                                    |
+| innova.personal.demo@gmail.com               | Innova2026!                                                                                                                                    |
+
 
 App móvil multiplataforma con React Native, Expo Router y Supabase. La autenticación está implementada: inicio de sesión, registro, confirmación de correo, recuperación de contraseña y Google OAuth con PKCE. El esquema inicial de perfiles, membresías, clases, reservas y progreso está versionado en `supabase/migrations/`. La pantalla de Inicio está implementada con la tarjeta de membresía, las métricas de asistencias y racha, y la próxima clase del socio; El pase QR está implementado con un pase efímero emitido por Supabase; Clases, Reservas y Asistencias están implementadas; el panel de gestión web está implementado en `src/app/administracion/` con módulos que se abren por capacidad, y el socio edita sus datos personales y sus avisos internos en Configuración de cuenta. Para probar la autenticación en vivo hay que configurar el proyecto Supabase y sus proveedores.
 
