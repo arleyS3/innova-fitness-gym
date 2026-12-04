@@ -126,8 +126,8 @@ const { BotonIcono } = await import(urlBotonIcono);
 /** Iconos que ya existían antes de esta unidad. */
 const ICONOS_EXISTENTES = ['editar', 'cerrar', 'mas'];
 
-/** Iconos que agrega esta unidad. */
-const ICONOS_NUEVOS = ['cobrar', 'renovar', 'cupos'];
+/** Iconos que agregaron las unidades de acciones de fila, incluido el tacho de borrar. */
+const ICONOS_NUEVOS = ['cobrar', 'renovar', 'cupos', 'borrar'];
 
 /** Etiqueta larga: describe la acción de la fila y es el nombre accesible del botón. */
 const ETIQUETA_LARGA = 'Cobrar membresía a Lucía Ramírez';
@@ -139,12 +139,23 @@ const PISTA_CORTA = 'Cobrar';
 const PLATAFORMA_DE_PRUEBA = Platform.OS;
 
 /**
- * Largo máximo de una pista: el tooltip es el nombre corto de la acción en una sola línea.
+ * Largo máximo de la frase de una pista que sólo nombra la acción: el tooltip es el nombre corto
+ * en una sola línea.
  *
  * Con 44 px de ancho para el globo y el ajuste por contenido, una pista más larga se parte en
  * varias líneas o empuja el globo contra el borde de la fila.
  */
 const MAXIMO_PISTA = 13;
+
+/**
+ * Largo máximo de la frase de una pista que además nombra el objeto de su fila.
+ *
+ * Cuando la misma acción se repite sobre objetos distintos —borrar el pesaje del 08/01 y el del
+ * 08/06— el tooltip tiene que decir cuál. La frase es la misma para todas las filas, así que el
+ * tope cubre «Borrar el pesaje del » y «Corregir el pesaje del »; el objeto lo aporta la fila y
+ * no puede recortarse.
+ */
+const MAXIMO_PISTA_CON_OBJETO = 26;
 
 /** Carpeta de las pantallas que usan el átomo. */
 const CARPETA_FEATURES = fileURLToPath(new URL('../src/features', import.meta.url));
@@ -279,13 +290,15 @@ function llamadasBotonIcono(contenido) {
  * Lee las pistas que una llamada pasa al átomo.
  *
  * Una llamada sin `pista` devuelve una lista vacía, para que la prueba falle: sin pista el globo
- * cae en la etiqueta larga de la fila.
+ * cae en la etiqueta larga de la fila. La pista puede ser un literal, una plantilla que interpola
+ * el objeto de la fila (`Borrar el pesaje del ${fecha}`) o una expresión condicional, de la que
+ * sólo interesan los textos: la comparación (`=== 'cobro'`) no es parte de la acción.
  *
  * @param llamada - Texto de la llamada al átomo.
- * @returns Los valores literales de `pista`, ya sin comillas.
+ * @returns Los valores de `pista`, ya sin comillas y con la interpolación intacta.
  */
 function pistasDe(llamada) {
-  const atributo = llamada.match(/\spista=(?:"([^"]*)"|\{([^}]*)\})/);
+  const atributo = llamada.match(/\spista=(?:"([^"]*)"|\{`([^`]*)`\}|\{([^}]*)\})/);
 
   if (!atributo) {
     return [];
@@ -295,11 +308,28 @@ function pistasDe(llamada) {
     return [atributo[1]];
   }
 
+  if (atributo[2] !== undefined) {
+    return [atributo[2]];
+  }
+
   // En una pista condicional sólo interesan los textos: la comparación (`=== 'cobro'`) no es
   // parte del nombre de la acción.
-  const valor = atributo[2].replace(/[!=]==?\s*('[^']*'|"[^"]*")/g, '');
+  const valor = atributo[3].replace(/[!=]==?\s*('[^']*'|"[^"]*")/g, '');
 
   return (valor.match(/'[^']*'|"[^"]*"/g) ?? []).map((cita) => cita.slice(1, -1));
+}
+
+/**
+ * Separa la frase de una pista del objeto de la fila que interpola.
+ *
+ * `Borrar el pesaje del ${fecha}` tiene dos partes: la frase que nombra la acción («Borrar el
+ * pesaje del ») y el objeto, que aporta la fila. El largo se mide sobre la frase.
+ *
+ * @param pista - Valor de `pista` tal como lo devuelve `pistasDe`.
+ * @returns La frase literal y si la pista interpola el objeto de su fila.
+ */
+function medirPista(pista) {
+  return { frase: pista.replace(/\$\{[^}]*\}/g, ''), nombraObjeto: pista.includes('${') };
 }
 
 /** Lado de la caja visible del botón, en píxeles: el objetivo táctil de 44×44. */
@@ -408,6 +438,22 @@ test('cada icono nuevo dibuja su propio trazo con el viewBox y el trazo de los e
     new Set(trazos.values()).size,
     trazos.size,
     'dos acciones comparten el mismo dibujo: no se distinguen a simple vista',
+  );
+});
+
+test('el icono de borrar dibuja un tacho distinto de la X de cerrar', () => {
+  const tacho = trazoDe('borrar').trazo.d;
+  const cruz = trazoDe('cerrar').trazo.d;
+
+  assert.notEqual(tacho, cruz, 'el icono de borrar repite la X de cerrar: se lee como descartar');
+  assert.ok(
+    (tacho.match(/M/g) ?? []).length >= 3,
+    'el tacho necesita cuerpo, tapa y sus trazos interiores: un tacho de un solo trazo no se lee',
+  );
+  assert.match(
+    trazoDe('cerrar').trazo.d,
+    /M/g,
+    'la X de cerrar desapareció: otras pantallas siguen usando el icono de cerrar',
   );
 });
 
@@ -700,7 +746,7 @@ test('el átomo no importa el enlace del router ni clona el botón con asChild',
   );
 });
 
-test('toda llamada de BotonIcono en src/features pasa una pista corta de una línea', () => {
+test('toda llamada de BotonIcono en src/features pasa un tooltip que nombra la acción', () => {
   const llamadas = pantallasDe(CARPETA_FEATURES).flatMap((ruta) =>
     llamadasBotonIcono(readFileSync(ruta, 'utf8')).map((llamada) => ({
       llamada,
@@ -719,23 +765,50 @@ test('toda llamada de BotonIcono en src/features pasa una pista corta de una lí
     );
 
     for (const pista of pistas) {
-      assert.ok(pista.trim().length > 0, `una llamada de ${ruta} pasa una pista vacía`);
-      assert.ok(
-        pista.length <= MAXIMO_PISTA,
-        `la pista «${pista}» de ${ruta} tiene ${pista.length} caracteres: el tooltip es el nombre corto de la acción, de hasta ${MAXIMO_PISTA}`,
+      const { frase, nombraObjeto } = medirPista(pista);
+      const tope = nombraObjeto ? MAXIMO_PISTA_CON_OBJETO : MAXIMO_PISTA;
+
+      assert.ok(frase.trim().length > 0, `una llamada de ${ruta} pasa una pista vacía`);
+      assert.equal(
+        frase.includes('\n'),
+        false,
+        `la pista «${pista}» de ${ruta} ocupa más de una línea: el tooltip es de una sola`,
       );
+      assert.ok(
+        frase.length <= tope,
+        `la pista «${pista}» de ${ruta} tiene ${frase.length} caracteres de frase y el tope es ${tope}: el tooltip es una línea que nombra la acción y, cuando la fila repite la acción sobre objetos distintos, el objeto de esa fila`,
+      );
+
+      if (nombraObjeto) {
+        assert.match(
+          frase,
+          / $/,
+          `la pista «${pista}» de ${ruta} pega el objeto a la frase sin un espacio de separación`,
+        );
+      }
     }
   }
 });
 
-test('el átomo documenta que las acciones destructivas o ambiguas conservan texto', () => {
+test('el átomo documenta que una acción destructiva con icono explica qué destruye y confirmá', () => {
   const fuente = readFileSync(new URL('../src/components/atoms/BotonIcono.tsx', import.meta.url), {
     encoding: 'utf8',
   });
+  const texto = fuente.replace(/\s+/g, ' ');
 
   assert.match(
-    fuente.replace(/\s+/g, ' '),
-    /destructivas ni ambiguas/,
-    'se perdió la regla que mantiene el texto en las acciones destructivas o ambiguas',
+    texto,
+    /acción destructiva/,
+    'se perdió la regla que habla de las acciones destructivas del átomo',
+  );
+  assert.match(
+    texto,
+    /pide confirmación/,
+    'el átomo ya no exige la confirmación que reemplaza al texto de una acción destructiva',
+  );
+  assert.match(
+    texto,
+    /qué destruye/,
+    'el átomo ya no exige que el tooltip diga qué destruye una acción destructiva',
   );
 });

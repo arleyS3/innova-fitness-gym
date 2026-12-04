@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Boton } from '@/components/atoms/Boton';
 import { BotonIcono } from '@/components/atoms/BotonIcono';
+import { useAvisos } from '@/components/organisms/AvisoFlotante';
+import { ModalDialogo } from '@/components/organisms/ModalDialogo';
 import { colors, fontFamily, radii, spacing } from '@/theme';
 
 import { interpretarPesoMedicion, pesoMedicionATexto } from '../domain/medicionPeso';
@@ -17,19 +19,30 @@ type HistorialPesajesProps = {
   pesajes: MedicionPeso[];
 };
 
+/** Pesaje que espera confirmación en el diálogo: su identidad y la fecha que lo nombra. */
+type PesajePorBorrar = {
+  /** Identidad de la fila en `mediciones_peso`. */
+  id: string;
+  /** Fecha corta del pesaje, la misma que dibuja la fila. */
+  fecha: string;
+};
+
 /**
  * Historial de pesajes con corrección y borrado de una fila equivocada.
  *
  * Corregir abre el peso ya guardado en el mismo campo del alta y sólo cambia `peso_kg`: la fecha
- * del pesaje no se mueve. Borrar no se ejecuta de un toque: el primer toque abre una confirmación
- * en la misma fila y la acción destructiva queda después del «Cancelar», así un segundo toque
- * accidental cancela en lugar de borrar. Sin pesajes el bloque no dibuja una lista vacía: la
- * pantalla conserva su estado vacío de siempre.
+ * del pesaje no se mueve. Borrar no se ejecuta de un toque: el tacho abre `ModalDialogo`, que
+ * nombra el pesaje y dice que no se puede deshacer, y sólo la acción destructiva del diálogo
+ * escribe; cerrar, tocar el fondo o «Cancelar» no borran nada. El resultado lo cuenta el aviso
+ * flotante de la app —«Pesaje eliminado» arriba a la derecha—: el diálogo pide permiso y el aviso
+ * informa lo que pasó. Sin pesajes el bloque no dibuja una lista vacía: la pantalla conserva su
+ * estado vacío de siempre.
  *
  * Las dos acciones de la fila son iconos (`BotonIcono`): repetir «Corregir» y «Borrar» en cada
  * pesaje agregaba ruido y quitaba ancho a la fecha y al peso. El dibujo no reemplaza a nada de lo
- * que sostiene la decisión: el nombre accesible dice a qué pesaje afecta la acción, el tooltip de
- * la web muestra el nombre corto y el borrado sigue pidiendo confirmación.
+ * que sostiene la decisión: el nombre accesible y el tooltip de la web dicen a qué pesaje afecta
+ * la acción —«Borrar el pesaje del 08/01»—, el tacho se distingue de la X que descarta un aviso y
+ * el borrado sigue pidiendo confirmación, ahora en el diálogo del sistema.
  *
  * @param props - Pesajes del titular.
  * @param props.pesajes - Mediciones con su identidad de fila.
@@ -37,10 +50,11 @@ type HistorialPesajesProps = {
  */
 export function HistorialPesajes({ pesajes }: HistorialPesajesProps) {
   const [corrigiendo, setCorrigiendo] = useState<{ id: string; texto: string } | null>(null);
-  const [confirmandoBorrado, setConfirmandoBorrado] = useState<string | null>(null);
+  const [porBorrar, setPorBorrar] = useState<PesajePorBorrar | null>(null);
   const [error, setError] = useState('');
   const corregir = useCorregirMedicionPeso();
   const borrar = useBorrarMedicionPeso();
+  const { avisar } = useAvisos();
 
   if (pesajes.length === 0) {
     return null;
@@ -48,7 +62,7 @@ export function HistorialPesajes({ pesajes }: HistorialPesajesProps) {
 
   function abrirCorreccion(pesaje: MedicionPeso) {
     setError('');
-    setConfirmandoBorrado(null);
+    setPorBorrar(null);
     setCorrigiendo({ id: pesaje.id, texto: pesoMedicionATexto(pesaje.pesoKg) });
   }
 
@@ -79,26 +93,34 @@ export function HistorialPesajes({ pesajes }: HistorialPesajesProps) {
     );
   }
 
-  function abrirConfirmacion(id: string) {
+  function abrirConfirmacion(pesaje: MedicionPeso) {
     setError('');
     setCorrigiendo(null);
-    setConfirmandoBorrado(id);
+    setPorBorrar({ fecha: formatearFechaCorta(pesaje.medidoEn), id: pesaje.id });
   }
 
   function cerrarConfirmacion() {
-    setError('');
-    setConfirmandoBorrado(null);
+    setPorBorrar(null);
   }
 
   function confirmarBorrado() {
-    if (confirmandoBorrado === null) {
+    if (porBorrar === null || borrar.isPending) {
       return;
     }
 
-    setError('');
-    borrar.mutate(confirmandoBorrado, {
-      onError: (fallo) => setError(fallo.message),
-      onSuccess: () => setConfirmandoBorrado(null),
+    const { fecha, id } = porBorrar;
+
+    borrar.mutate(id, {
+      // El diálogo se cierra también cuando falla: el resultado se lee en el aviso flotante y no
+      // queda tapado por el modal.
+      onError: (fallo) => {
+        avisar({ detalle: fallo.message, mensaje: 'No se pudo borrar el pesaje', tono: 'error' });
+        setPorBorrar(null);
+      },
+      onSuccess: () => {
+        avisar({ detalle: `El pesaje del ${fecha}`, mensaje: 'Pesaje eliminado', tono: 'exito' });
+        setPorBorrar(null);
+      },
     });
   }
 
@@ -114,7 +136,6 @@ export function HistorialPesajes({ pesajes }: HistorialPesajesProps) {
       {pesajes.map((pesaje) => {
         const fecha = formatearFechaCorta(pesaje.medidoEn);
         const editando = corrigiendo?.id === pesaje.id;
-        const confirmando = confirmandoBorrado === pesaje.id;
 
         return (
           <View key={pesaje.id} style={estilos.fila}>
@@ -165,38 +186,6 @@ export function HistorialPesajes({ pesajes }: HistorialPesajesProps) {
                   />
                 </View>
               </View>
-            ) : confirmando ? (
-              <View style={estilos.bloque}>
-                <Text style={estilos.rotulo}>{`¿Borrar el pesaje del ${fecha}?`}</Text>
-                <Text style={estilos.detalle}>No se puede deshacer.</Text>
-
-                {error ? (
-                  <Text accessibilityLiveRegion="polite" style={estilos.error}>
-                    {error}
-                  </Text>
-                ) : null}
-
-                {/* El borrado no queda en el lugar del toque anterior: el segundo toque
-                    accidental cae en «Cancelar» y no destruye nada. */}
-                <View style={estilos.acciones}>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={borrar.isPending}
-                    onPress={confirmarBorrado}
-                    style={({ pressed }) => [estilos.peligro, pressed && estilos.presionado]}
-                  >
-                    <Text style={estilos.textoPeligro}>Sí, borrar</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={borrar.isPending}
-                    onPress={cerrarConfirmacion}
-                    style={({ pressed }) => [estilos.cancelar, pressed && estilos.presionado]}
-                  >
-                    <Text style={estilos.textoCancelar}>Cancelar</Text>
-                  </Pressable>
-                </View>
-              </View>
             ) : (
               <>
                 <View style={estilos.textos}>
@@ -209,13 +198,13 @@ export function HistorialPesajes({ pesajes }: HistorialPesajesProps) {
                     alPresionar={() => abrirCorreccion(pesaje)}
                     etiqueta={`Corregir el pesaje del ${fecha}`}
                     icono="editar"
-                    pista="Corregir"
+                    pista={`Corregir el pesaje del ${fecha}`}
                   />
                   <BotonIcono
-                    alPresionar={() => abrirConfirmacion(pesaje.id)}
+                    alPresionar={() => abrirConfirmacion(pesaje)}
                     etiqueta={`Borrar el pesaje del ${fecha}`}
-                    icono="cerrar"
-                    pista="Borrar"
+                    icono="borrar"
+                    pista={`Borrar el pesaje del ${fecha}`}
                   />
                 </View>
               </>
@@ -223,6 +212,22 @@ export function HistorialPesajes({ pesajes }: HistorialPesajesProps) {
           </View>
         );
       })}
+
+      <ModalDialogo
+        acciones={[
+          {
+            alPresionar: confirmarBorrado,
+            cargando: borrar.isPending,
+            titulo: 'Sí, borrar',
+          },
+          { alPresionar: cerrarConfirmacion, titulo: 'Cancelar', variante: 'secundario' },
+        ]}
+        alCerrar={cerrarConfirmacion}
+        mensaje={porBorrar ? 'No se puede deshacer.' : null}
+        titulo={porBorrar ? `¿Borrar el pesaje del ${porBorrar.fecha}?` : ''}
+        tono="neutral"
+        visible={porBorrar !== null}
+      />
     </View>
   );
 }
@@ -277,11 +282,6 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xxs,
   },
-  textoPeligro: {
-    color: colors.danger,
-    fontFamily: fontFamily.plusJakartaSans.semiBold,
-    fontSize: 12,
-  },
   bloque: {
     flex: 1,
     gap: spacing.xs,
@@ -290,11 +290,6 @@ const estilos = StyleSheet.create({
     color: colors.text,
     fontFamily: fontFamily.plusJakartaSans.semiBold,
     fontSize: 13,
-  },
-  detalle: {
-    color: colors.textMuted,
-    fontFamily: fontFamily.plusJakartaSans.regular,
-    fontSize: 12,
   },
   control: {
     alignItems: 'center',
@@ -332,15 +327,6 @@ const estilos = StyleSheet.create({
     marginTop: spacing.xxs,
   },
   cancelar: {
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-  },
-  peligro: {
-    backgroundColor: colors.surfaceOverlay,
-    borderColor: colors.danger,
-    borderRadius: radii.md,
-    borderWidth: 1,
     justifyContent: 'center',
     minHeight: 44,
     paddingHorizontal: spacing.md,

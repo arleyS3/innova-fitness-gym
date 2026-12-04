@@ -7,7 +7,7 @@ import { colors, radii, spacing, typography } from '@/theme';
 
 /** Iconos disponibles para una acción de fila. */
 export type IconoAccion =
-  'editar' | 'cerrar' | 'mas' | 'cobrar' | 'renovar' | 'cupos' | 'calendario';
+  'editar' | 'cerrar' | 'mas' | 'cobrar' | 'renovar' | 'cupos' | 'calendario' | 'borrar';
 
 /** Propiedades del botón de icono. */
 type Props = {
@@ -16,7 +16,8 @@ type Props = {
   /** Nombre accesible de la acción; describe la fila completa para un lector de pantalla. */
   etiqueta: string;
   /**
-   * Texto corto del tooltip, en una sola línea: el nombre de la acción sin el detalle de la fila.
+   * Texto del tooltip, en una sola línea: qué hace la acción y, cuando la fila repite la acción
+   * sobre objetos distintos, sobre cuál de ellos («Borrar el pesaje del 08/01»).
    *
    * Si falta se usa la etiqueta, para que los usos anteriores del átomo sigan funcionando.
    */
@@ -61,25 +62,31 @@ export const TRAZOS: Record<IconoAccion, string> = {
   // Calendario con sus argollas y la línea de los días: agregar la reserva a la agenda.
   calendario:
     'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM4 10h16M8 3v4M16 3v4',
+  // Tacho con su tapa y dos trazos interiores: borrar. La X de «cerrar» se lee como descartar
+  // el aviso, no como destruir un dato guardado.
+  borrar:
+    'M4 7h16M9.5 7V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V7M6.5 7l.8 12.1a1.3 1.3 0 0 0 1.3 1.2h6.8a1.3 1.3 0 0 0 1.3-1.2L17.5 7M10 11v5M14 11v5',
 };
 
 /**
  * Botón de acción con icono y tooltip.
  *
  * Se usa en filas de tabla, donde repetir la palabra «Editar» en cada fila agrega ruido y
- * quita ancho a los datos. No se usa para acciones destructivas ni ambiguas: ahí el texto (o
- * el texto con el icono) sigue siendo necesario para que nadie borre por error.
+ * quita ancho a los datos. También se usa para una acción destructiva, como borrar un pesaje: el
+ * dibujo de un tacho no alcanza por sí solo, así que el tooltip dice qué destruye la acción y el
+ * toque pide confirmación con las palabras de la consecuencia; recién ahí nadie borra por error.
  *
  * Mantiene el objetivo táctil de 44×44 aunque el dibujo sea de 18. En web, al pasar el cursor o
- * al enfocar con el teclado, dibuja el nombre corto de la acción en un tooltip de una línea
- * anclado al costado izquierdo del botón y centrado a su altura: se superpone a la fila sin
+ * al enfocar con el teclado, dibuja en un tooltip de una línea lo que la acción hace y, cuando la
+ * fila repite la acción sobre objetos distintos, sobre cuál —«Borrar el pesaje del 08/01»—: va
+ * anclado al costado izquierdo del botón y centrado a su altura, así se superpone a la fila sin
  * empujarla ni capturar el puntero, y una lista con scroll vertical no lo recorta. En móvil no
- * hay cursor y el nombre queda sólo en la etiqueta accesible.
+ * hay cursor y el texto queda sólo en la etiqueta accesible.
  *
  * @param props - Opciones del botón.
  * @param props.icono - Icono que dibuja.
  * @param props.etiqueta - Nombre accesible de la acción: incluye el detalle de la fila.
- * @param props.pista - Texto corto del tooltip, en una línea; si falta se usa la etiqueta.
+ * @param props.pista - Texto del tooltip, en una línea; si falta se usa la etiqueta.
  * @param props.alPresionar - Acción al presionar.
  * @param props.deshabilitado - Indica si está deshabilitado.
  * @param props.href - Ruta a la que navega, para las acciones que abren otra pantalla.

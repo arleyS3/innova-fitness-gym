@@ -53,6 +53,11 @@ writeFileSync(
     '  return null;',
     '}',
     '',
+    '/** Marcador de `Modal`: el diálogo de confirmación del borrado se reconoce por su host. */',
+    'export function Modal() {',
+    '  return null;',
+    '}',
+    '',
   ].join('\n'),
 );
 
@@ -71,8 +76,8 @@ writeFileSync(
     '/** Escrituras y lecturas que el repositorio real hace contra el cliente falso. */',
     'export const registroSupabase = [];',
     '',
-    '/** Estado del cliente falso: la cuenta con sesión y el error que devuelve la base. */',
-    'export const estadoSupabase = { error: null, usuario: { id: "usuario-1" } };',
+    '/** Estado del cliente falso: la cuenta con sesión, el error de la base y si la fila existe. */',
+    'export const estadoSupabase = { error: null, sinFilas: false, usuario: { id: "usuario-1" } };',
     '',
     '/** Descarta el estado compartido antes de cada prueba. */',
     'export function reiniciarReactQuery() {',
@@ -84,6 +89,7 @@ writeFileSync(
     'export function reiniciarSupabase() {',
     '  registroSupabase.length = 0;',
     '  estadoSupabase.error = null;',
+    '  estadoSupabase.sinFilas = false;',
     '  estadoSupabase.usuario = { id: "usuario-1" };',
     '}',
     '',
@@ -129,7 +135,8 @@ writeFileSync(
     ' *',
     ' * Un `update` o un `delete` filtrado por `id` devuelve la fila afectada, que es lo que el',
     ' * repositorio cuenta para saber si el pesaje seguía existiendo; las lecturas, las inserciones y',
-    ' * los upserts devuelven la lista vacía que esperan los demás dobles.',
+    ' * los upserts devuelven la lista vacía que esperan los demás dobles. Con `sinFilas` puesto la',
+    ' * escritura tampoco alcanza ninguna fila: es el caso en que el pesaje ya no existe.',
     ' */',
     'function crearCadena(tabla) {',
     '  const cadena = {};',
@@ -166,7 +173,7 @@ writeFileSync(
     '',
     '  cadena.then = (resolver, rechazar) =>',
     '    Promise.resolve({',
-    '      data: escritura.metodo && escritura.id ? [{ id: escritura.id }] : [],',
+    '      data: escritura.metodo && escritura.id && !estadoSupabase.sinFilas ? [{ id: escritura.id }] : [],',
     '      error: estadoSupabase.error,',
     '    }).then(resolver, rechazar);',
     '',
@@ -189,6 +196,34 @@ writeFileSync(
 );
 
 /**
+ * Doble de `@/components/organisms/AvisoFlotante`.
+ *
+ * El proveedor real vive en el árbol de la app y usa animaciones y medidas de pantalla que no se
+ * montan acá. El doble sólo guarda la petición de `avisar`; la forma de esa petición se compara en
+ * la prueba contra el tipo que declara el proveedor real.
+ */
+writeFileSync(
+  path.join(carpetaDobles, 'avisos.mjs'),
+  [
+    '/** Avisos que el historial pide al proveedor flotante. */',
+    'export const registroAvisos = [];',
+    '',
+    '/** Descarta los avisos registrados antes de cada prueba. */',
+    'export function reiniciarAvisos() {',
+    '  registroAvisos.length = 0;',
+    '}',
+    '',
+    '/** Doble de `useAvisos`: guarda la petición tal como la recibe el proveedor. */',
+    'export function useAvisos() {',
+    '  return { avisar: (peticion) => { registroAvisos.push(peticion); } };',
+    '}',
+    '',
+  ].join('\n'),
+);
+
+const urlAvisos = pathToFileURL(path.join(carpetaDobles, 'avisos.mjs')).href;
+
+/**
  * Módulos que se sustituyen por un doble.
  *
  * React Native no se interpreta en Node y `react-native-svg` revienta al cargarse fuera de la
@@ -200,6 +235,7 @@ const dobles = new Map([
   ['react/jsx-runtime', urlAyudasJsx],
   ['@tanstack/react-query', urlModulosFalsos],
   ['@/services/supabaseClient', urlModulosFalsos],
+  ['@/components/organisms/AvisoFlotante', urlAvisos],
 ]);
 
 /**
@@ -297,6 +333,8 @@ async function cargarHistorial() {
   cacheComponente.modulo ??= await import(urlComponente);
   cacheComponente.boton ??= await import('../src/components/atoms/Boton.tsx');
   cacheComponente.icono ??= await import('../src/components/atoms/BotonIcono.tsx');
+  cacheComponente.modal ??= await import('../src/components/organisms/ModalDialogo.tsx');
+  cacheComponente.avisos ??= await import(urlAvisos);
 
   return cacheComponente;
 }
@@ -439,6 +477,72 @@ function campoDePeso(arbol, cargar) {
   assert.equal(encontrados.length, 1, 'la corrección tiene un solo campo de peso');
 
   return encontrados[0].props;
+}
+
+/**
+ * Devuelve las props del único diálogo de confirmación del historial.
+ *
+ * El diálogo es un elemento del árbol: sus props se leen sin montar el modal, así que el título y
+ * el mensaje se comparan como texto y las acciones se disparan a mano.
+ *
+ * @param arbol - Árbol del componente.
+ * @param cargar - Acceso al módulo cargado con el componente.
+ * @returns Las props del diálogo.
+ */
+function dialogo(arbol, cargar) {
+  const encontrados = elementosDelArbol(arbol).filter(
+    (nodo) => nodo.type === cargar.modal.ModalDialogo,
+  );
+
+  assert.equal(encontrados.length, 1, 'el historial dibuja un único diálogo de confirmación');
+
+  return encontrados[0].props;
+}
+
+/**
+ * Dispara una acción del diálogo por su texto.
+ *
+ * @param arbol - Árbol del componente.
+ * @param cargar - Acceso al módulo cargado con el componente.
+ * @param titulo - Texto de la acción («Sí, borrar», «Cancelar»).
+ * @returns La función que dispara el toque, después de exigir que el diálogo esté abierto.
+ */
+function accionDelDialogo(arbol, cargar, titulo) {
+  const abierto = dialogo(arbol, cargar);
+
+  assert.equal(abierto.visible, true, `el diálogo está abierto para «${titulo}»`);
+
+  const encontrada = (abierto.acciones ?? []).find((candidata) => candidata.titulo === titulo);
+
+  assert.ok(encontrada, `el diálogo ofrece «${titulo}»`);
+
+  return encontrada.alPresionar;
+}
+
+/**
+ * Campos y tonos que el proveedor real de avisos acepta en `avisar`.
+ *
+ * El doble de `useAvisos` no adivina la forma de la petición: la prueba lee los tipos del
+ * proveedor real y compara lo que el historial pide contra esos campos.
+ *
+ * @returns Los campos de `PeticionAviso` y los tonos de `TonoAviso`.
+ */
+function contratoDeAviso() {
+  const fuenteAvisos = readFileSync(
+    new URL('../src/components/organisms/AvisoFlotante.tsx', import.meta.url),
+    'utf8',
+  ).replace(/\s+/g, ' ');
+
+  const peticion = fuenteAvisos.match(/export type PeticionAviso = \{(.*?)\};/)?.[1] ?? '';
+  const tonos = fuenteAvisos.match(/export type TonoAviso = (.*?);/)?.[1] ?? '';
+
+  assert.ok(peticion, 'el proveedor real declara la petición de `avisar`');
+  assert.ok(tonos, 'el proveedor real declara los tonos del aviso');
+
+  return {
+    campos: [...peticion.matchAll(/(\w+)\??:/g)].map((campo) => campo[1]),
+    tonos: [...tonos.matchAll(/'(\w+)'/g)].map((tono) => tono[1]),
+  };
 }
 
 /**
@@ -698,61 +802,64 @@ test('una corrección fuera de rango no llega a Supabase', async () => {
   );
 });
 
-test('borrar exige una segunda confirmación explícita', async () => {
-  await cargarHistorial();
+test('el tacho abre el diálogo y no borra hasta confirmar', async () => {
+  const cargar = await cargarHistorial();
   const modulos = await modulosFalsos();
   modulos.reiniciarReactQuery();
   modulos.reiniciarSupabase();
+  cargar.avisos.reiniciarAvisos();
   reiniciarEstadoDePrueba();
 
   let arbol = dibujar();
   accion(arbol, 'Borrar el pesaje del 08/01').onPress();
 
   arbol = dibujar();
+  const confirmacion = dialogo(arbol, cargar);
+
+  assert.equal(confirmacion.visible, true, 'el tacho abre el diálogo de confirmación');
+  assert.equal(
+    confirmacion.titulo,
+    '¿Borrar el pesaje del 08/01?',
+    'el diálogo nombra el pesaje que va a borrar',
+  );
+  assert.equal(confirmacion.mensaje, 'No se puede deshacer.', 'el diálogo dice la consecuencia');
+  assert.deepEqual(
+    (confirmacion.acciones ?? []).map((candidata) => candidata.titulo),
+    ['Sí, borrar', 'Cancelar'],
+    'el diálogo ofrece la acción destructiva y la salida',
+  );
   assert.deepEqual(
     modulos.registroSupabase.filter((llamada) => llamada.metodo === 'delete'),
     [],
-    'el primer toque abre la confirmación y no borra',
+    'abrir el diálogo no borra nada por su cuenta',
   );
-  assert.ok(
-    textosDelArbol(arbol).some((texto) => texto.includes('¿Borrar el pesaje del 08/01?')),
-    'la confirmación nombra el pesaje que se va a borrar',
-  );
+  assert.deepEqual(modulos.registroReactQuery.invalidaciones, [], 'y no refresca la consulta');
+  assert.deepEqual(cargar.avisos.registroAvisos, [], 'ni avisa un resultado que no ocurrió');
 
-  accion(arbol, 'Cancelar');
-
-  accion(arbol, 'Sí, borrar').onPress();
-  await asentar();
-
+  // La confirmación de dos pasos en la fila ya no existe: decidir es tarea del diálogo.
   assert.equal(
-    modulos.registroSupabase.filter((llamada) => llamada.metodo === 'delete').length,
-    1,
-    'la segunda confirmación es la que borra',
-  );
-  assert.ok(
-    modulos.registroSupabase.some(
-      (llamada) =>
-        llamada.metodo === 'eq' && llamada.campo === 'id' && llamada.valor === 'medicion-1',
-    ),
-    'borra el pesaje elegido',
+    elementosDelArbol(arbol).some((nodo) => textoDe(nodo).trim() === 'Sí, borrar'),
+    false,
+    'la fila ya no dibuja su «Sí, borrar»: la decisión vive en el diálogo',
   );
 });
 
-test('cancelar la confirmación no borra nada', async () => {
-  await cargarHistorial();
+test('cancelar el diálogo no borra nada', async () => {
+  const cargar = await cargarHistorial();
   const modulos = await modulosFalsos();
   modulos.reiniciarReactQuery();
   modulos.reiniciarSupabase();
+  cargar.avisos.reiniciarAvisos();
   reiniciarEstadoDePrueba();
 
   let arbol = dibujar();
   accion(arbol, 'Borrar el pesaje del 08/06').onPress();
 
   arbol = dibujar();
-  accion(arbol, 'Cancelar').onPress();
+  accionDelDialogo(arbol, cargar, 'Cancelar')();
+  await asentar();
 
   arbol = dibujar();
-  await asentar();
 
   assert.deepEqual(
     modulos.registroSupabase.filter((llamada) => llamada.metodo === 'delete'),
@@ -760,12 +867,13 @@ test('cancelar la confirmación no borra nada', async () => {
     'cancelar descarta la acción destructiva',
   );
   assert.deepEqual(modulos.registroReactQuery.invalidaciones, [], 'y no refresca nada');
+  assert.deepEqual(cargar.avisos.registroAvisos, [], 'ni avisa un borrado que no ocurrió');
+  assert.equal(dialogo(arbol, cargar).visible, false, 'el diálogo se cierra');
 
   // Cancelar deja la fila como estaba: el pesaje vuelve a ofrecer sus dos acciones de fila.
   const accionesDeFila = elementosDelArbol(arbol).filter(
     (nodo) =>
-      nodo.type === cacheComponente.icono.BotonIcono &&
-      nodo.props.etiqueta.includes('el pesaje del 08/'),
+      nodo.type === cargar.icono.BotonIcono && nodo.props.etiqueta.includes('el pesaje del 08/'),
   );
 
   assert.equal(
@@ -777,6 +885,147 @@ test('cancelar la confirmación no borra nada', async () => {
     accionesDeFila.filter((nodo) => nodo.props.etiqueta.startsWith('Corregir')).length,
     2,
     'la fila vuelve a ofrecer sus dos acciones: corregir también está de vuelta',
+  );
+});
+
+test('cerrar el diálogo con el fondo o el botón de volver no borra nada', async () => {
+  const cargar = await cargarHistorial();
+  const modulos = await modulosFalsos();
+  modulos.reiniciarReactQuery();
+  modulos.reiniciarSupabase();
+  cargar.avisos.reiniciarAvisos();
+  reiniciarEstadoDePrueba();
+
+  let arbol = dibujar();
+  accion(arbol, 'Borrar el pesaje del 08/01').onPress();
+
+  arbol = dibujar();
+  dialogo(arbol, cargar).alCerrar();
+
+  arbol = dibujar();
+  await asentar();
+
+  assert.deepEqual(
+    modulos.registroSupabase.filter((llamada) => llamada.metodo === 'delete'),
+    [],
+    'cerrar descarta la confirmación sin escribir',
+  );
+  assert.deepEqual(cargar.avisos.registroAvisos, [], 'cerrar no avisa nada');
+  assert.equal(dialogo(arbol, cargar).visible, false, 'el diálogo queda cerrado');
+});
+
+test('confirmar el diálogo borra la fila elegida una sola vez y avisa que se eliminó', async () => {
+  const cargar = await cargarHistorial();
+  const modulos = await modulosFalsos();
+  modulos.reiniciarReactQuery();
+  modulos.reiniciarSupabase();
+  cargar.avisos.reiniciarAvisos();
+  reiniciarEstadoDePrueba();
+
+  let arbol = dibujar();
+  accion(arbol, 'Borrar el pesaje del 08/01').onPress();
+
+  arbol = dibujar();
+  accionDelDialogo(arbol, cargar, 'Sí, borrar')();
+  await asentar();
+
+  const borrados = modulos.registroSupabase.filter((llamada) => llamada.metodo === 'delete');
+
+  assert.equal(borrados.length, 1, 'confirmar en el diálogo borra exactamente una vez');
+  assert.equal(borrados[0].tabla, 'mediciones_peso');
+  assert.ok(
+    modulos.registroSupabase.some(
+      (llamada) =>
+        llamada.metodo === 'eq' && llamada.campo === 'id' && llamada.valor === 'medicion-1',
+    ),
+    'borra el pesaje elegido y ningún otro',
+  );
+
+  // La petición de aviso se compara contra el contrato del proveedor real, no contra una forma
+  // inventada por el doble.
+  const contrato = contratoDeAviso();
+
+  assert.equal(cargar.avisos.registroAvisos.length, 1, 'el resultado se avisa una sola vez');
+
+  const aviso = cargar.avisos.registroAvisos[0];
+
+  assert.deepEqual(
+    Object.keys(aviso).filter((campo) => !contrato.campos.includes(campo)),
+    [],
+    'la petición usa los campos que declara `PeticionAviso`',
+  );
+  assert.ok(contrato.tonos.includes(aviso.tono), 'el tono existe en `TonoAviso`');
+  assert.equal(aviso.tono, 'exito', 'un borrado que salió bien se avisa como éxito');
+  assert.match(aviso.mensaje, /eliminado/i, 'el aviso dice que el pesaje se eliminó');
+  assert.doesNotMatch(
+    aviso.mensaje,
+    /desactivado/i,
+    'un borrado no desactiva nada: el aviso no inventa un estado',
+  );
+  assert.equal(aviso.detalle, 'El pesaje del 08/01', 'y nombra el pesaje que se borró');
+
+  arbol = dibujar();
+  assert.equal(
+    dialogo(arbol, cargar).visible,
+    false,
+    'el diálogo se cierra cuando el borrado termina',
+  );
+});
+
+test('si el borrado falla, el diálogo se cierra y el aviso dice qué falló', async () => {
+  const cargar = await cargarHistorial();
+  const modulos = await modulosFalsos();
+  modulos.reiniciarReactQuery();
+  modulos.reiniciarSupabase();
+  cargar.avisos.reiniciarAvisos();
+  reiniciarEstadoDePrueba();
+
+  modulos.estadoSupabase.error = { message: 'permiso denegado' };
+
+  let arbol = dibujar();
+  accion(arbol, 'Borrar el pesaje del 08/01').onPress();
+
+  arbol = dibujar();
+  accionDelDialogo(arbol, cargar, 'Sí, borrar')();
+  await asentar();
+
+  arbol = dibujar();
+
+  assert.equal(
+    dialogo(arbol, cargar).visible,
+    false,
+    'el diálogo se cierra para que el aviso del rechazo se lea',
+  );
+  assert.deepEqual(cargar.avisos.registroAvisos, [
+    { detalle: 'permiso denegado', mensaje: 'No se pudo borrar el pesaje', tono: 'error' },
+  ]);
+});
+
+test('el pesaje que ya no existe se avisa con el mensaje del repositorio', async () => {
+  const cargar = await cargarHistorial();
+  const modulos = await modulosFalsos();
+  modulos.reiniciarReactQuery();
+  modulos.reiniciarSupabase();
+  cargar.avisos.reiniciarAvisos();
+  reiniciarEstadoDePrueba();
+
+  modulos.estadoSupabase.sinFilas = true;
+
+  let arbol = dibujar();
+  accion(arbol, 'Borrar el pesaje del 08/06').onPress();
+
+  arbol = dibujar();
+  accionDelDialogo(arbol, cargar, 'Sí, borrar')();
+  await asentar();
+
+  const aviso = cargar.avisos.registroAvisos[0];
+
+  assert.equal(aviso?.tono, 'error', 'un borrado que no alcanzó la fila no se avisa como éxito');
+  assert.equal(aviso?.mensaje, 'No se pudo borrar el pesaje');
+  assert.equal(
+    aviso?.detalle,
+    'No encontramos ese pesaje. Puede que lo hayas borrado desde otro dispositivo.',
+    'el detalle es el mensaje del repositorio, no uno inventado por el componente',
   );
 });
 
@@ -798,6 +1047,7 @@ test('borrar el último pesaje deja la pantalla en su estado vacío', async () =
   const modulos = await modulosFalsos();
   modulos.reiniciarReactQuery();
   modulos.reiniciarSupabase();
+  cargar.avisos.reiniciarAvisos();
   reiniciarEstadoDePrueba();
 
   const ultimo = PESAJES[1];
@@ -805,7 +1055,7 @@ test('borrar el último pesaje deja la pantalla en su estado vacío', async () =
   accion(arbol, `Borrar el pesaje del 08/06`).onPress();
 
   arbol = renderizar(cargar.modulo.HistorialPesajes, { pesajes: [ultimo] });
-  accion(arbol, 'Sí, borrar').onPress();
+  accionDelDialogo(arbol, cargar, 'Sí, borrar')();
   await asentar();
 
   assert.ok(
@@ -814,6 +1064,7 @@ test('borrar el último pesaje deja la pantalla en su estado vacío', async () =
     ),
     'se borra la única fila que quedaba',
   );
+  assert.equal(cargar.avisos.registroAvisos[0]?.mensaje, 'Pesaje eliminado', 'y se avisa igual');
 
   // La consulta invalidada vuelve sin pesajes: la pantalla cae en su estado vacío conocido.
   reiniciarEstadoDePrueba();
