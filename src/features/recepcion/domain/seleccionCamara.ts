@@ -101,6 +101,19 @@ const INDICIOS_DE_CAMARA_EXTERNA = [/webcam/];
 /** Identificador de dispositivo que informa el navegador, si llega con forma `(1bcf:2c99)`. */
 const IDENTIFICADOR_DEL_BUS = /\s*\([0-9a-z]{4}:[0-9a-z]{4}\)\s*$/i;
 
+/**
+ * Parche de `getUserMedia` que está puesto, con la función original del navegador.
+ *
+ * Se guarda la original de verdad y no la que había al instalar: si se instalan dos parches sin
+ * soltar el primero —cambiar de cámara dos veces seguidas—, soltar el último tiene que devolver el
+ * navegador a su forma original y no dejar puesto el parche de la cámara anterior.
+ */
+let parcheDeCamara: {
+  media: MediaDevicesDeWeb;
+  original: PeticionDeCamara;
+  parche: PeticionDeCamara;
+} | null = null;
+
 /** Cámara que eligió el operador, recordada durante la sesión de la app. */
 let camaraDelOperador: string | null = null;
 
@@ -360,27 +373,32 @@ export function conDispositivo(
  *
  * La restricción se instala sobre `getUserMedia` porque `expo-camera` no acepta un `deviceId` en
  * la web: así la cámara que arranca es la elegida sin tocar el lector de pases. Con `null` no se
- * toca nada y el navegador sigue abriendo su cámara por defecto.
+ * toca nada y el navegador sigue abriendo su cámara por defecto. Soltar devuelve el navegador a su
+ * forma original, incluso si se instaló otro parche encima sin soltar el anterior.
  *
  * @param id - `deviceId` a abrir, o `null` para no fijar ninguno.
  * @returns La función que devuelve `getUserMedia` a su forma original.
  */
 export function fijarCamaraEnElNavegador(id: string | null): () => void {
   const media = apiDeCamaras();
-  const original = media?.getUserMedia;
+  const anterior = media?.getUserMedia;
 
-  if (!media || typeof original !== 'function' || !id) {
+  if (!media || typeof anterior !== 'function' || !id) {
     return () => {};
   }
 
+  const original = parcheDeCamara?.media === media ? parcheDeCamara.original : anterior;
   const conCamaraFija: PeticionDeCamara = (restricciones) =>
-    original.call(media, conDispositivo(restricciones, id));
+    anterior.call(media, conDispositivo(restricciones, id));
 
   media.getUserMedia = conCamaraFija;
+  parcheDeCamara = { media, original, parche: conCamaraFija };
 
   return () => {
-    if (media.getUserMedia === conCamaraFija) {
-      media.getUserMedia = original;
+    media.getUserMedia = original;
+
+    if (parcheDeCamara?.parche === conCamaraFija) {
+      parcheDeCamara = null;
     }
   };
 }

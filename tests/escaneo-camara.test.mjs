@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import test from 'node:test';
+import { afterEach, test } from 'node:test';
 
 import {
   camaraRecordada,
   conDispositivo,
   detectarCamaras,
+  fijarCamaraEnElNavegador,
   nombreDeCamara,
   ofreceSelector,
   olvidarCamara,
@@ -37,6 +38,9 @@ const PANTALLA = leer('src/features/recepcion/screens/PantallaEscanearIngreso.ts
 /** Archivo del helper que decide la cámara. */
 const ARCHIVO_HELPER = 'src/features/recepcion/domain/seleccionCamara.ts';
 
+/** `navigator` del proceso de pruebas, para devolverlo tal cual después de cada caso. */
+const NAVEGADOR_ORIGINAL = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+
 /** Cámara integrada de una computadora, sin ningún indicio de teléfono. */
 const INTEGRADA = { id: 'integrada', etiqueta: 'FaceTime HD Camera' };
 
@@ -52,6 +56,31 @@ const TELEFONO = { id: 'telefono', etiqueta: 'Pixel 8 Pro' };
 function leer(ruta) {
   return readFileSync(new URL(ruta, RAIZ), 'utf8').replace(/\s+/g, ' ');
 }
+
+/**
+ * Sustituye el navegador por uno con una sola cámara y guarda su `getUserMedia` original.
+ *
+ * @returns La API de medios falsa y la función que tenía antes de cualquier parche.
+ */
+function navegadorConUnaCamara() {
+  const original = (restricciones) => ({ restricciones });
+  const media = { getUserMedia: original };
+
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { mediaDevices: media },
+  });
+
+  return { media, original };
+}
+
+afterEach(() => {
+  if (NAVEGADOR_ORIGINAL) {
+    Object.defineProperty(globalThis, 'navigator', NAVEGADOR_ORIGINAL);
+  }
+
+  olvidarCamara();
+});
 
 test('con una sola cámara se queda la del sistema y no hace falta selector', () => {
   olvidarCamara();
@@ -297,6 +326,67 @@ test('las cámaras salen de los «videoinput» que el navegador enumera', async 
     'USB2.0 HD UVC Webcam',
     'la etiqueta pierde el identificador del bus para caber en la píldora',
   );
+});
+
+test('soltar un parche devuelve siempre el `getUserMedia` original del navegador', () => {
+  const { media, original } = navegadorConUnaCamara();
+  const soltarIntegrada = fijarCamaraEnElNavegador('integrada');
+
+  assert.notEqual(media.getUserMedia, original, 'con un dispositivo la petición queda acotada');
+  assert.deepEqual(
+    media.getUserMedia({ video: { facingMode: { ideal: 'environment' } } }).restricciones.video,
+    { deviceId: { exact: 'integrada' } },
+    'la petición acotada pide el dispositivo elegido',
+  );
+
+  const soltarTelefono = fijarCamaraEnElNavegador('telefono');
+
+  soltarTelefono();
+
+  assert.equal(
+    media.getUserMedia,
+    original,
+    'soltar el segundo parche devuelve la función del navegador, no el parche de la cámara anterior',
+  );
+
+  soltarIntegrada();
+
+  assert.equal(
+    media.getUserMedia,
+    original,
+    'soltar el parche viejo después del nuevo tampoco deja un parche puesto',
+  );
+
+  const soltarPrimero = fijarCamaraEnElNavegador('integrada');
+  const soltarSegundo = fijarCamaraEnElNavegador('telefono');
+
+  soltarPrimero();
+
+  assert.equal(
+    media.getUserMedia,
+    original,
+    'aunque se suelte primero el viejo, el navegador vuelve a su forma original',
+  );
+
+  soltarSegundo();
+
+  assert.equal(media.getUserMedia, original, 'el último parche también vuelve a la original');
+  assert.deepEqual(
+    media.getUserMedia.call(media, {}),
+    { restricciones: {} },
+    'la original vuelve a responder sin restricciones agregadas',
+  );
+});
+
+test('sin dispositivo elegido el parche no toca el navegador', () => {
+  const { media, original } = navegadorConUnaCamara();
+  const soltar = fijarCamaraEnElNavegador(null);
+
+  assert.equal(media.getUserMedia, original, 'con null el navegador sigue abriendo su cámara');
+
+  soltar();
+
+  assert.equal(media.getUserMedia, original, 'soltar un parche que no se instaló no cambia nada');
 });
 
 test('el teléfono sigue pidiendo la cámara trasera y no dibuja selector', () => {

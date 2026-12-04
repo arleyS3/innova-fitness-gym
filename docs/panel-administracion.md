@@ -242,8 +242,9 @@ sola, con las reglas de `seleccionCamara`.
   elección del operador se recuerda durante la sesión y manda sobre la automática.
 - Con más de una cámara aparece un selector compacto, con el nombre de cada una y cuál está en uso.
   El operador puede cambiarla en el momento; el lector de pases sigue siendo el mismo.
-- Si la cámara elegida no arranca, se descarta y se vuelve a la última que funcionó, sin cortar el
-  escaneo ni el envío del pase.
+- Si la cámara elegida no arranca, se descarta y la vista se vuelve a montar con la última que
+  funcionó: el previo se reinicia y la lectura se reanuda cuando esa cámara arranca. Si no arranca
+  ninguna, el marco muestra el aviso de que no hay cámara en vez de quedar en blanco.
 - Cuando no hay cámara se dice por qué, y no es el aviso de permiso: contexto no seguro, navegador
   sin acceso a la cámara, lista de dispositivos ilegible o ninguna cámara conectada. El permiso se
   sigue pidiendo como antes cuando el permiso es lo que falta, y el resultado del escaneo sigue

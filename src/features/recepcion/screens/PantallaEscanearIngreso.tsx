@@ -256,20 +256,32 @@ export function PantallaEscanearIngreso() {
 
       recordarCamara(id);
       setDescartadas(sinElDescarte);
+      setMotivoSinCamara(null);
       decidirCamara(camaras, { descartadas: sinElDescarte, preferida: id });
     },
     [camaras, decidirCamara, descartadas],
   );
 
   const alArrancarCamara = useCallback(() => {
-    recordarCamara(elegida.id);
+    // Antes de detectar, la cámara montada es la del sistema y no tiene `deviceId`: recordarla
+    // borraría la cámara que el operador eligió en su visita anterior. Solo se recuerda un
+    // dispositivo concreto, y la última que arrancó sí puede ser la del sistema.
+    if (elegida.id) {
+      recordarCamara(elegida.id);
+    }
+
     setUltimaQueFunciono(elegida.id);
   }, [elegida.id]);
 
   const alFallarArranque = useCallback(() => {
     const fallida = elegida.id;
 
-    if (!fallida) return;
+    // Ninguna cámara arrancó: no hay elección que descartar ni otra a la que volver, así que se
+    // muestra el aviso de siempre en vez de dejar el marco en blanco.
+    if (!fallida) {
+      setMotivoSinCamara('sin_dispositivos');
+      return;
+    }
 
     // Se vuelve a la última cámara que arrancó y la que falló no se reintenta sola.
     const nuevas = descartadas.includes(fallida) ? descartadas : [...descartadas, fallida];

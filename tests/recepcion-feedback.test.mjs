@@ -8,6 +8,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { transformSync } from 'esbuild';
 
 import { spacing } from '../src/theme/spacing.ts';
+import {
+  camaraRecordada,
+  olvidarCamara,
+  recordarCamara,
+} from '../src/features/recepcion/domain/seleccionCamara.ts';
 
 /**
  * Resultado del escaneo en recepción.
@@ -47,6 +52,7 @@ export function reiniciarEntorno() {
   contadores = new Map();
   ranuras = new Map();
   claveActual = null;
+  efectos.length = 0;
 }
 
 export function crearElemento(tipo, props, clave) {
@@ -122,7 +128,19 @@ export function useCallback(funcion) {
   return funcion;
 }
 
-export function useEffect() {}
+const efectos = [];
+
+export function useEffect(efecto) {
+  efectos.push(efecto);
+}
+
+export function ejecutarEfectos() {
+  const pendientes = efectos.splice(0);
+
+  for (const efecto of pendientes) {
+    efecto();
+  }
+}
 
 function dibujarHijos(hijos, ruta) {
   if (Array.isArray(hijos)) {
@@ -397,7 +415,9 @@ registerHooks({
   },
 });
 
-const { reiniciarEntorno, renderizar, isValidElement } = await import(urlRuntimeReact);
+const { reiniciarEntorno, renderizar, isValidElement, ejecutarEfectos } = await import(
+  urlRuntimeReact
+);
 const { ScrollView, Pressable, Text } = await import(urlReactNative);
 const { CameraView } = await import('expo-camera');
 const { Boton } = await import('@/components/atoms/Boton');
@@ -453,6 +473,37 @@ function preparar(opciones = {}) {
     navegacion: globalThis.__navegacionDePrueba,
     registros: globalThis.__registrosDePrueba,
   };
+}
+
+/** `navigator` del proceso de pruebas, para devolverlo tal cual después de cada caso. */
+const NAVEGADOR_ORIGINAL = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+
+/**
+ * Sustituye el navegador por uno con las cámaras que declara la prueba.
+ *
+ * La detección de la pantalla mira `document`, `window.isSecureContext` y
+ * `navigator.mediaDevices`, así que la prueba los declara y los borra al terminar el caso.
+ *
+ * @param camaras - Dispositivos que devuelve `enumerateDevices()`.
+ * @returns La API de medios falsa que la pantalla consultó.
+ */
+function simularNavegador(camaras) {
+  const media = {
+    enumerateDevices: async () => camaras,
+    getUserMedia: async () => ({}),
+  };
+
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { mediaDevices: media },
+  });
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: {} });
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { isSecureContext: true },
+  });
+
+  return media;
 }
 
 /**
@@ -584,6 +635,14 @@ afterEach(() => {
   delete globalThis.__avisosDePrueba;
   delete globalThis.__registrosDePrueba;
   delete globalThis.__navegacionDePrueba;
+  delete globalThis.document;
+  delete globalThis.window;
+
+  if (NAVEGADOR_ORIGINAL) {
+    Object.defineProperty(globalThis, 'navigator', NAVEGADOR_ORIGINAL);
+  }
+
+  olvidarCamara();
 });
 
 test('el ingreso se anuncia como «Ingreso registrado» con el tono de check', () => {
@@ -833,6 +892,69 @@ test('un rechazo deja el error en el aviso y el escáner listo para reintentar',
     'el reintento vuelve a habilitar la lectura sin recargar la pantalla',
   );
   assert.equal(avisos.length, 1, 'el reintento no repite el aviso del rechazo');
+});
+
+test('la cámara del sistema no borra la elección de cámara del operador', () => {
+  preparar();
+  recordarCamara('integrada');
+
+  const camara = camaraDe(montarPantalla());
+
+  // Primer montaje: la pantalla todavía no detectó cámaras, así que la cámara que arranca es la
+  // del sistema y no tiene `deviceId`. Recordarla borraría la elección del operador.
+  camara.props.onCameraReady();
+
+  assert.equal(
+    camaraRecordada(),
+    'integrada',
+    'una cámara sin `deviceId` no se recuerda como elección del operador',
+  );
+});
+
+test('cuando la detección elige un dispositivo, esa cámara sí queda recordada', async () => {
+  preparar();
+  simularNavegador([
+    { kind: 'videoinput', deviceId: 'integrada', label: 'FaceTime HD Camera' },
+    { kind: 'videoinput', deviceId: 'telefono', label: 'Pixel 8 Pro' },
+  ]);
+
+  montarPantalla();
+  ejecutarEfectos();
+
+  // La detección es asíncrona: se deja correr antes de volver a dibujar.
+  await new Promise((listo) => setImmediate(listo));
+
+  const camara = camaraDe(redibujarPantalla());
+
+  assert.ok(camara, 'la detección deja montada la cámara elegida');
+
+  camara.props.onCameraReady();
+
+  assert.equal(camaraRecordada(), 'telefono', 'la cámara que arranca con `deviceId` se recuerda');
+});
+
+test('si ninguna cámara arranca, la pantalla lo avisa en vez de dejar el marco vacío', () => {
+  preparar();
+
+  camaraDe(montarPantalla()).props.onMountError();
+
+  const elementos = redibujarPantalla();
+
+  assert.equal(
+    camaraDe(elementos),
+    undefined,
+    'no hay ninguna cámara que arranque: no se insiste con una vista en blanco',
+  );
+  assert.ok(
+    textosDe(elementos).includes('No hay cámara disponible'),
+    'el marco vacío se reemplaza por el aviso de siempre',
+  );
+  assert.ok(
+    textosDe(elementos).includes(
+      'La computadora no reporta ninguna cámara conectada. Enchufá la del teléfono o la webcam y volvé a intentar.',
+    ),
+    'el aviso explica qué hacer, como el resto de los motivos sin cámara',
+  );
 });
 
 test('en un teléfono la composición es compacta y el marco no se desborda', () => {
